@@ -40,9 +40,9 @@ class IconSet extends Component
      */
     protected function html(): string
     {
-        $set = (string) $this->get('set', 'tabler');
+        $set = $this->stringOpt('set', 'tabler');
         $icons = (array) $this->get('icons', []);
-        $columns = (int) $this->get('columns', 6);
+        $columns = $this->intOpt('columns', 6);
         $searchable = (bool) $this->get('searchable', true);
 
         $prefixId = $this->uid('xf-icons');

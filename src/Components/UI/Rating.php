@@ -48,9 +48,9 @@ class Rating extends Component
      */
     protected function html(): string
     {
-        $value = (float) $this->get('value');
+        $value = $this->floatOpt('value');
         // max 夹紧 1~20：防止 0/负数导致不渲染星级、超大值渲染过多图标
-        $max = max(1, min(20, (int) $this->get('max')));
+        $max = max(1, min(20, $this->intOpt('max')));
         // variant 白名单（拼 text-* 类），非法值回退默认 warning
         $variant = $this->enum($this->get('variant'), self::ENUM_VARIANT, 'warning');
         $size = $this->get('size') ? ' '.$this->escape($this->get('size')) : '';

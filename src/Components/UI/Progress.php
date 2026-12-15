@@ -67,7 +67,7 @@ class Progress extends Component
                 'label' => $this->get('label'),
             ]];
         }
-        $style = $this->get('height') !== null ? 'height: '.(int) $this->get('height').'px;' : null;
+        $style = $this->get('height') !== null ? 'height: '.$this->intOpt('height').'px;' : null;
         $html = '<div'.$this->attrs(array_filter(['class' => 'progress', 'style' => $style])).'>';
         foreach ($bars as $bar) {
             $html .= $this->bar((array) $bar);

@@ -56,8 +56,8 @@ class Slider extends Component
 
         $config = [
             'start' => is_array($value) ? array_values($value) : [$value],
-            'range' => ['min' => (float) $this->get('min'), 'max' => (float) $this->get('max')],
-            'step' => (float) $this->get('step'),
+            'range' => ['min' => $this->floatOpt('min'), 'max' => $this->floatOpt('max')],
+            'step' => $this->floatOpt('step'),
             'tooltips' => $this->get('tooltips'),
             'connect' => $this->get('connect') ?? (is_array($value) ? true : 'lower'),
             'input' => $this->get('name'),  // 同步到隐藏 input

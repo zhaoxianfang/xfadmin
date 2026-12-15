@@ -88,8 +88,8 @@ class ApexSankey extends Component
         $cfg = array_filter([
             'nodes' => $nodes,
             'edges' => array_values((array) $this->get('edges', [])),
-            'height' => (int) $this->get('height', 400),
-            'nodeWidth' => (int) $this->get('node_width', 20),
+            'height' => $this->intOpt('height', 400),
+            'nodeWidth' => $this->intOpt('node_width', 20),
             'toolbar' => (bool) $this->get('toolbar', true),
             'order' => $this->get('order'),
             'options' => (array) $this->get('options', []) ?: null,

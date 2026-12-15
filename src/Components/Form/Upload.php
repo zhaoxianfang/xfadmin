@@ -84,7 +84,7 @@ class Upload extends Component
 
         if ($driver === 'dropzone') {
             // name 为空串时回退通用字段名 file，避免 dropzone 提交空 paramName
-            $paramName = (string) $this->get('name') ?: 'file';
+            $paramName = $this->stringOpt('name') ?: 'file';
             $config = array_replace_recursive([
                 'url' => $this->get('url'),
                 'maxFilesize' => $this->get('max_size'),

@@ -65,7 +65,7 @@ class LeafletMap extends Component
         $id = $this->resolveId('leaflet');
         $cfg = [
             'center' => $this->get('center'),
-            'zoom' => (int) $this->get('zoom'),
+            'zoom' => $this->intOpt('zoom'),
             'tiles' => $this->get('tiles') ?: null,
             'markers' => array_values((array) $this->get('markers')),
             'circles' => array_values((array) $this->get('circles')),
@@ -74,7 +74,7 @@ class LeafletMap extends Component
         ];
 
         $html = '<div'.$this->attrs(['class' => 'xf-leaflet rounded overflow-hidden', 'id' => $id])
-            .' style="height:'.(int) ($this->get('height') ?? 400).'px" data-xf="leaflet-map" data-xf-config="'
+            .' style="height:'.$this->intOpt('height', 400).'px" data-xf="leaflet-map" data-xf-config="'
             .$this->escape(json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?: '{}').'"></div>';
 
         $js = 'XFAdmin.register("leaflet-map",function(el){'

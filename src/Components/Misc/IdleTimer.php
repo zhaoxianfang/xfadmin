@@ -56,8 +56,8 @@ class IdleTimer extends Component
         $id = $this->resolveId('idle');
         $html = '<span'.$this->attrs(['id' => $id, 'style' => 'display:none', 'data-xf' => 'idle-timer'])
             .' data-xf-config="'.$this->escape(json_encode([
-                'timeout' => (int) $this->get('timeout'),
-                'warn' => (int) $this->get('warn'),
+                'timeout' => $this->intOpt('timeout'),
+                'warn' => $this->intOpt('warn'),
                 'warnText' => $this->get('warnText'),
                 // onIdleUrl 最终赋给 location.href，须过 safeUrl 拦截 javascript: 等伪协议（空值保持为空）
                 'onIdleUrl' => $this->safeUrl($this->get('onIdleUrl')),

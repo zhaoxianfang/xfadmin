@@ -4,6 +4,64 @@
 
 ---
 
+## 2026-12-15 全面审计 + PHP 8.6 / Laravel 13 兼容 + 组件与集成扩展
+
+### PHP 8.6 兼容性与类型健壮性（全组件 fuzz 零告警）
+
+- `Component` 新增安全读取助手：`stringOpt()` / `intOpt()` / `floatOpt()`
+  （误传数组/不可字符串化对象/非数值时回退默认值），并批量替换组件内
+  `(string) $this->get(...)` / `(int) $this->get(...)` / `(float) $this->get(...)`
+  （共 ~100 处），彻底消除 PHP 8.x 的 `Array to string conversion` /
+  `Object of class ... could not be converted to int/float` 告警。
+- `Component::raw()` 对不可字符串化对象（stdClass/匿名对象）不再抛 `Error`，回退 JSON 文本；
+  `Component::render()` 过滤非字符串插件名，`Assets::plugin(string ...$names)` 不再因
+  误传数组元素抛 `TypeError`；`bool` 值在 raw 槽位输出 `1`/`''` 而非 `1`/`0` 噪声。
+- 修复 `MetricCard` / `Countdown` / `Sales` / `ProductViews` / `ProfileHeader` / `ProductCard` /
+  `DataTableToolbar` / `AuthPage` / `FileManager` / `StatMiniSparkline` / `Form` / `Tags` /
+  `GoogleMap` / `DataTable` / `CodeBlock` / `ImportExport` / `Landing` / `Skeleton` / `Tooltip` /
+  `Popover` / `Ratio` / `IconSet` / `SearchBox` / `Toolbar` / `Toggle` / `EmptyState` 等组件
+  在非法类型配置下的告警与致命错误（统一改走 `Html::cls()` 或安全类型判断）。
+- `tests/audit.php` 移除已弃用的 `ReflectionMethod::setAccessible()`（PHP 8.5+ 弃用）。
+- `tests/regression.php` 新增「全组件选项误传数组/对象/字符串」fuzz 断言：所有 242 个注册别名
+  在三种载荷下 0 PHP 告警、0 抛错（`raw()` 对象回退 JSON 与 `stringOpt/intOpt/floatOpt`
+  安全助手另有专项断言）。
+
+### Laravel 11 / 12 / 13 集成增强（Laravel 优先）
+
+- `XfAdminServiceProvider` 重构为带守卫的分阶段 boot：`registerPublishes()` /
+  `registerAssetRoute()` / `registerBladeDirectives()` / `registerOctaneReset()` /
+  `registerAboutCommand()`，`AboutCommand` 与 `InstalledVersions` 缺失时静默降级。
+- 自动接线 Laravel 原生能力：
+  - CSRF：自动注册 `csrf_token()` 解析器（表单组件自带 `_token`，无需再手工 `setCsrfResolver`）；
+  - 路由名：自动注册 `route()` 解析器（`XfAdmin::assetRoute('@admin.dashboard')` 可用）；
+  - 校验错误：自动注册 `session('errors')` 解析器 → `XfAdmin::validationErrors()` / `validationError()`。
+- 新增 Blade 指令：`@xfToasts`（把 `session('success'|'error'|'warning'|'info'|'status')` 渲染为已转义
+  Toast 组）、`@xfError('email')`（输出字段错误）、`@xfOld('email', '默认')`（读取 old 输入）。
+  实现类 `zxf\XfAdmin\Laravel\BladeHelpers`（不依赖 Laravel 类型，函数存在性守卫）。
+- 新增 `XfAdmin::dataResponseFromPaginator($paginator, $params, $options)`：
+  把 Laravel `LengthAwarePaginator` / `Paginator`（鸭子类型）转换为 DataTables serverSide 协议
+  响应（draw / recordsTotal / recordsFiltered / data，支持 `transform` 行转换）。
+- ThinkPHP `Service` 对称接入：`request()->token()` → CSRF 解析器；`session('errors')` → 校验解析器。
+- `composer.json` 描述与 `docs/01-getting-started/01-installation.md`、`README.md` 同步声明
+  **PHP ≥ 8.2（兼容至 8.6）**、**Laravel 11 / 12 / 13**。
+
+### 组件与功能扩展（+5 组件，230 类 / 242 别名）
+
+| 别名 | 类 | 说明 |
+| --- | --- | --- |
+| `formErrorSummary` | `UI\FormErrorSummary` | 表单校验错误汇总（Laravel `$errors->any()` 场景），`errors` 显式传或自动读校验解析器 `fields` |
+| `trendBadge` | `UI\TrendBadge` | 涨跌趋势徽标（箭头 + 百分比 + 语义色，支持 `up_is_good` 反转） |
+| `keyValueList` | `UI\KeyValueList` | 紧凑键值对列表（`<dl>`，空值占位/徽标/斑马纹） |
+| `statTile` | `Data\StatTile` | 迷你统计块（图标 + 数值 + 标签 + 可选趋势/链接） |
+| `resultPage` | `Layout\ResultPage` | 结果反馈页块（成功/失败/警告/信息 + 详情键值对 + 操作按钮） |
+
+- 注册表 `XfAdmin::$components` 与 `@method` 注解同步；`tools/gen_component_docs.php`
+  分组补入新组件并重新生成 `docs/03-component-reference/` 与 `docs/06-appendix/01-component-index.md`。
+- 统计基线同步：组件类 **230**（`src/Components/**.php` 232 个 − 基类 − trait）、
+  注册别名 **242**、`docs` 章节 242 条、文档内部链接 713 个全部有效。
+
+---
+
 ## 2026-11-25 v1.0.4 组件健壮性加固 + 站点图标统一
 
 ### 版本号与发布

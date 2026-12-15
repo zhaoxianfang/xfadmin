@@ -65,7 +65,7 @@ class BlogList extends Component
 
             return $html.'</div>';
         }
-        $colCls = $this->colClass((int) $this->get('cols'));
+        $colCls = $this->colClass($this->intOpt('cols'));
         $html = '<div'.$this->attrs(['class' => 'xf-blog-grid row g-4', 'id' => $id]).'>';
         foreach ($items as $p) {
             $html .= '<div class="'.$colCls.'">'.$this->card((array) $p).'</div>';

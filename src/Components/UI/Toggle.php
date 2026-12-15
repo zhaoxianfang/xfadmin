@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace zxf\XfAdmin\Components\UI;
 
 use zxf\XfAdmin\Components\Component;
+use zxf\XfAdmin\Support\Html;
 
 /**
  * 开关控件（基于 Bootstrap form-switch，支持颜色变体/尺寸/标签）
@@ -57,9 +58,7 @@ class Toggle extends Component
         if ($size !== '') {
             $wrapClass .= ' form-switch-'.$size;
         }
-        if ($this->get('class') !== '') {
-            $wrapClass .= ' '.$this->get('class');
-        }
+        $wrapClass = Html::cls($wrapClass, $this->get('class'));
         $input = '<input id="'.$this->escape($id).'" class="form-check-input xf-switch-input" type="checkbox" role="switch"'
             .($this->get('name') !== '' ? ' name="'.$this->escape($this->get('name')).'"' : '')
             .' value="'.$this->escape($this->scalarOpt('value')).'"'

@@ -43,11 +43,11 @@ class CountUp extends Component
     protected function html(): string
     {
         $cfg = [
-            'value' => (float) $this->get('value'),
+            'value' => $this->floatOpt('value'),
             'prefix' => $this->scalarOpt('prefix'),
             'suffix' => $this->scalarOpt('suffix'),
-            'decimals' => (int) $this->get('decimals'),
-            'duration' => (int) $this->get('duration'),
+            'decimals' => $this->intOpt('decimals'),
+            'duration' => $this->intOpt('duration'),
         ];
 
         return '<span'.$this->attrs(['class' => 'xf-countup'])

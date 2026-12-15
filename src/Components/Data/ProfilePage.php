@@ -52,7 +52,7 @@ class ProfilePage extends Component
      */
     protected function html(): string
     {
-        $cover = (string) $this->get('cover', '');
+        $cover = $this->stringOpt('cover', '');
         $coverCss = str_starts_with($cover, 'gradient:')
             // 渐变文本是半自由 CSS，走背景白名单，拒绝分号注入
             ? 'background:'.$this->cssBackground(substr($cover, 9), 'linear-gradient(135deg,var(--bs-primary),#6f42c1)').';'
@@ -67,7 +67,7 @@ class ProfilePage extends Component
 
         // 头像 + 基本信息
         $html .= '<div class="d-flex flex-wrap align-items-end gap-3" style="margin-top:-64px;">';
-        $avatar = (string) $this->get('avatar');
+        $avatar = $this->stringOpt('avatar');
         if ($avatar !== '') {
             $html .= '<span class="avatar avatar-xxl flex-shrink-0"><img src="'.$this->escape($this->img($avatar))
                 .'" class="rounded-circle border border-3 border-white bg-white img-fluid" alt="avatar"></span>';

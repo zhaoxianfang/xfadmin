@@ -116,7 +116,7 @@ echo XfAdmin::productCard([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `image` | mixed | `null` | 图片地址（支持外链 / data URI / 包内 images 相对路径）；源码用法：`$img = $this->get('image');` |
+| `image` | mixed | `null` | 图片地址（支持外链 / data URI / 包内 images 相对路径） |
 | `title` | string | `''` | 标题文本（部分组件为弹窗/tooltip 标题）；源码用法：`$html .= '<a href="'.$this->escape($this->safeUrl($this->get('href'))).'"><img src="'…` |
 | `category` | mixed | `null` | 分类；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `price` | mixed | `null` | 价格数值；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；为 `null` 时不渲染该区块 |
@@ -372,7 +372,7 @@ echo XfAdmin::productDetails([
 商品浏览统计（热度图表）。
 
 > **类**：`zxf\XfAdmin\Components\Data\ProductViews`
-> **文件**：`src/Components/Data/ProductViews.php`（71 行）
+> **文件**：`src/Components/Data/ProductViews.php`（72 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -533,9 +533,9 @@ echo XfAdmin::cartSummary([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `subtotal` | int | `0` | 小计金额；源码用法：`$sub = (float) $this->get('subtotal');` |
-| `shipping` | int | `0` | 运费；源码用法：`$ship = (float) $this->get('shipping');` |
-| `discount` | int | `0` | 折扣（金额或百分比）；源码用法：`$disc = (float) $this->get('discount');` |
+| `subtotal` | int | `0` | 小计金额 |
+| `shipping` | int | `0` | 运费 |
+| `discount` | int | `0` | 折扣（金额或百分比） |
 | `currency` | string | `'￥'` | 货币符号；源码用法：`$cur = $this->get('currency');` |
 | `promo` | bool | `true` | 源码用法：`$promo = $this->get('promo');` |
 | `button` | array | `['text'=>'去结算', 'variant'=>'primary']` | 数组结构（见「全参数示例」） |
@@ -672,7 +672,7 @@ echo XfAdmin::orders([
 | `searchable` | bool | `true` | 是否参与搜索；源码用法：`$searchable = (bool) $this->get('searchable');` |
 | `filterable` | bool | `true` | 源码用法：`$filterable = (bool) $this->get('filterable');` |
 | `selectable` | bool | `true` | 源码用法：`$selectable = (bool) $this->get('selectable');` |
-| `page_size` | int | `10` | 源码用法：`$pageSize = (int) $this->get('page_size');` |
+| `page_size` | int | `10` |  |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 
@@ -879,7 +879,7 @@ echo XfAdmin::refunds([
 销售数据（图表+列表）。
 
 > **类**：`zxf\XfAdmin\Components\Data\Sales`
-> **文件**：`src/Components/Data/Sales.php`（106 行）
+> **文件**：`src/Components/Data/Sales.php`（107 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -1294,7 +1294,7 @@ echo XfAdmin::ecommerceSettings([
 电商仪表盘（销售/订单/库存概览）。
 
 > **类**：`zxf\XfAdmin\Components\Data\EcommerceDashboard`
-> **文件**：`src/Components/Data/EcommerceDashboard.php`（244 行）
+> **文件**：`src/Components/Data/EcommerceDashboard.php`（245 行）
 > **依赖插件**：无
 
 **用法示例**

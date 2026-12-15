@@ -20,6 +20,7 @@
 - [`apiKeys`](#apikeys) — API 密钥管理（密钥列表+创建/撤销）
 - [`appManage`](#appmanage) — 应用管理列表（apps-manage）
 - [`importExport`](#importexport) — 批量导入/导出工具条（DataTable / 管理页通用） 对标后台高频「导出 CSV/Excel/JSON + 导入文件」操作区，自我包含（Bootstrap 下拉 + 模态框）， 不依赖额外前端插件
+- [`statTile`](#stattile) — 迷你统计块（图标+数值+标签）
 
 ## 本章导读
 
@@ -112,7 +113,7 @@ echo XfAdmin::widget([
 迷你指标卡（数字+图标+同比）。
 
 > **类**：`zxf\XfAdmin\Components\Data\MetricCard`
-> **文件**：`src/Components/Data/MetricCard.php`（98 行）
+> **文件**：`src/Components/Data/MetricCard.php`（100 行）
 > **依赖插件**：`echarts`
 
 **用法示例**
@@ -174,13 +175,13 @@ echo XfAdmin::metricCard([
 | `value` | int | `0` | 当前值（表单控件值 / 展示数值）；源码用法：`$value = $this->get('value');` |
 | `prefix` | string | `''` |  |
 | `suffix` | string | `''` | 后缀文本 |
-| `decimals` | int | `0` | 源码用法：`? '<span class="xf-count" data-xf-count="'.$this->escape($value).'" data-xf-decimals=…` |
+| `decimals` | int | `0` |  |
 | `trend` | mixed | `null` | 趋势值（正/负）；源码用法：`$trend = $this->get('trend');` |
 | `trend_text` | string | `'较上周'` | 趋势说明文案（如「较上周」） |
 | `chart` | string | `'donut'` | 图表配置（类型 / 数据 / 颜色）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `data` | array | `[]` | 数据数组（行数据 / 图表数据） |
 | `labels` | array | `[]` | 标签或文案数组（组件语义不同：按钮文案 / 单位文案 / 图表标签） |
-| `color` | string | `'#3e60d5'` | 颜色值（#hex / rgb() / 具名色）；源码用法：`'color' => (string) $this->get('color'),` |
+| `color` | string | `'#3e60d5'` | 颜色值（#hex / rgb() / 具名色） |
 | `icon` | mixed | `null` | Tabler 图标 class，如 `ti ti-user`；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `footer` | mixed | `null` | 底部内容（原样输出）；**内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；为 `null` 时不渲染该区块 |
 | `url` | mixed | `null` | 链接地址（自动做安全协议校验）；URL：经协议白名单校验（拦截 `javascript:` 等） |
@@ -564,7 +565,7 @@ echo XfAdmin::moduleNav([
 | `sections` | array | `[]` | 分区数组；源码用法：`$sections = $this->get('sections');` |
 | `type` | string | `'pills'` | 枚举白名单 `'pills', 'tabs', 'underline'` |
 | `align` | string | `'start'` | 枚举白名单 `'start', 'center', 'end'`；可选值：`start` / `center` / `end` |
-| `class` | string | `'xf-module-subnav'` | 附加到根元素的自定义 class；源码用法：`$out .= '<ul class="'.$navClass.' mb-3 '.$this->escape($this->get('class')).'">'.$lin…` |
+| `class` | string | `'xf-module-subnav'` | 附加到根元素的自定义 class |
 | `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
@@ -736,7 +737,7 @@ echo XfAdmin::appManage([
 批量导入/导出工具条（DataTable / 管理页通用） 对标后台高频「导出 CSV/Excel/JSON + 导入文件」操作区，自我包含（Bootstrap 下拉 + 模态框）， 不依赖额外前端插件。导出项为真链接（指向后端导出端点），导入为带文件域的模态表单 （action 指向后端导入端点，CSRF 由宿主通过 csrf 选项注入）。 'exports' => [ ['label' => 'CSV',  'format' => 'csv',  'url' => '/admin/users/export?fmt=csv'], ['label' => 'Excel','format' => 'xlsx', 'url' => '/admin/users/export?fmt=xlsx'], ['label' => 'JSON', 'format' => 'json', 'url' => '/admin/users/export?fmt=json'], ], // 简写：export_url + formats 自动生成上述 exports // 'export_url' => '/admin/users/export?fmt=', 'formats' => ['csv','xlsx','json'], 'import' => [ 'url'    => '/admin/users/import', 'accept' => '.csv,.xlsx', 'title'  => '导入用户', ], 'csrf' => csrf_field(),   // 宿主注入隐藏域（如 Laravel csrf_field()） ])。
 
 > **类**：`zxf\XfAdmin\Components\Data\ImportExport`
-> **文件**：`src/Components/Data/ImportExport.php`（127 行）
+> **文件**：`src/Components/Data/ImportExport.php`（126 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -794,8 +795,63 @@ echo XfAdmin::importExport([
 | `export_label` | string | `'导出'` | 源码用法：`.'<i class="ti ti-download"></i> '.$this->escape($this->get('export_label')).'</button>'` |
 | `import_label` | string | `'导入'` | 源码用法：`.'<i class="ti ti-upload"></i> '.$this->escape($this->get('import_label')).'</button>'` |
 | `csrf` | string | `''` | 宿主注入的隐藏域 HTML（如 csrf_field()） |
-| `class` | string | `''` | 附加到根元素的自定义 class；为 `null` 时不渲染该区块 |
+| `class` | string | `''` | 附加到根元素的自定义 class；源码用法：`'class' => Html::cls('xf-importexport d-flex align-items-center gap-2 flex-wrap', $th…` |
 | `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
+
+---
+
+### `statTile`
+
+迷你统计块（图标+数值+标签）。
+
+> **类**：`zxf\XfAdmin\Components\Data\StatTile`
+> **文件**：`src/Components/Data/StatTile.php`（66 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::statTile([
+    'label'  => '待处理订单',
+    'value'  => 128,
+    'icon'   => 'ti ti-clock',
+    'variant'=> 'warning',    // primary|success|warning|danger|info|secondary
+    'trend'  => 8.5,          // 可选变化率（%），显示趋势徽标
+    'url'    => '/admin/orders?status=pending',   // 可选点击跳转
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::statTile([
+    'label' => '',
+    'value' => '',
+    'icon' => null,
+    'variant' => 'primary',
+    'trend' => null,
+    'url' => null,
+    'hint' => null,
+]);
+```
+
+</details>
+
+> **渲染骨架**：主要 class `min-w-0` `fw-bold` `fs-5` `lh-1` `text-muted` `small` `text-truncate` `mt-1`
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `label` | string | `''` | 标签文案（表单字段标签 / 按钮文案） |
+| `value` | string | `''` | 当前值（表单控件值 / 展示数值） |
+| `icon` | mixed | `null` | Tabler 图标 class，如 `ti ti-user`；源码用法：`$icon = $this->iconClass($this->get('icon'));` |
+| `variant` | string | `'primary'` | 可选值：`primary` / `secondary` / `success` / `danger` / `warning` / `info` / `light` / `dark` / `link` |
+| `trend` | mixed | `null` | 趋势值（正/负）；源码用法：`if (is_numeric($this->get('trend'))) {` |
+| `url` | mixed | `null` | 链接地址（自动做安全协议校验） |
+| `hint` | mixed | `null` | 输入框下方提示文本 |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 

@@ -58,7 +58,7 @@ class SearchResults extends Component
 
         // 结果统计
         $html .= '<div class="d-flex align-items-center justify-content-between mb-3">';
-        $html .= '<p class="text-muted mb-0">找到 <span class="fw-semibold text-body">'.(int) $this->get('count').'</span> 条与 “'
+        $html .= '<p class="text-muted mb-0">找到 <span class="fw-semibold text-body">'.$this->intOpt('count').'</span> 条与 “'
             .$this->escape($this->get('query')).'” 相关的结果</p>';
         $html .= '</div>';
 

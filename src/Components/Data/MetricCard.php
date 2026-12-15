@@ -79,14 +79,16 @@ class MetricCard extends Component
         $trend = $this->get('trend');
 
         // ---------- 数值区：数字自动启用滚动计数动画 ----------
-        $valueHtml = is_numeric($value)
-            ? '<span class="xf-count" data-xf-count="'.$this->escape($value).'" data-xf-decimals="'.(int) $this->get('decimals').'">0</span>'
-            : $this->escape((string) $value);
-        $valueHtml = '<h3 class="mb-1 fw-bold">'.$this->escape($this->get('prefix', '')).$valueHtml.$this->escape($this->get('suffix', '')).'</h3>';
+        // 非标量（数组/对象）统一回退空串，避免 Array to string conversion 告警
+        $safeValue = is_scalar($value) ? (string) $value : '';
+        $valueHtml = is_numeric($safeValue)
+            ? '<span class="xf-count" data-xf-count="'.$this->escape($safeValue).'" data-xf-decimals="'.$this->intOpt('decimals').'">0</span>'
+            : $this->escape($safeValue);
+        $valueHtml = '<h3 class="mb-1 fw-bold">'.$this->escape($this->stringOpt('prefix')).$valueHtml.$this->escape($this->stringOpt('suffix')).'</h3>';
 
         // ---------- 趋势徽标：正=绿升 负=红降 ----------
         $trendHtml = '';
-        if ($trend !== null && $trend !== '') {
+        if (is_numeric($trend) || (is_string($trend) && $trend !== '')) {
             $up = (float) $trend >= 0;
             $trendHtml = '<p class="mb-0 text-muted small">'
                 .'<span class="'.($up ? 'text-success' : 'text-danger').' me-1">'
@@ -97,10 +99,10 @@ class MetricCard extends Component
         $chartHtml = '';
         if ($this->get('chart')) {
             $cfg = [
-                'type' => (string) $this->get('chart'),
+                'type' => $this->stringOpt('chart'),
                 'data' => array_values((array) $this->get('data', [])),
                 'labels' => array_values((array) $this->get('labels', [])),
-                'color' => (string) $this->get('color'),
+                'color' => $this->stringOpt('color'),
             ];
             $chartHtml = '<div class="xf-metric-chart" data-xf="metric-chart" data-xf-config="'
                 .$this->escape(json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP)).'"></div>';

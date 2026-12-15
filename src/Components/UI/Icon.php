@@ -63,7 +63,7 @@ class Icon extends Component
             $iconAttrs = ['class' => Html::cls('ti ti-'.$name, $class)];
         }
         // 无障碍：提供 title 时图标成为有含义图像（role=img + aria-label），否则视为装饰图标（aria-hidden）
-        $title = is_scalar($this->get('title')) ? (string) $this->get('title') : '';
+        $title = is_scalar($this->get('title')) ? $this->stringOpt('title') : '';
         if ($title !== '') {
             $iconAttrs['role'] = 'img';
             $iconAttrs['aria-label'] = $title;

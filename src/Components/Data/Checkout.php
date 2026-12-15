@@ -60,8 +60,8 @@ class Checkout extends Component
     {
         $steps = (array) $this->get('steps', []);
         $summary = (array) $this->get('orderSummary', []);
-        $currency = (string) $this->get('currency', '¥');
-        $currentStep = (int) $this->get('currentStep', 0);
+        $currency = $this->stringOpt('currency', '¥');
+        $currentStep = $this->intOpt('currentStep', 0);
 
         if (empty($steps)) {
             $steps = [

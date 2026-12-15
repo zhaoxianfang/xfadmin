@@ -12,6 +12,12 @@ spl_autoload_register(function ($class) {
 });
 
 use zxf\XfAdmin\Assets\Assets;
+use zxf\XfAdmin\Components\Component;
+use zxf\XfAdmin\Components\Form\FormValidation;
+use zxf\XfAdmin\Components\Layout\ComingSoon;
+use zxf\XfAdmin\Components\Layout\ErrorPage;
+use zxf\XfAdmin\Components\Layout\Maintenance;
+use zxf\XfAdmin\Laravel\BladeHelpers;
 use zxf\XfAdmin\XfAdmin;
 
 $fail = 0;
@@ -833,7 +839,7 @@ $afNoScroll = $afParse((string) XfAdmin::dataTable([
 check('操作列自动右固定：scroll_x=false 不自动固定', ! isset($afNoScroll['fixedColumns']));
 
 /* ------------------------------------------------------------------ */
-/* 审查缺陷回归：XSS / 健壮性 / 前端契约                                 */
+/* 审查缺陷回归：XSS / 健壮性 / 前端契约 */
 /* ------------------------------------------------------------------ */
 function noWarn(callable $fn): bool
 {
@@ -891,16 +897,16 @@ $regDefaults = static function (string $class): array {
 };
 $noCard = true;
 foreach ([
-    zxf\XfAdmin\Components\Layout\ErrorPage::class,
-    zxf\XfAdmin\Components\Layout\Maintenance::class,
-    zxf\XfAdmin\Components\Layout\ComingSoon::class,
+    ErrorPage::class,
+    Maintenance::class,
+    ComingSoon::class,
 ] as $cls) {
     if (array_key_exists('card', $regDefaults($cls))) {
         $noCard = false;
     }
 }
 check('ErrorPage/Maintenance/ComingSoon 移除 card 死配置', $noCard);
-check('FormValidation 移除 showBuiltin 死配置', ! array_key_exists('showBuiltin', $regDefaults(zxf\XfAdmin\Components\Form\FormValidation::class)));
+check('FormValidation 移除 showBuiltin 死配置', ! array_key_exists('showBuiltin', $regDefaults(FormValidation::class)));
 
 $regCfg = require __DIR__.'/../config/xfadmin.php';
 check('config 含 captcha_url 默认键', array_key_exists('captcha_url', $regCfg) && $regCfg['captcha_url'] === null);
@@ -917,7 +923,7 @@ $regCss = (string) file_get_contents(__DIR__.'/../resources/assets/css/xfadmin.c
 check('弹窗 size 白名单生效（非法回落 lg）', str_contains($regJs, "var XF_DIALOG_SIZES = ['sm', 'lg', 'xl', 'fullscreen']")
     && str_contains($regJs, "return XF_DIALOG_SIZES.indexOf(value) >= 0 ? value : 'lg';"));
 check('formDialog/pageDialog/dialog 尺寸均经 dialogSize 白名单', str_contains($regJs, "dialogSize(opts.size || 'lg')")
-    && substr_count($regJs, "dialogSize(opts.size)") >= 2);
+    && substr_count($regJs, 'dialogSize(opts.size)') >= 2);
 check('confirm JSDoc 注释块已闭合', (static function () use ($regJs): bool {
     $p1 = strpos($regJs, '确认弹窗（全包唯一实现');
     $p2 = $p1 !== false ? strpos($regJs, '气泡卡片（Popover）确认', $p1) : false;
@@ -984,14 +990,14 @@ check('JS Toast 关闭按钮按 variant 白名单', str_contains($regJs2, "var l
 check('ECharts 主题重建实例写回 meta 真相源', str_contains($regJs2, 'm.inst = inst;')
     && str_contains($regJs2, "if (m.inst && typeof m.inst.dispose === 'function') m.inst.dispose();"));
 check('ECharts resize 镜像由 meta 统一重建', str_contains($regJs2, 'window.__xfEcharts = (window.__xfEchartsMeta || []).map('));
-check('ECharts destroy 钩子基于 meta 摘除登记并同步镜像', str_contains($regJs2, "window.__xfEchartsMeta.filter(function (m) { return !m || m.el !== el; })"));
+check('ECharts destroy 钩子基于 meta 摘除登记并同步镜像', str_contains($regJs2, 'window.__xfEchartsMeta.filter(function (m) { return !m || m.el !== el; })'));
 check('destroy.dt 监听仅注册一次且 sticky 清理不受 RO 条件限制',
     preg_match("/addEventListener\('destroy\.dt'[\s\S]{0,600}\{ once: true \}\)/", $regJs2) === 1
     && strpos($regJs2, 'XFAdmin.destroyTableSticky(el);') < strpos($regJs2, "if ('ResizeObserver' in window)"));
 
 // 缺陷10：arrayOpt / scalarOpt 守卫
 check('arrayOpt/scalarOpt 助手已加入 Component 基类', (static function (): bool {
-    $c = new ReflectionClass(zxf\XfAdmin\Components\Component::class);
+    $c = new ReflectionClass(Component::class);
 
     return $c->hasMethod('arrayOpt') && $c->hasMethod('scalarOpt');
 })());
@@ -1072,6 +1078,229 @@ check('拖拽上传调用已注册回调而非注册函数', str_contains($hardJ
 check('渲染器 variant/图标进入 class 前经过白名单', str_contains($hardJs, 'var XF_VARIANTS = [')
     && str_contains($hardJs, 'safeToken(opts.variant')
     && str_contains($hardJs, 'XFAdmin.iconClass(cfg.map[d])'));
+
+/* ------------------------------------------------------------------ */
+/* 全组件配置类型误传 fuzz：每个选项传数组 / stdClass / 字符串均不得产生 PHP 告警或抛错 */
+/* ------------------------------------------------------------------ */
+$fuzzWarnings = [];
+$fuzzThrows = [];
+$fuzzHandler = static function (int $no, string $str, string $file, int $line) use (&$fuzzWarnings): bool {
+    $fuzzWarnings[] = $str.' @ '.basename($file).':'.$line;
+
+    return true;
+};
+set_error_handler($fuzzHandler, E_WARNING | E_NOTICE | E_DEPRECATED | E_USER_WARNING);
+try {
+    foreach (XfAdmin::componentList() as $fuzzAlias => $fuzzClass) {
+        try {
+            $rClass = new ReflectionClass($fuzzClass);
+            $rObj = $rClass->newInstanceWithoutConstructor();
+            $fuzzDefaults = $rClass->getMethod('defaults')->invoke($rObj);
+        } catch (Throwable $e) {
+            continue;
+        }
+        foreach ([
+            'array' => array_map(static fn () => ['payload'], $fuzzDefaults),
+            'object' => array_map(static fn () => (object) ['payload' => 1], $fuzzDefaults),
+            'string' => array_map(static fn () => 'payload', $fuzzDefaults),
+        ] as $kind => $payload) {
+            if ($payload === []) {
+                continue;
+            }
+            try {
+                Assets::reset();
+                (string) $fuzzClass::make($payload);
+            } catch (Throwable $e) {
+                $fuzzThrows[] = "[{$kind}] {$fuzzAlias}: ".$e->getMessage();
+            }
+        }
+    }
+} finally {
+    restore_error_handler();
+}
+check('全组件选项误传数组/对象/字符串不产生 PHP 告警', $fuzzWarnings === [],
+    implode(' | ', array_slice(array_unique($fuzzWarnings), 0, 5)));
+check('全组件选项误传数组/对象/字符串不抛异常', $fuzzThrows === [],
+    implode(' | ', array_slice(array_unique($fuzzThrows), 0, 5)));
+
+/* Component::raw() 对不可字符串化对象（stdClass）不再抛 Error，回退 JSON 文本 */
+check('raw() 不可字符串化对象回退 JSON 不再抛 Error', noWarn(static function (): void {
+    $html = (string) XfAdmin::card(['body' => (object) ['foo' => 'bar']]);
+    if (! str_contains($html, 'foo')) {
+        throw new RuntimeException('raw 未输出对象内容');
+    }
+}));
+
+/* stringOpt / intOpt / floatOpt 安全读取助手 */
+check('stringOpt/intOpt/floatOpt 非法类型回退默认值', noWarn(static function (): void {
+    $probe = new class(['name' => ['x'], 'count' => ['y'], 'ratio' => ['z']]) extends Component
+    {
+        protected function html(): string
+        {
+            return $this->stringOpt('name', 'fallback')
+                .'|'.$this->intOpt('count', 7)
+                .'|'.$this->floatOpt('ratio', 1.5);
+        }
+    };
+    if ((string) $probe !== 'fallback|7|1.5') {
+        throw new RuntimeException('安全读取助手回退值不符: '.(string) $probe);
+    }
+}));
+
+/* ------------------------------------------------------------------ */
+/* Laravel / ThinkPHP 集成增强（无框架环境下用鸭子类型验证） */
+/* ------------------------------------------------------------------ */
+check('校验解析器：字段错误首条/全部 + 无错误空串', (static function (): bool {
+    XfAdmin::setValidationResolver(static fn (string $field): array => $field === 'email'
+        ? ['邮箱格式不正确', '第二条']
+        : []);
+    $ok = XfAdmin::validationError('email') === '邮箱格式不正确'
+        && count(XfAdmin::validationErrors('email')) === 2
+        && XfAdmin::validationError('other') === '';
+    XfAdmin::setValidationResolver(static fn (string $field): array => []);
+    XfAdmin::setValidationResolver(static fn (string $field): array => []);
+
+    return $ok;
+})());
+
+check('BladeHelpers::error 输出已转义字段错误，无错返回空串', (static function (): bool {
+    XfAdmin::setValidationResolver(static fn (string $field): array => $field === 'email'
+        ? ['<b>邮箱格式不正确</b>']
+        : []);
+    $html = BladeHelpers::error('email');
+    $empty = BladeHelpers::error('other');
+    XfAdmin::setValidationResolver(static fn (string $field): array => []);
+
+    return str_contains($html, '&lt;b&gt;邮箱格式不正确&lt;/b&gt;')
+        && ! str_contains($html, '<b>')
+        && $empty === '';
+})());
+
+check('BladeHelpers::old 默认值转义输出', str_contains(BladeHelpers::old('n', '<x>'), '&lt;x&gt;'));
+
+check('dataResponseFromPaginator：分页器 → DataTables 协议（draw/total/data/transform）', (static function (): bool {
+    $paginator = new class
+    {
+        public function items(): array
+        {
+            return [['id' => 1, 'name' => 'A'], ['id' => 2, 'name' => 'B']];
+        }
+
+        public function total(): int
+        {
+            return 42;
+        }
+    };
+    $response = XfAdmin::dataResponseFromPaginator($paginator, ['draw' => '3'], [
+        'transform' => static fn (array $row): array => $row + ['extra' => 'x'],
+    ]);
+
+    return $response['draw'] === 3
+        && $response['recordsTotal'] === 42
+        && $response['recordsFiltered'] === 42
+        && count($response['data']) === 2
+        && $response['data'][0]['extra'] === 'x';
+})());
+
+check('dataResponseFromPaginator：缺失 items() 的分页器安全降级', (static function (): bool {
+    $paginator = new class
+    {
+        public function total(): int
+        {
+            return 0;
+        }
+    };
+    $response = XfAdmin::dataResponseFromPaginator($paginator, []);
+
+    return $response['data'] === [] && $response['recordsTotal'] === 0 && $response['draw'] === 1;
+})());
+
+/* ------------------------------------------------------------------ */
+/* 组件扩展：formErrorSummary / trendBadge / keyValueList / statTile / resultPage */
+/* ------------------------------------------------------------------ */
+check('formErrorSummary：显式 errors 输出汇总并转义', (static function (): bool {
+    $html = (string) XfAdmin::formErrorSummary(['errors' => [
+        'email' => ['<b>邮箱格式不正确</b>'],
+        'name' => '姓名为必填',
+    ]]);
+
+    return str_contains($html, 'role="alert"')
+        && str_contains($html, '&lt;b&gt;邮箱格式不正确&lt;/b&gt;')
+        && ! str_contains($html, '<b>邮箱')
+        && str_contains($html, '姓名为必填');
+})());
+check('formErrorSummary：未传 errors 从校验解析器读取指定 fields', (static function (): bool {
+    XfAdmin::setValidationResolver(static fn (string $field): array => $field === 'email' ? ['邮箱必填'] : []);
+    $html = (string) XfAdmin::formErrorSummary(['fields' => ['email', 'name']]);
+    XfAdmin::setValidationResolver(static fn (string $field): array => []);
+
+    return str_contains($html, '邮箱必填');
+})());
+check('formErrorSummary：无错误返回空串', (string) XfAdmin::formErrorSummary(['errors' => []]) === '');
+check('trendBadge：正/负/零三种方向与语义色', (static function (): bool {
+    $up = (string) XfAdmin::trendBadge(['value' => 12.5]);
+    $down = (string) XfAdmin::trendBadge(['value' => -3.2]);
+    $flat = (string) XfAdmin::trendBadge(['value' => 0]);
+    $cost = (string) XfAdmin::trendBadge(['value' => 5, 'up_is_good' => false]);
+
+    return str_contains($up, 'bg-success-subtle') && str_contains($up, '+12.5%')
+        && str_contains($down, 'bg-danger-subtle') && str_contains($down, '-3.2%')
+        && str_contains($flat, 'bg-secondary-subtle')
+        && str_contains($cost, 'bg-danger-subtle');
+})());
+check('keyValueList：空值占位 + 徽标 + 标签转义', (static function (): bool {
+    $html = (string) XfAdmin::keyValueList(['items' => [
+        ['label' => '<script>x</script>', 'value' => 'ORD-1'],
+        ['label' => '备注', 'value' => null],
+        ['label' => '状态', 'value' => '已支付', 'badge' => 'success'],
+    ]]);
+
+    return str_contains($html, '&lt;script&gt;x&lt;/script&gt;')
+        && ! str_contains($html, '<script>x</script>')
+        && str_contains($html, '—')
+        && str_contains($html, 'bg-success-subtle');
+})());
+check('statTile：数值 + 标签 + 趋势徽标 + 图标白名单', (static function (): bool {
+    $html = (string) XfAdmin::statTile([
+        'label' => '待处理',
+        'value' => 128,
+        'icon' => 'ti ti-clock',
+        'variant' => 'warning',
+        'trend' => 8.5,
+    ]);
+
+    return str_contains($html, 'xf-stat-tile')
+        && str_contains($html, '128')
+        && str_contains($html, '待处理')
+        && str_contains($html, 'ti-clock')
+        && str_contains($html, 'bg-success-subtle');
+})());
+check('resultPage：状态语义 + 详情 + 操作按钮（危险 URL 被拦截）', (static function (): bool {
+    $html = (string) XfAdmin::resultPage([
+        'status' => 'success',
+        'title' => '提交成功',
+        'details' => [['label' => '订单号', 'value' => 'ORD-1']],
+        'actions' => [
+            ['text' => '返回列表', 'url' => '/admin/orders'],
+            ['text' => '危险', 'url' => 'javascript:alert(1)'],
+        ],
+    ]);
+
+    return str_contains($html, 'xf-result')
+        && str_contains($html, '提交成功')
+        && str_contains($html, 'ORD-1')
+        && str_contains($html, 'href="/admin/orders"')
+        && ! str_contains($html, 'javascript:');
+})());
+check('新组件均已注册且可实例化', (static function (): bool {
+    foreach (['formErrorSummary', 'trendBadge', 'keyValueList', 'statTile', 'resultPage'] as $alias) {
+        if (! XfAdmin::has($alias) || ! (XfAdmin::component($alias) instanceof Component)) {
+            return false;
+        }
+    }
+
+    return true;
+})());
 
 echo PHP_EOL.($fail === 0 ? 'ALL REGRESSION PASSED' : "{$fail} FAILED").PHP_EOL;
 exit($fail === 0 ? 0 : 1);

@@ -50,7 +50,7 @@ class Tooltip extends Component
      */
     protected function html(): string
     {
-        $tag = preg_replace('/[^a-z0-9]/i', '', (string) $this->get('tag')) ?: 'button';
+        $tag = preg_replace('/[^a-z0-9]/i', '', $this->stringOpt('tag')) ?: 'button';
         $attrs = [
             'class' => Html::cls($this->get('class')),
             'data-bs-toggle' => 'tooltip',

@@ -26,7 +26,7 @@ xfadmin/
 │   ├── ThinkPHP/
 │   │   ├── Service.php        # ThinkPHP 服务注册
 │   │   └── PublishCommand.php # 资源发布命令
-│   └── Components/            # 组件（见 index.md 分类地图，225 类）
+│   └── Components/            # 组件（见 index.md 分类地图，230 类）
 │       ├── Component.php      # 抽象基类（所有组件继承，Stringable）
 │       ├── Layout/ Navigation/ Grid/ UI/ Form/ Table/ Chart/ Data/ Misc/
 │       └── Form/Concerns/FieldWrapper.php  # 字段通用包装 trait

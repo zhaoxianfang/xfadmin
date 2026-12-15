@@ -1,8 +1,8 @@
 # XfAdmin
 
 > 基于 **INSPINIA v4.1.0** 后台模板拆分的 PHP 组件化后台 UI 扩展包 ·
-> **225 个组件（237 个注册别名）** · 纯原生 JS（不依赖 Node 构建）· 离线可用 ·
-> 支持 **Laravel 11/12** 与 **ThinkPHP 8+** · 要求 **PHP ≥ 8.2**
+> **230 个组件（242 个注册别名）** · 纯原生 JS（不依赖 Node 构建）· 离线可用 ·
+> 支持 **Laravel 11/12/13** 与 **ThinkPHP 8+** · 要求 **PHP ≥ 8.2**（已兼容 PHP 8.6）
 
 `XfAdmin` 把 INSPINIA 后台模板的布局、导航、表格、表单、图表、UI 与业务组件全部拆分为
 可独立调用的 PHP 类。每个组件 `XfAdmin::card([...])` 即渲染一段语义化、可嵌套、资源自管理的 HTML，
@@ -20,7 +20,7 @@ echo XfAdmin::page([
 ## ✨ 特性
 
 - **纯 PHP 组件化**：每个 UI 元素都是一个 PHP 类，返回 `(string)` 即 HTML，无模板引擎强绑定。
-- **225 个组件全覆盖**：布局 / 导航 / 栅格 / UI 基础 / 表单 / 图表地图 / 表格 / 数据业务 / 杂项 九大分类，
+- **230 个组件全覆盖**：布局 / 导航 / 栅格 / UI 基础 / 表单 / 图表地图 / 表格 / 数据业务 / 杂项 九大分类，
   并完整覆盖 INSPINIA 后台约 220 个页面（见 [页面映射](docs/pages.md)）。
 - **按需加载 + 自动去重**：组件声明自身依赖的 CSS/JS，同一资源在一个页面内**最多加载一次**（见 [资源与去重](docs/assets.md)）。
 - **离线可用**：所有第三方插件（jQuery、Bootstrap 5、DataTables、ApexCharts、Tagify、FullCalendar…）均随包内置，不请求外网。
@@ -35,7 +35,7 @@ echo XfAdmin::page([
 
 ---
 
-## 📦 组件一览（共 225 个组件 / 237 个注册别名）
+## 📦 组件一览（共 230 个组件 / 242 个注册别名）
 
 完整参数与示例见 [组件总览](docs/components.md)。
 
@@ -63,7 +63,7 @@ echo XfAdmin::page([
 composer require zxf/xfadmin
 ```
 
-### Laravel 11 / 12
+### Laravel 11 / 12 / 13
 
 服务提供者与门面通过 `extra.laravel` 自动注册。发布静态资源与配置：
 
@@ -173,14 +173,22 @@ echo XfAdmin::assets()->scripts();  // 放在 </body> 前
 
 ### 5. 门面全局方法
 
-除渲染组件外，门面还提供：`config()` `page()` `component()` `extend()` `has()` `componentList()`
-`version()` `asset()` `head()` `scripts()` `html()`。例如：
+除渲染组件外，门面还提供：`config()` `setting()` `component()` `extend()` `has()` `componentList()`
+`version()` `asset()` `img()` `head()` `scripts()` `builder()` `grid()` `admin()` `errorBlock()` `emptyHint()`
+`dataResponse()` `dataResponseFromPaginator()` `validationErrors()` `validationError()` `csrfToken()`。例如：
 
 ```php
 XfAdmin::has('dataTable');          // 是否已注册
 XfAdmin::version();                 // '1.0.4'
 XfAdmin::asset('css/xfadmin.css');  // /zxf/xfadmin/css/xfadmin.css?v=1.0.4
+
+// Laravel 11/12/13：服务提供者已自动接线 CSRF / 路由名 / 校验错误
+$paginator = User::query()->where('status', 1)->paginate(15);
+return response()->json(XfAdmin::dataResponseFromPaginator($paginator, request()->all()));
 ```
+
+Blade 指令（Laravel，Provider 自动注册）：`@xfHead` `@xfScripts` `@xf('card', [...])`
+`@xfToasts`（把 session 闪烁消息渲染为 Toast）`@xfError('email')` `@xfOld('email', '默认值')`。
 
 ---
 
@@ -205,7 +213,7 @@ Laravel 用户可注册 Blade 指令与服务提供者。详见 [自定义与扩
 
 | 文档 | 说明 |
 |------|------|
-| [组件总览](docs/components.md) | 全部 225 个组件的参数、事件与门面全局方法 |
+| [组件总览](docs/components.md) | 全部 230 个组件的参数、事件与门面全局方法 |
 | [组件详细参考](docs/components-reference.md) | 每个组件的数据输入/输出、前端控件（data-xf）与可复制用法示例 |
 | [布局与页面](docs/layout.md) | `page` / `authPage` / `errorPage` 等整页骨架与布局变体 |
 | [表格](docs/tables.md) | 静态 `table` 与全功能 `dataTable` |

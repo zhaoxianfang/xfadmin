@@ -51,7 +51,7 @@ class GoogleMap extends Component
     protected function html(): string
     {
         $id = $this->resolveId('xf-gmap');
-        $zoom = max(1, min(21, (int) $this->get('zoom', 12)));
+        $zoom = max(1, min(21, $this->intOpt('zoom', 12)));
 
         // 组装免 Key 嵌入地址：place 优先按名称搜索，否则按经纬度
         $query = $this->get('place');
@@ -60,9 +60,9 @@ class GoogleMap extends Component
             $query = ($center[0] ?? 39.9042).','.($center[1] ?? 116.4074);
         }
         $params = [
-            'q' => (string) $query,
-            'z' => (string) $zoom,
-            'hl' => (string) $this->get('language', 'zh-CN'),
+            'q' => is_scalar($query) ? (string) $query : (is_object($query) && method_exists($query, '__toString') ? (string) $query : ''),
+            'z' => is_scalar($zoom) ? (string) $zoom : '',
+            'hl' => $this->stringOpt('language', 'zh-CN'),
             'output' => 'embed',
         ];
         if (($this->get('maptype') ?? 'roadmap') === 'satellite') {
@@ -73,7 +73,7 @@ class GoogleMap extends Component
         return '<div'.$this->attrs([
             'class' => 'xf-gmap overflow-hidden'.($this->get('rounded') ? ' rounded' : ''),
             'id' => $id,
-            'style' => 'height:'.(int) ($this->get('height') ?? 400).'px',
+            'style' => 'height:'.$this->intOpt('height', 400).'px',
         ]).'><iframe src="'.$this->escape($src).'" style="border:0;width:100%;height:100%;"'
             .' loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe></div>';
     }

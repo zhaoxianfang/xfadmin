@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace zxf\XfAdmin\Components\UI;
 
 use zxf\XfAdmin\Components\Component;
+use zxf\XfAdmin\Support\Html;
 
 /**
  * 代码块（转义输出用户代码，防止 XSS；可选复制按钮与标题栏）
@@ -57,7 +58,7 @@ class CodeBlock extends Component
             ? '<button type="button" class="xf-code-copy btn btn-sm btn-light" data-xf="codeCopy">复制</button>'
             : '';
 
-        $title = is_scalar($this->get('title')) ? (string) $this->get('title') : '';
+        $title = is_scalar($this->get('title')) ? $this->stringOpt('title') : '';
         if ($title !== '') {
             // 标题与语言标签各自独立输出：此前二者同时传入时语言标签被标题吞掉。
             $header = '<div class="xf-code-header d-flex align-items-center justify-content-between">'
@@ -74,15 +75,14 @@ class CodeBlock extends Component
         return '<div'.$this->attrs([
             'id' => $id,
             // theme 白名单（light|dark），非法值回退默认 dark
-            'class' => 'xf-code-block xf-code-'.$this->enum($this->get('theme'), ['light', 'dark'], 'dark')
-                .($this->get('class') !== '' ? ' '.$this->get('class') : ''),
+            'class' => Html::cls('xf-code-block xf-code-'.$this->enum($this->get('theme'), ['light', 'dark'], 'dark'), $this->get('class')),
             // 注意：不再输出 data-xf="codeblock"——前端未注册该 widget（scan 对未注册名静默跳过），
             // 复制功能由复制按钮上的 data-xf="codeCopy" 承载，根节点标记属于死契约
         ]).'>'
             .$header
             .'<pre class="xf-code-pre"><code'
             .($lang !== '' ? ' class="language-'.$lang.'"' : '')
-            .'>'.$this->escape((string) $this->get('code')).'</code></pre>'
+            .'>'.$this->escape($this->stringOpt('code')).'</code></pre>'
             .'</div>';
     }
 }

@@ -45,7 +45,6 @@ class GridBuilder extends Builder
      *
      * @param  string|array  $class  额外 class
      * @param  Closure|null  $cb  可选闭包（接收本实例）
-     * @return static
      */
     public function newRow(string|array $class = '', ?Closure $cb = null): static
     {
@@ -68,8 +67,6 @@ class GridBuilder extends Builder
 
     /**
      * 闭合当前行
-     *
-     * @return static
      */
     public function endRow(): static
     {
@@ -81,7 +78,6 @@ class GridBuilder extends Builder
      *
      * @param  int|string|array|null  $width  列宽（数字 1~12 / 'auto' / 空 / 数组断点映射）
      * @param  Closure|null  $cb  可选闭包
-     * @return static
      */
     public function col(int|string|array|null $width = null, ?Closure $cb = null): static
     {
@@ -99,7 +95,6 @@ class GridBuilder extends Builder
      *
      * @param  int|string|array|null  $width  列宽
      * @param  Closure|null  $cb  可选闭包
-     * @return static
      */
     public function smCol(int|string|array|null $width = null, ?Closure $cb = null): static
     {
@@ -128,8 +123,6 @@ class GridBuilder extends Builder
 
     /**
      * 闭合当前列
-     *
-     * @return static
      */
     public function endCol(): static
     {
@@ -141,7 +134,6 @@ class GridBuilder extends Builder
      *
      * @param  string|array|null  $class  额外 class（传 null 用默认，传空串无额外）
      * @param  Closure|null  $cb  可选闭包
-     * @return static
      */
     public function card(string|array|null $class = null, ?Closure $cb = null): static
     {
@@ -165,7 +157,6 @@ class GridBuilder extends Builder
      *
      * @param  mixed  $title  标题（字符串转义 / 组件 / 闭包）
      * @param  Closure|null  $cb  可选闭包
-     * @return static
      */
     public function cardHeader(mixed $title = null, ?Closure $cb = null): static
     {
@@ -191,7 +182,6 @@ class GridBuilder extends Builder
      *
      * @param  mixed  $content  内容（字符串 / 组件 / 闭包 / 数组）
      * @param  Closure|null  $cb  可选闭包
-     * @return static
      */
     public function cardBody(mixed $content = null, ?Closure $cb = null): static
     {
@@ -212,7 +202,6 @@ class GridBuilder extends Builder
      *
      * @param  mixed  $content  内容
      * @param  Closure|null  $cb  可选闭包
-     * @return static
      */
     public function cardFooter(mixed $content = null, ?Closure $cb = null): static
     {
@@ -230,8 +219,6 @@ class GridBuilder extends Builder
 
     /**
      * 闭合当前卡片
-     *
-     * @return static
      */
     public function endCard(): static
     {
@@ -242,7 +229,6 @@ class GridBuilder extends Builder
      * 卡片标题（card-header 内纯文本标题的便捷封装）
      *
      * @param  string  $title  标题文本
-     * @return static
      */
     public function cardTitle(string $title): static
     {
@@ -261,7 +247,6 @@ class GridBuilder extends Builder
      * @param  string  $bp  断点（sm/md/lg/xl/xxl）
      * @param  int|string|array|null  $width  列宽
      * @param  Closure|null  $cb  闭包
-     * @return static
      */
     private function breakpointCol(string $bp, int|string|array|null $width = null, ?Closure $cb = null): static
     {

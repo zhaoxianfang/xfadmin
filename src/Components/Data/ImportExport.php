@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace zxf\XfAdmin\Components\Data;
 
 use zxf\XfAdmin\Components\Component;
+use zxf\XfAdmin\Support\Html;
 
 /**
  * 批量导入/导出工具条（DataTable / 管理页通用）
@@ -111,8 +112,7 @@ class ImportExport extends Component
 
         return '<div'.$this->attrs([
             'id' => $id,
-            'class' => 'xf-importexport d-flex align-items-center gap-2 flex-wrap'
-                .($this->get('class') !== '' ? ' '.$this->get('class') : ''),
+            'class' => Html::cls('xf-importexport d-flex align-items-center gap-2 flex-wrap', $this->get('class')),
         ]).'>'.$exportHtml.$importHtml.'</div>';
     }
 

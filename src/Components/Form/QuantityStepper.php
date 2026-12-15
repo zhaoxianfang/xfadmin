@@ -47,10 +47,10 @@ class QuantityStepper extends Component
     protected function html(): string
     {
         $name = $this->get('name');
-        $value = (int) $this->get('value');
-        $min = (int) $this->get('min');
-        $max = (int) $this->get('max');
-        $step = (int) $this->get('step');
+        $value = $this->intOpt('value');
+        $min = $this->intOpt('min');
+        $max = $this->intOpt('max');
+        $step = $this->intOpt('step');
         $size = $this->enum($this->get('size'), ['sm', 'md', 'lg'], 'md');
         $id = $this->resolveId('xf-qty');
 

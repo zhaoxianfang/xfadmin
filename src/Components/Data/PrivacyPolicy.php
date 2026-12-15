@@ -46,11 +46,11 @@ class PrivacyPolicy extends Component
      */
     protected function html(): string
     {
-        $title = (string) $this->get('title', 'Privacy Policy');
-        $effectiveDate = (string) $this->get('effectiveDate', '');
-        $intro = (string) $this->get('intro', '');
+        $title = $this->stringOpt('title', 'Privacy Policy');
+        $effectiveDate = $this->stringOpt('effectiveDate', '');
+        $intro = $this->stringOpt('intro', '');
         $sections = (array) $this->get('sections', []);
-        $contactEmail = (string) $this->get('contactEmail', '');
+        $contactEmail = $this->stringOpt('contactEmail', '');
 
         $html = '<div class="row justify-content-center"><div class="col-xxl-9">';
 

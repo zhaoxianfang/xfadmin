@@ -51,7 +51,7 @@ class Sitemap extends Component
     protected function html(): string
     {
         $columns = (array) $this->get('columns', []);
-        $colClass = (string) $this->get('colClass', 'col-md-4');
+        $colClass = $this->stringOpt('colClass', 'col-md-4');
 
         if (empty($columns)) {
             return '';

@@ -57,7 +57,7 @@ class ApexChart extends Component
     protected function html(): string
     {
         $id = $this->resolveId('xf-apex');
-        $type = (string) $this->get('type');
+        $type = $this->stringOpt('type');
 
         $options = [
             'chart' => array_filter([

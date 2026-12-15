@@ -57,7 +57,7 @@ class PdfViewer extends Component
         //  - data:application/pdf 与 http(s)/协议相对地址：原样放行
         //  - 本地相对路径：safeUrl 拦截伪协议通过后，再走 asset 解析
         //  - 显式伪协议（javascript:/vbscript:/data: 非图片）：中和为空
-        $raw = (string) $this->get('url');
+        $raw = $this->stringOpt('url');
         if ($raw === '') {
             $url = '';
         } elseif (preg_match('#^data:application/pdf#i', $raw) || preg_match('#^(?:https?:)?//#i', $raw)) {
@@ -82,7 +82,7 @@ class PdfViewer extends Component
             }
             $html .= '</div>';
         }
-        $html .= '<div class="card-body p-2 overflow-auto" data-role="viewport" style="height:'.(int) $this->get('height').'px"></div>';
+        $html .= '<div class="card-body p-2 overflow-auto" data-role="viewport" style="height:'.$this->intOpt('height').'px"></div>';
         $html .= '</div>';
 
         $worker = $this->escape(XfAdmin::asset('plugins/pdfjs/pdf.worker.min.js'));

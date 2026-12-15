@@ -46,7 +46,7 @@ class DescriptionList extends Component
     protected function html(): string
     {
         $horizontal = (bool) $this->get('horizontal');
-        $lw = max(1, min(6, (int) $this->get('label_width')));
+        $lw = max(1, min(6, $this->intOpt('label_width')));
 
         $cls = Html::cls('mb-0', ['row' => $horizontal]);
         $html = '<dl'.$this->attrs(['class' => $cls]).'>';

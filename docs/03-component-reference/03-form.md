@@ -229,7 +229,7 @@ echo XfAdmin::input([
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
 | `state` | mixed | `null` |  |
-| `type` | string | `'text'` | 类型（各组件语义不同，详见该组件说明）；输出到 `type` 属性 |
+| `type` | string | `'text'` | 类型（各组件语义不同，详见该组件说明） |
 | `size` | mixed | `null` | 可选值：`sm` / `lg` |
 | `mask` | mixed | `null` | inputmask 表达式；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `tags` | bool | `false` | tagify 标签输入；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
@@ -289,7 +289,7 @@ echo XfAdmin::textarea([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `name` | mixed | `null` | 表单字段名 / 语义名称；输出到 `name` 属性 |
-| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id）；源码用法：`$id = $this->get('id') ?? $this->attributes['id'] ?? $this->uid('xf-textarea');` |
+| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 | `label` | mixed | `null` | 标签文案（表单字段标签 / 按钮文案） |
 | `help` | mixed | `null` | 帮助说明文本（转义输出，渲染为 .form-text） |
 | `required` | bool | `false` | 是否必填（渲染 required 属性 + 红色星号）；源码用法：`'required' => (bool) $this->get('required'),` |
@@ -312,7 +312,7 @@ echo XfAdmin::textarea([
 下拉选择框（原生/select2/tom-select）。
 
 > **类**：`zxf\XfAdmin\Components\Form\Select`
-> **文件**：`src/Components/Form/Select.php`（121 行）
+> **文件**：`src/Components/Form/Select.php`（123 行）
 > **依赖插件**：`choices`、`select2`
 
 **用法示例**
@@ -361,7 +361,7 @@ echo XfAdmin::select([
 
 - `options[]`：`值 => 文案` 或 `[['value'=>..,'label'=>..,'disabled'=>..]]`
 - `groups[]`：`组名 => [值 => 文案]`；非空时忽略 `options`
-- `enhance_options[]` 元素键：`placeholder`；补充：透传 choices / select2 原生配置
+- `enhance_options[]`：透传 choices / select2 原生配置
 
 > **渲染骨架**：主要 class `form-select`
 
@@ -369,8 +369,8 @@ echo XfAdmin::select([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `name` | mixed | `null` | 表单字段名 / 语义名称；输出到 `name` 属性 |
-| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id）；源码用法：`$id = $this->get('id') ?? $this->attributes['id'] ?? $this->uid('xf-select');` |
+| `name` | mixed | `null` | 表单字段名 / 语义名称 |
+| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 | `label` | mixed | `null` | 标签文案（表单字段标签 / 按钮文案） |
 | `help` | mixed | `null` | 帮助说明文本（转义输出，渲染为 .form-text） |
 | `required` | bool | `false` | 是否必填（渲染 required 属性 + 红色星号）；源码用法：`'required' => (bool) $this->get('required'),` |
@@ -383,7 +383,7 @@ echo XfAdmin::select([
 | `state` | mixed | `null` |  |
 | `options` | array | `[]` | 透传给底层插件的原生配置（递归合并，优先级最高） |
 | `groups` | array | `[]` | 分组数据（下拉分组 / 权限分组 / 设置分组） |
-| `multiple` | bool | `false` | 是否多选；源码用法：`'name' => $this->get('name').($this->get('multiple') && $this->get('name') && ! str_e…` |
+| `multiple` | bool | `false` | 是否多选；源码用法：`'name' => $name.($this->get('multiple') && $name !== '' && ! str_ends_with($name, '[]…` |
 | `size` | mixed | `null` | 源码用法：`$size = $this->enum($this->get('size'), self::ENUM_SIZE, '');`；可选值：`sm` / `lg` |
 | `enhance` | mixed | `null` | 枚举白名单 `'choices', 'select2'` |
 | `enhance_options` | array | `[]` | 透传给增强插件（choices/select2）的原生配置 |
@@ -437,7 +437,7 @@ echo XfAdmin::check([
 
 **数据结构**（数组元素可用键，由源码 `foreach` 解析）
 
-- `options[]` 元素键：`value`、`text`、`label`；补充：`值 => 文案` 键值数组；为空时进入「单控件模式」
+- `options[]`：`值 => 文案` 键值数组；为空时进入「单控件模式」
 
 > **渲染骨架**：主要 class `form-text`
 
@@ -513,7 +513,7 @@ echo XfAdmin::slider([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `name` | mixed | `null` | 表单字段名 / 语义名称；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
-| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id）；源码用法：`$id = $this->get('id') ?? $this->attributes['id'] ?? $this->uid('xf-slider');` |
+| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 | `label` | mixed | `null` | 标签文案（表单字段标签 / 按钮文案） |
 | `help` | mixed | `null` | 帮助说明文本（转义输出，渲染为 .form-text） |
 | `required` | bool | `false` | 是否必填（渲染 required 属性 + 红色星号） |
@@ -525,8 +525,8 @@ echo XfAdmin::slider([
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
 | `state` | mixed | `null` |  |
 | `min` | int | `0` | 最小值；源码用法：`$value = $this->get('value') ?? $this->get('min');` |
-| `max` | int | `100` | 最大值；源码用法：`'range' => ['min' => (float) $this->get('min'), 'max' => (float) $this->get('max')],` |
-| `step` | int | `1` | 步长；源码用法：`'step' => (float) $this->get('step'),` |
+| `max` | int | `100` | 最大值 |
+| `step` | int | `1` | 步长 |
 | `tooltips` | bool | `false` | 滑块是否显示数值气泡；源码用法：`'tooltips' => $this->get('tooltips'),` |
 | `connect` | mixed | `null` | noUiSlider connect 配置（数组自动为 true）；源码用法：`'connect' => $this->get('connect') ?? (is_array($value) ? true : 'lower'),` |
 | `options` | array | `[]` | 透传 noUiSlider 配置 |
@@ -587,7 +587,7 @@ echo XfAdmin::dateRange([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `name` | mixed | `null` | 表单字段名 / 语义名称；输出到 `name` 属性 |
-| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id）；源码用法：`$id = $this->get('id') ?? $this->attributes['id'] ?? $this->uid('xf-daterange');` |
+| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 | `label` | mixed | `null` | 标签文案（表单字段标签 / 按钮文案） |
 | `help` | mixed | `null` | 帮助说明文本（转义输出，渲染为 .form-text） |
 | `required` | bool | `false` | 是否必填（渲染 required 属性 + 红色星号）；源码用法：`'required' => (bool) $this->get('required'),` |
@@ -678,7 +678,7 @@ echo XfAdmin::datePicker([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `name` | mixed | `null` | 表单字段名 / 语义名称；输出到 `name` 属性 |
-| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id）；源码用法：`$id = $this->get('id') ?? $this->attributes['id'] ?? $this->uid('xf-datepicker');` |
+| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 | `label` | mixed | `null` | 标签文案（表单字段标签 / 按钮文案） |
 | `help` | mixed | `null` | 帮助说明文本（转义输出，渲染为 .form-text） |
 | `required` | bool | `false` | 是否必填（渲染 required 属性 + 红色星号）；源码用法：`'required' => (bool) $this->get('required'),` |
@@ -751,7 +751,7 @@ echo XfAdmin::editor([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `name` | mixed | `null` | 表单字段名 / 语义名称；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；输出到 `name` 属性 |
-| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id）；源码用法：`$id = $this->get('id') ?? $this->attributes['id'] ?? $this->uid('xf-editor');` |
+| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 | `label` | mixed | `null` | 标签文案（表单字段标签 / 按钮文案） |
 | `help` | mixed | `null` | 帮助说明文本（转义输出，渲染为 .form-text） |
 | `required` | bool | `false` | 是否必填（渲染 required 属性 + 红色星号） |
@@ -764,7 +764,7 @@ echo XfAdmin::editor([
 | `state` | mixed | `null` |  |
 | `driver` | string | `'quill'` | 枚举白名单 `'quill', 'summernote'` |
 | `theme` | string | `'snow'` | 可选值：`light` / `dark` / `auto` |
-| `height` | int | `260` | 高度（CSS 长度，受安全白名单约束）；源码用法：`'height' => (int) $this->get('height'),` |
+| `height` | int | `260` | 高度（CSS 长度，受安全白名单约束） |
 | `options` | array | `[]` | 透传给底层插件的原生配置（递归合并，优先级最高） |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
@@ -826,7 +826,7 @@ echo XfAdmin::upload([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `name` | mixed | `null` | 表单字段名 / 语义名称；输出到 `name` 属性 |
-| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id）；源码用法：`$id = $this->get('id') ?? $this->attributes['id'] ?? $this->uid('xf-upload');` |
+| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 | `label` | mixed | `null` | 标签文案（表单字段标签 / 按钮文案） |
 | `help` | mixed | `null` | 帮助说明文本（转义输出，渲染为 .form-text） |
 | `required` | bool | `false` | 是否必填（渲染 required 属性 + 红色星号）；源码用法：`'required' => (bool) $this->get('required'),` |
@@ -897,7 +897,7 @@ echo XfAdmin::colorPicker([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `name` | mixed | `null` | 表单字段名 / 语义名称；输出到 `name` 属性 |
-| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id）；源码用法：`$id = $this->get('id') ?? $this->attributes['id'] ?? $this->uid('xf-color');` |
+| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 | `label` | mixed | `null` | 标签文案（表单字段标签 / 按钮文案） |
 | `help` | mixed | `null` | 帮助说明文本（转义输出，渲染为 .form-text） |
 | `required` | bool | `false` | 是否必填（渲染 required 属性 + 红色星号） |
@@ -978,7 +978,7 @@ echo XfAdmin::tags([
 | `help` | mixed | `null` | 帮助说明文本（转义输出，渲染为 .form-text） |
 | `state` | mixed | `null` | 'valid' \| 'invalid' \| null（显式校验着色，配合服务端回显） |
 | `col` | mixed | `null` | 列宽（栅格列数 1-12） |
-| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id）；源码用法：`$id = $this->get('id') ?? $this->attributes['id'] ?? $this->uid('xf-tags');` |
+| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 | `label` | mixed | `null` | 标签文案（表单字段标签 / 按钮文案） |
 | `required` | bool | `false` | 是否必填（渲染 required 属性 + 红色星号） |
 | `disabled` | bool | `false` | 是否禁用 |
@@ -1048,7 +1048,7 @@ echo XfAdmin::maskedInput([
 | `help` | mixed | `null` | 帮助说明文本（转义输出，渲染为 .form-text） |
 | `state` | mixed | `null` | 'valid' \| 'invalid' \| null（显式校验着色，配合服务端回显） |
 | `col` | mixed | `null` | 列宽（栅格列数 1-12） |
-| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id）；源码用法：`$id = $this->get('id') ?? $this->attributes['id'] ?? $this->uid('xf-mask');` |
+| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 | `label` | mixed | `null` | 标签文案（表单字段标签 / 按钮文案） |
 | `required` | bool | `false` | 是否必填（渲染 required 属性 + 红色星号） |
 | `disabled` | bool | `false` | 是否禁用 |
@@ -1185,7 +1185,7 @@ echo XfAdmin::passwordStrength([
 | `label` | string | `'密码'` | 标签文案（表单字段标签 / 按钮文案） |
 | `value` | string | `''` | 当前值（表单控件值 / 展示数值）；输出到 `value` 属性 |
 | `showRules` | bool | `true` | 是否展示密码规则清单；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
-| `minScore` | int | `0` | 最低分数要求（低于则禁用提交按钮）；源码用法：`'data-min' => (int) $this->get('minScore'),` |
+| `minScore` | int | `0` | 最低分数要求（低于则禁用提交按钮） |
 | `hint` | string | `''` | 输入框下方提示文本；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `state` | mixed | `null` | 'valid' \| 'invalid' \| null（显式校验着色，配合服务端回显） |
 | `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
@@ -1248,7 +1248,7 @@ echo XfAdmin::captcha([
 | `mode` | string | `'image'` | 枚举白名单 `'image', 'math', 'slide'` |
 | `label` | string | `'验证码'` | 标签文案（表单字段标签 / 按钮文案）；源码用法：`$label = $this->get('label');` |
 | `name` | string | `'captcha'` | 表单字段名 / 语义名称；源码用法：`$name = $this->get('name');` |
-| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id）；源码用法：`$id = $this->get('id') ?? $this->attributes['id'] ?? $this->uid('xf-captcha');` |
+| `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 | `src` | mixed | `null` | image 模式图片地址（默认走 XfAdmin 通用 /captcha 约定）；URL：经协议白名单校验（拦截 `javascript:` 等） |
 | `question` | mixed | `null` | math 模式题目，默认随机生成 |
 | `placeholder` | string | `'请输入计算结果'` | 占位提示文案；源码用法：`.'<input type="text" class="form-control" id="'.$this->escape($id).'" name="'.$this->…` |
@@ -1301,9 +1301,9 @@ echo XfAdmin::twoFactorInput([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `length` | int | `6` | 长度 / 位数（如 OTP 格数 4-8）；源码用法：`$length = max(4, min(8, (int) $this->get('length')));` |
+| `length` | int | `6` | 长度 / 位数（如 OTP 格数 4-8） |
 | `name` | string | `'code'` | 表单字段名 / 语义名称；源码用法：`$name = $this->get('name');` |
-| `value` | string | `''` | 当前值（表单控件值 / 展示数值）；源码用法：`$value = (string) $this->get('value');` |
+| `value` | string | `''` | 当前值（表单控件值 / 展示数值） |
 | `mask` | mixed | `null` | 输入掩码表达式，如 `999-9999-9999`；源码用法：`$mask = $this->get('mask');` |
 | `autofocus` | bool | `true` | 源码用法：`$autofocus = $this->get('autofocus') ? ' data-xf-autofocus' : '';` |
 | `disabled` | bool | `false` | 是否禁用；源码用法：`$disabled = $this->get('disabled') ? ' disabled' : '';` |
@@ -1353,10 +1353,10 @@ echo XfAdmin::quantityStepper([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `name` | string | `'qty'` | 表单字段名 / 语义名称；源码用法：`$name = $this->get('name');` |
-| `value` | int | `1` | 当前值（表单控件值 / 展示数值）；源码用法：`$value = (int) $this->get('value');` |
-| `min` | int | `1` | 最小值；源码用法：`$min = (int) $this->get('min');` |
-| `max` | int | `99` | 最大值；源码用法：`$max = (int) $this->get('max');` |
-| `step` | int | `1` | 步长；源码用法：`$step = (int) $this->get('step');` |
+| `value` | int | `1` | 当前值（表单控件值 / 展示数值） |
+| `min` | int | `1` | 最小值 |
+| `max` | int | `99` | 最大值 |
+| `step` | int | `1` | 步长 |
 | `size` | string | `'md'` | 枚举白名单 `'sm', 'md', 'lg'`；可选值：`sm` / `lg` |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
@@ -1436,8 +1436,8 @@ echo XfAdmin::formLayout([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `layout` | string | `'vertical'` | 布局模式（各组件不同，如 vertical/horizontal）；源码用法：`? $this->renderCustomForm((string) $this->get('layout'), (int) $this->get('columns'),…` |
-| `columns` | int | `2` | 列定义数组；源码用法：`? $this->renderCustomForm((string) $this->get('layout'), (int) $this->get('columns'),…` |
+| `layout` | string | `'vertical'` | 布局模式（各组件不同，如 vertical/horizontal） |
+| `columns` | int | `2` | 列定义数组 |
 | `fields` | mixed | `null` | 字段定义数组（表单字段 / 详情字段）；源码用法：`$fields = $this->get('fields');` |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
@@ -1497,14 +1497,13 @@ echo XfAdmin::formOtherPlugin([
 表单校验（实时反馈示例）。
 
 > **类**：`zxf\XfAdmin\Components\Form\FormValidation`
-> **文件**：`src/Components/Form/FormValidation.php`（129 行）
+> **文件**：`src/Components/Form/FormValidation.php`（128 行）
 > **依赖插件**：无
 
 **用法示例**
 
 ```php
 XfAdmin::formValidation([
-    'showBuiltin' => true, // 是否展示 HTML5 原生验证
     'formId' => 'myForm',
     'fields' => [
         ['label' => '用户名', 'name' => 'username', 'rules' => 'required|min:2', 'type' => 'text'],
@@ -1517,7 +1516,6 @@ XfAdmin::formValidation([
 
 ```php
 echo XfAdmin::formValidation([
-    'showBuiltin' => true,
     'formId' => 'xf_form_val',
     'fields' => null,
 ]);
@@ -1529,8 +1527,7 @@ echo XfAdmin::formValidation([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `showBuiltin` | bool | `true` | 是否显示内置区块 |
-| `formId` | string | `'xf_form_val'` | 源码用法：`? $this->renderCustomForm((string) $this->get('formId'), (array) $fields)` |
+| `formId` | string | `'xf_form_val'` |  |
 | `fields` | mixed | `null` | 字段定义数组（表单字段 / 详情字段）；源码用法：`$fields = $this->get('fields');` |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。

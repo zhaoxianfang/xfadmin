@@ -31,6 +31,7 @@
 - [`emptyState`](#emptystate) — 空状态页（无数据占位插画+文案）
 - [`landing`](#landing) — 落地页/营销首页（英雄区+特性+CTA）
 - [`accountSettingsPanel`](#accountsettingspanel) — 账户设置面板（头像/密码/通知等卡片组）
+- [`resultPage`](#resultpage) — 结果反馈页块（成功/失败/警告/信息+详情+操作）
 - [`adminBehaviors`](#adminbehaviors) — 后台通用行为声明（退出登录/刷新缓存/图标选择器/主题持久化，逻辑在 xfadmin.js）
 - [`adminThemeHead`](#adminthemehead) — 后台主题提前应用脚本（置于 head 防首屏闪烁）
 - [`menu`](#menu) — 菜单数据组件（导航菜单 DSL，供 sidenav/topnav 使用）
@@ -75,7 +76,7 @@ echo XfAdmin::page([
 整页布局容器：组装 head/body/scripts，所有后台页面入口。
 
 > **类**：`zxf\XfAdmin\Components\Layout\Page`
-> **文件**：`src/Components/Layout/Page.php`（211 行）
+> **文件**：`src/Components/Layout/Page.php`（215 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -145,7 +146,7 @@ echo XfAdmin::page([
 | `description` | mixed | `null` | 描述文本；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `keywords` | mixed | `null` | 可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `author` | mixed | `null` | 作者信息；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
-| `favicon` | mixed | `null` | 站点图标：`null` 回退 `brand.favicon` → 项目 `/favicon.ico`；`false`/`''` 关闭；相对路径按包内 images/ 解析；经协议白名单校验 |
+| `favicon` | mixed | `null` | 源码用法：`$favicon = $this->faviconUrl($this->get('favicon'));` |
 | `layout` | string | `'vertical'` | 布局模式（各组件不同，如 vertical/horizontal） |
 | `theme` | array | `[]` | 可选值：`light` / `dark` / `auto` |
 | `menu` | array | `[]` | 菜单数据数组 |
@@ -476,7 +477,7 @@ echo XfAdmin::pageTitle([
 页面底部版权/链接区。
 
 > **类**：`zxf\XfAdmin\Components\Layout\Footer`
-> **文件**：`src/Components/Layout/Footer.php`（124 行）
+> **文件**：`src/Components/Layout/Footer.php`（129 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -603,7 +604,7 @@ echo XfAdmin::customizer([
 认证页统一入口（type+layout 控制 9 种语义×3 种布局）。
 
 > **类**：`zxf\XfAdmin\Components\Layout\AuthPage` 等 `authPage` / `signIn` / `signUp` / `resetPass` / `newPass` / `twoFactor` / `deleteAccount` / `successMail` / `loginPin`
-> **文件**：`src/Components/Layout/AuthPage.php`（1560 行）
+> **文件**：`src/Components/Layout/AuthPage.php`（1566 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -628,6 +629,7 @@ echo XfAdmin::authPage([
         'logo' => null,
     ],
     'title' => '',    // <title>
+    'favicon' => null,    // 站点图标；默认项目 /favicon.ico，false/'' 关闭
     'heading' => '',    // 主标题
     'subheading' => '',    // 副标题（历史字段名 subtitle 兼容）
     'copyright' => '',    // 底部版权
@@ -658,7 +660,7 @@ echo XfAdmin::authPage([
     'sideImagePosition' => 'center',    // 背景定位（CSS background-position：center/top left...）
     'sideOverlay' => true,    // 是否叠加底部渐变遮罩（保证侧栏白字可读；false 时无暗角）
     'sideTitle' => '企业级后台管理平台',    // 侧栏标题（默认官方文案，可按需覆盖）
-    'sideText' => 'XfAdmin 提供组件化、标准化的一站式企业后�…',    // 侧栏文案
+    'sideText' => 'XfAdmin 提供组件化、标准化的一站式企业后�…',    // 侧栏文案
     // sideList
     'sideList' => [
         [/* … */],
@@ -696,6 +698,7 @@ echo XfAdmin::authPage([
 | `bodyClass` | string | `''` | 卡片 / 主体区域附加 class |
 | `brand` | array | `['name'=>'XfAdmin', 'url'=>'/', 'logo'=>{…}]` | 品牌信息（name/logo/url） |
 | `title` | string | `''` | <title> |
+| `favicon` | mixed | `null` | 站点图标；默认项目 /favicon.ico，false/'' 关闭 |
 | `heading` | string | `''` | 主标题 |
 | `subheading` | string | `''` | 副标题（历史字段名 subtitle 兼容） |
 | `copyright` | string | `''` | 底部版权 |
@@ -841,7 +844,7 @@ echo XfAdmin::twoFactor([                    // 等价 authPage(['type' => 'two-
 锁屏页（auth lock-screen，密码解锁）。
 
 > **类**：`zxf\XfAdmin\Components\Layout\LockScreen`
-> **文件**：`src/Components/Layout/LockScreen.php`（103 行）
+> **文件**：`src/Components/Layout/LockScreen.php`（104 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -901,7 +904,7 @@ echo XfAdmin::lockScreen([
 | `brand` | string | `'XfAdmin'` | 品牌信息（name/logo/url）；源码用法：`.'<a href="#" class="fs-3 fw-bold text-decoration-none">'.$this->escape($this->get('b…` |
 | `below` | mixed | `null` | 卡片下方补充内容（如「切换账号」链接）；**内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；为 `null` 时不渲染该区块 |
 | `copyright` | mixed | `null` | 版权文案；源码用法：`$copyright = $this->get('copyright') ?? ('© '.date('Y').' '.XfAdmin::setting('brand.n…` |
-| `favicon` | mixed | `null` | 站点图标：默认项目 `/favicon.ico`；`false`/`''` 关闭；URL 经协议白名单校验（拦截 `javascript:` 等） |
+| `favicon` | mixed | `null` | 源码用法：`$favicon = $this->faviconUrl($this->get('favicon'));` |
 | `head` | mixed | `null` | </head> 前附加内容（原样输出）；**内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组） |
 | `scripts` | mixed | `null` | </body> 前附加内容（原样输出）；**内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组） |
 
@@ -962,7 +965,7 @@ echo XfAdmin::loginPin([                     // 等价 authPage(['type' => 'logi
 错误页（400/401/403/404/408/500 + maintenance）。
 
 > **类**：`zxf\XfAdmin\Components\Layout\ErrorPage`
-> **文件**：`src/Components/Layout/ErrorPage.php`（58 行）
+> **文件**：`src/Components/Layout/ErrorPage.php`（60 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -991,6 +994,7 @@ echo XfAdmin::errorPage([
         'logo' => null,
     ],
     'title' => '',    // 标题文本（部分组件为弹窗/tooltip 标题）
+    'favicon' => null,
     'heading' => 'Page Not Found',
     'subheading' => '',    // 副标题（回退历史字段 subtitle）
     'copyright' => '',    // 版权文案
@@ -1021,7 +1025,7 @@ echo XfAdmin::errorPage([
     'sideImagePosition' => 'center',    // 侧栏背景 background-position
     'sideOverlay' => true,    // 侧栏是否显示渐变遮罩
     'sideTitle' => '企业级后台管理平台',    // 侧栏主标题
-    'sideText' => 'XfAdmin 提供组件化、标准化的一站式企业后�…',    // 侧栏说明文本
+    'sideText' => 'XfAdmin 提供组件化、标准化的一站式企业后�…',    // 侧栏说明文本
     // sideList：侧栏要点列表 `['icon'=>..,'text'=>..]`
     'sideList' => [
         [/* … */],
@@ -1037,7 +1041,6 @@ echo XfAdmin::errorPage([
     'image' => null,    // 默认取包内 images/svg/{code}.svg
     'home_url' => '/',
     'home_text' => '返回首页',
-    'card' => false,
 ]);
 ```
 
@@ -1055,6 +1058,7 @@ echo XfAdmin::errorPage([
 | `bodyClass` | string | `''` | 追加到 <form> 的 class |
 | `brand` | array | `['name'=>'XfAdmin', 'url'=>'/', 'logo'=>{…}]` | 品牌信息（name/logo/url） |
 | `title` | string | `''` | 标题文本（部分组件为弹窗/tooltip 标题）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
+| `favicon` | mixed | `null` |  |
 | `heading` | string | `'Page Not Found'` | 源码用法：`.'<h3 class="fw-bold text-uppercase">'.$this->escape($this->get('heading')).'</h3>'` |
 | `subheading` | string | `''` | 副标题（回退历史字段 subtitle） |
 | `copyright` | string | `''` | 版权文案 |
@@ -1092,11 +1096,10 @@ echo XfAdmin::errorPage([
 | `user` | array | `[]` | 用户信息（name/avatar/email/role 等） |
 | `showBackToTop` | bool | `false` | 是否显示「回到顶部」按钮 |
 | `captcha` | bool | `false` | 验证码：`false` 不显示 / 字符串原样输出 / `true` 输出占位 |
-| `code` | int | `404` | 源码用法：`$code = (string) $this->get('code');` |
+| `code` | int | `404` | 源码用法：`$rawCode = $this->get('code');` |
 | `image` | mixed | `null` | 默认取包内 images/svg/{code}.svg |
 | `home_url` | string | `'/'` | URL：经协议白名单校验（拦截 `javascript:` 等） |
 | `home_text` | string | `'返回首页'` | 源码用法：`.'<a class="btn btn-primary mt-3 rounded-pill" href="'.$this->escape($this->safeUrl($…` |
-| `card` | bool | `false` | 是否以卡片容器呈现（部分组件为遗留键） |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 
@@ -1107,19 +1110,18 @@ echo XfAdmin::errorPage([
 即将上线页（倒计时 + 订阅）。
 
 > **类**：`zxf\XfAdmin\Components\Layout\ComingSoon`
-> **文件**：`src/Components/Layout/ComingSoon.php`（63 行）
+> **文件**：`src/Components/Layout/ComingSoon.php`（74 行）
 > **依赖插件**：无
 
 **用法示例**
 
 ```php
 XfAdmin::comingSoon([
-    'heading'       => '即将上线',
-    'message'       => '我们正在努力，敬请期待！',
-    'deadline'      => '2026-12-31 00:00:00',
-    'image'         => null,
-    'subscribe'     => true,          // 显示订阅区
-    'subscribe_url' => '/subscribe',  // 订阅接收地址；配置后渲染可提交表单（POST email）
+    'heading'  => '即将上线',
+    'message'  => '我们正在努力，敬请期待！',
+    'deadline' => '2026-12-31 00:00:00',
+    'image'    => null,
+    'subscribe'=> true,          // 显示订阅表单
 ]);
 ```
 
@@ -1138,6 +1140,7 @@ echo XfAdmin::comingSoon([
         'logo' => null,
     ],
     'title' => '',    // 标题文本（部分组件为弹窗/tooltip 标题）
+    'favicon' => null,
     'heading' => '即将上线',
     'subheading' => '',    // 副标题（回退历史字段 subtitle）
     'copyright' => '',    // 版权文案
@@ -1168,7 +1171,7 @@ echo XfAdmin::comingSoon([
     'sideImagePosition' => 'center',    // 侧栏背景 background-position
     'sideOverlay' => true,    // 侧栏是否显示渐变遮罩
     'sideTitle' => '企业级后台管理平台',    // 侧栏主标题
-    'sideText' => 'XfAdmin 提供组件化、标准化的一站式企业后�…',    // 侧栏说明文本
+    'sideText' => 'XfAdmin 提供组件化、标准化的一站式企业后�…',    // 侧栏说明文本
     // sideList：侧栏要点列表 `['icon'=>..,'text'=>..]`
     'sideList' => [
         [/* … */],
@@ -1183,8 +1186,7 @@ echo XfAdmin::comingSoon([
     'deadline' => null,
     'image' => null,
     'subscribe' => true,
-    'subscribe_url' => null,    // 订阅接收地址；留空时仅展示禁用控件
-    'card' => false,
+    'subscribe_url' => null,    // 订阅接收地址；留空时仅展示禁用控件，不做假提交
 ]);
 ```
 
@@ -1202,6 +1204,7 @@ echo XfAdmin::comingSoon([
 | `bodyClass` | string | `''` | 追加到 <form> 的 class |
 | `brand` | array | `['name'=>'XfAdmin', 'url'=>'/', 'logo'=>{…}]` | 品牌信息（name/logo/url） |
 | `title` | string | `''` | 标题文本（部分组件为弹窗/tooltip 标题）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
+| `favicon` | mixed | `null` |  |
 | `heading` | string | `'即将上线'` | 源码用法：`$content .= '<h2 class="fw-bold">'.$this->escape($this->get('heading')).'</h2>';` |
 | `subheading` | string | `''` | 副标题（回退历史字段 subtitle） |
 | `copyright` | string | `''` | 版权文案 |
@@ -1241,9 +1244,8 @@ echo XfAdmin::comingSoon([
 | `captcha` | bool | `false` | 验证码：`false` 不显示 / 字符串原样输出 / `true` 输出占位 |
 | `deadline` | mixed | `null` | 截止时间（倒计时目标，任意可被 strtotime 解析的字符串）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `image` | mixed | `null` | 图片地址（支持外链 / data URI / 包内 images 相对路径）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
-| `subscribe` | bool | `true` | 是否显示订阅区；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
-| `subscribe_url` | string\|null | `null` | 订阅接收地址（经 `safeUrl` 校验）。配置后渲染 `<form action="…" method="post">` + `name="email"`；留空 / 非法时仅展示纯 UI（输入框与按钮均 `disabled`，附「暂未开放」说明），不再输出无 action、无 name 的死表单 |
-| `card` | bool | `false` | 是否以卡片容器呈现（部分组件为遗留键） |
+| `subscribe` | bool | `true` | 是否显示订阅表单；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
+| `subscribe_url` | mixed | `null` | 订阅接收地址；留空时仅展示禁用控件，不做假提交 |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 
@@ -1254,7 +1256,7 @@ echo XfAdmin::comingSoon([
 系统维护页（503 风格）。
 
 > **类**：`zxf\XfAdmin\Components\Layout\Maintenance`
-> **文件**：`src/Components/Layout/Maintenance.php`（46 行）
+> **文件**：`src/Components/Layout/Maintenance.php`（45 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -1283,6 +1285,7 @@ echo XfAdmin::maintenance([
         'logo' => null,
     ],
     'title' => '',    // 标题文本（部分组件为弹窗/tooltip 标题）
+    'favicon' => null,
     'heading' => '网站维护中',
     'subheading' => '',    // 副标题（回退历史字段 subtitle）
     'copyright' => '',    // 版权文案
@@ -1313,7 +1316,7 @@ echo XfAdmin::maintenance([
     'sideImagePosition' => 'center',    // 侧栏背景 background-position
     'sideOverlay' => true,    // 侧栏是否显示渐变遮罩
     'sideTitle' => '企业级后台管理平台',    // 侧栏主标题
-    'sideText' => 'XfAdmin 提供组件化、标准化的一站式企业后�…',    // 侧栏说明文本
+    'sideText' => 'XfAdmin 提供组件化、标准化的一站式企业后�…',    // 侧栏说明文本
     // sideList：侧栏要点列表 `['icon'=>..,'text'=>..]`
     'sideList' => [
         [/* … */],
@@ -1327,7 +1330,6 @@ echo XfAdmin::maintenance([
     'captcha' => false,    // 验证码：`false` 不显示 / 字符串原样输出 / `true` 输出占位
     'image' => null,
     'contact' => null,
-    'card' => false,
 ]);
 ```
 
@@ -1345,6 +1347,7 @@ echo XfAdmin::maintenance([
 | `bodyClass` | string | `''` | 追加到 <form> 的 class |
 | `brand` | array | `['name'=>'XfAdmin', 'url'=>'/', 'logo'=>{…}]` | 品牌信息（name/logo/url） |
 | `title` | string | `''` | 标题文本（部分组件为弹窗/tooltip 标题）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
+| `favicon` | mixed | `null` |  |
 | `heading` | string | `'网站维护中'` | 源码用法：`$content .= '<h2 class="fw-bold mt-3">'.$this->escape($this->get('heading')).'</h2>';` |
 | `subheading` | string | `''` | 副标题（回退历史字段 subtitle） |
 | `copyright` | string | `''` | 版权文案 |
@@ -1384,7 +1387,6 @@ echo XfAdmin::maintenance([
 | `captcha` | bool | `false` | 验证码：`false` 不显示 / 字符串原样输出 / `true` 输出占位 |
 | `image` | mixed | `null` | 图片地址（支持外链 / data URI / 包内 images 相对路径）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `contact` | mixed | `null` | 联系信息（渲染为 mailto 链接）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
-| `card` | bool | `false` | 是否以卡片容器呈现（部分组件为遗留键） |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 
@@ -1555,6 +1557,64 @@ echo XfAdmin::accountSettingsPanel([
 | `title` | string | `'账户设置'` | 标题文本（部分组件为弹窗/tooltip 标题）；源码用法：`$title = $this->get('title');` |
 | `tabs` | array | `[]` | 选项卡数组 |
 | `active` | mixed | `null` | 是否激活 / 默认选中项；源码用法：`$active = $this->get('active') ?? ($tabs[0]['id'] ?? '');` |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
+
+---
+
+### `resultPage`
+
+结果反馈页块（成功/失败/警告/信息+详情+操作）。
+
+> **类**：`zxf\XfAdmin\Components\Layout\ResultPage`
+> **文件**：`src/Components/Layout/ResultPage.php`（94 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::resultPage([
+    'status'  => 'success',          // success | danger | warning | info
+    'title'   => '提交成功',
+    'subtitle'=> '我们已收到您的申请，将在 1-2 个工作日内处理。',
+    'details' => [                   // 可选：键值对详情列表
+        ['label' => '订单号', 'value' => 'ORD-20260101'],
+        ['label' => '金额', 'value' => '¥ 199.00'],
+    ],
+    'actions' => [                   // 可选：操作按钮
+        ['text' => '返回列表', 'url' => '/admin/orders', 'variant' => 'light'],
+        ['text' => '查看详情', 'url' => '/admin/orders/1', 'variant' => 'primary'],
+    ],
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::resultPage([
+    'status' => 'success',
+    'title' => '',
+    'subtitle' => '',
+    'details' => [],
+    'actions' => [],
+    'extra' => null,    // 额外 HTML（调用方保证可信）
+]);
+```
+
+</details>
+
+> **渲染骨架**：主要 class `xf-result-details` `mx-auto` `text-start` `mb-3` `xf-result-actions` `d-flex` `flex-wrap` `justify-content-center`
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `status` | string | `'success'` | 枚举白名单 `'success', 'danger', 'warning', 'info'` |
+| `title` | string | `''` | 标题文本（部分组件为弹窗/tooltip 标题） |
+| `subtitle` | string | `''` | 副标题文本 |
+| `details` | array | `[]` |  |
+| `actions` | array | `[]` | 操作区内容（按钮组 / 行操作定义） |
+| `extra` | mixed | `null` | 额外 HTML（调用方保证可信） |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 

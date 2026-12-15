@@ -43,7 +43,7 @@ class AvatarGroup extends Component
     protected function html(): string
     {
         $users = (array) $this->get('users', []);
-        $max = max(1, (int) $this->get('max'));
+        $max = max(1, $this->intOpt('max'));
         $size = $this->scalarOpt('size');
         $shown = array_slice($users, 0, $max);
         $extra = count($users) - count($shown);

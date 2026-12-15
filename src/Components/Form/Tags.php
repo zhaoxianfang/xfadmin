@@ -63,7 +63,7 @@ class Tags extends Component
     protected function html(): string
     {
         $value = $this->get('value');
-        $value = is_array($value) ? implode(',', $value) : (string) $value;
+        $value = is_array($value) ? implode(',', $value) : (is_scalar($value) ? (string) $value : '');
 
         $config = array_filter([
             'whitelist' => $this->get('whitelist') ?: null,

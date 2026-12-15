@@ -66,7 +66,7 @@ class EChart extends Component
         // height 显式传 null 时回退文档默认 350，避免渲染出 height:0px
         return '<div'.$this->attrs([
             'id' => $id,
-            'style' => 'height:'.(int) ($this->get('height') ?? 350).'px;',
+            'style' => 'height:'.$this->intOpt('height', 350).'px;',
         ] + $this->initAttrs('echart', $config)).'></div>';
     }
 }

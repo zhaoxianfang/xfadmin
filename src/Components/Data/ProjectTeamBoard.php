@@ -57,7 +57,7 @@ class ProjectTeamBoard extends Component
         if (empty($teams)) {
             return '';
         }
-        $n = max(1, min(4, (int) $this->get('cols', 3)));
+        $n = max(1, min(4, $this->intOpt('cols', 3)));
         $colCls = $n === 1 ? 'col-12' : 'col-12 col-md-6 col-xl-'.(int) (12 / $n);
 
         $html = '<div'.$this->attrs(['class' => 'xf-project-board']).'>';

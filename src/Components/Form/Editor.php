@@ -59,7 +59,7 @@ class Editor extends Component
         $config = array_replace_recursive([
             'driver' => $driver,
             'theme' => $this->get('theme'),
-            'height' => (int) $this->get('height'),
+            'height' => $this->intOpt('height'),
             'input' => $this->get('name'),
         ], (array) $this->get('options', []));
 
@@ -82,7 +82,7 @@ class Editor extends Component
                 'id' => $id,
                 'data-xf' => 'quill',
                 'data-xf-config' => $json,
-                'style' => 'height:'.(int) $this->get('height').'px;',
+                'style' => 'height:'.$this->intOpt('height').'px;',
             ]).'>'.$this->raw($this->get('value')).'</div>';
             if ($this->get('name')) {
                 // 无障碍接线：说明文本 / 校验反馈 / 校验失败语义（落到真实提交用的隐藏 input）

@@ -1,7 +1,7 @@
 # 组件索引（按别名排序）
 
 > 本文件由 `php tools/gen_component_docs.php` 自动生成。
-> 共 **225** 个组件条目（注册表别名 **237** 个，12 个为指向同一组件类的重复别名）。
+> 共 **230** 个组件条目（注册表别名 **242** 个，12 个为指向同一组件类的重复别名）。
 > 按分类浏览见 [组件总览](../03-component-reference/00-overview.md)。
 
 | 别名 | 一句话说明 | 组件类 | 源文件 | 分类文档 |
@@ -94,6 +94,7 @@
 | `footer` | 页面底部版权/链接区 | `Layout\Footer` | `src/Components/Layout/Footer.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
 | `form` | 表单容器 | `Form\Form` | `src/Components/Form/Form.php` | [表单组件](../03-component-reference/03-form.md) |
 | `formElements` | 表单元素集合 | `Form\FormElements` | `src/Components/Form/FormElements.php` | [表单组件](../03-component-reference/03-form.md) |
+| `formErrorSummary` | 表单校验错误汇总 | `UI\FormErrorSummary` | `src/Components/UI/FormErrorSummary.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `formLayout` | 表单布局 | `Form\FormLayout` | `src/Components/Form/FormLayout.php` | [表单组件](../03-component-reference/03-form.md) |
 | `formOtherPlugin` | 其它表单插件 | `Form\FormOtherPlugin` | `src/Components/Form/FormOtherPlugin.php` | [表单组件](../03-component-reference/03-form.md) |
 | `formValidation` | 表单校验 | `Form\FormValidation` | `src/Components/Form/FormValidation.php` | [表单组件](../03-component-reference/03-form.md) |
@@ -115,6 +116,7 @@
 | `issueTracker` | 问题追踪 | `Data\IssueTracker` | `src/Components/Data/IssueTracker.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
 | `kanban` | 看板 | `Data\Kanban` | `src/Components/Data/Kanban.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
 | `kbd` | 键盘按键标记 | `UI\Kbd` | `src/Components/UI/Kbd.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
+| `keyValueList` | 键值对列表 | `UI\KeyValueList` | `src/Components/UI/KeyValueList.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `landing` | 落地页/营销首页 | `Layout\Landing` | `src/Components/Layout/Landing.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
 | `leafletMap` | Leaflet 地图 | `Chart\LeafletMap` | `src/Components/Chart/LeafletMap.php` | [图表与地图](../03-component-reference/05-chart.md) |
 | `lightbox` | 灯箱 | `Misc\Lightbox` | `src/Components/Misc/Lightbox.php` | [杂项与交互增强](../03-component-reference/11-misc.md) |
@@ -170,6 +172,7 @@
 | `raw` | 原生 HTML 透传 | `Misc\Raw` | `src/Components/Misc/Raw.php` | [杂项与交互增强](../03-component-reference/11-misc.md) |
 | `refunds` | 退款管理 | `Data\Refunds` | `src/Components/Data/Refunds.php` | [业务组件（一）电商 · 商品 · 订单 · 发票](../03-component-reference/06-data-ecommerce.md) |
 | `reportPage` | 报表页 | `Data\ReportPage` | `src/Components/Data/ReportPage.php` | [业务组件（五）仪表盘 · 模块 · 通用](../03-component-reference/10-data-dashboard.md) |
+| `resultPage` | 结果反馈页块 | `Layout\ResultPage` | `src/Components/Layout/ResultPage.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
 | `reviewList` | 评价列表 | `Data\ReviewList` | `src/Components/Data/ReviewList.php` | [业务组件（一）电商 · 商品 · 订单 · 发票](../03-component-reference/06-data-ecommerce.md) |
 | `ribbon` | 缎带角标 | `UI\Ribbon` | `src/Components/UI/Ribbon.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `roles` | 角色管理 | `Data\Roles` | `src/Components/Data/Roles.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
@@ -194,6 +197,7 @@
 | `statCard` | 指标卡 | `UI\StatCard` | `src/Components/UI/StatCard.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `statMiniSparkline` | 迷你指标+火花线 | `Data\StatMiniSparkline` | `src/Components/Data/StatMiniSparkline.php` | [业务组件（五）仪表盘 · 模块 · 通用](../03-component-reference/10-data-dashboard.md) |
 | `statRow` | 指标卡横排 | `UI\StatRow` | `src/Components/UI/StatRow.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
+| `statTile` | 迷你统计块 | `Data\StatTile` | `src/Components/Data/StatTile.php` | [业务组件（五）仪表盘 · 模块 · 通用](../03-component-reference/10-data-dashboard.md) |
 | `statusTag` | 状态标签 | `UI\StatusTag` | `src/Components/UI/StatusTag.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `stepper` | 步骤条 | `UI\Stepper` | `src/Components/UI/Stepper.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `sweetAlert` | SweetAlert2 弹窗 | `Misc\SweetAlert` | `src/Components/Misc/SweetAlert.php` | [杂项与交互增强](../03-component-reference/11-misc.md) |
@@ -218,6 +222,7 @@
 | `topNav` | 水平顶部导航 | `Layout\TopNav` | `src/Components/Layout/TopNav.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
 | `tour` | 新手指引漫游 | `Misc\Tour` | `src/Components/Misc/Tour.php` | [杂项与交互增强](../03-component-reference/11-misc.md) |
 | `treeView` | 树形视图 | `Misc\TreeView` | `src/Components/Misc/TreeView.php` | [杂项与交互增强](../03-component-reference/11-misc.md) |
+| `trendBadge` | 涨跌趋势徽标 | `UI\TrendBadge` | `src/Components/UI/TrendBadge.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `twoFactorInput` | 两步验证 / OTP 验证码输入框 6 格独立输入，自动跳格、退格回退、粘贴自动填充， 复刻 inspinia auth-two-factor.html 的验证码交互 | `Form\TwoFactorInput` | `src/Components/Form/TwoFactorInput.php` | [表单组件](../03-component-reference/03-form.md) |
 | `typography` | 排版展示 | `UI\Typography` | `src/Components/UI/Typography.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `upload` | 文件上传 | `Form\Upload` | `src/Components/Form/Upload.php` | [表单组件](../03-component-reference/03-form.md) |

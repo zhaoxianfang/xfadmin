@@ -52,7 +52,7 @@
 
 ---
 
-## 5. 审计清单（`tests/audit.php`，51 项，改动后必全绿）
+## 5. 审计清单（`tests/audit.php`，76 项，改动后必全绿）
 
 覆盖（节选）：
 - 文本字段注入 payload 均未裸输出（如 footer.brand_url）；

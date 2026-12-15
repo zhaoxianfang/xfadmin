@@ -20,9 +20,9 @@
 | 包名 | `zxf/xfadmin` |
 | 定位 | 基于 INSPINIA v4.1.0 的 PHP 管理后台**组件化扩展包**（框架无关，Laravel/ThinkPHP 仅做服务注册） |
 | 版本 | **1.0.4**（`src/XfAdmin.php::VERSION` + `config/xfadmin.php` 两处；**composer.json 不写 version**） |
-| 组件类 | **225 个类文件**（`src/Components/**.php` 227 个 − `Component.php` 基类 − `Form/Concerns/FieldWrapper.php` trait） |
-| 注册组件类 | **225 个唯一类引用**（注册表 237 个别名，其中 5 类有多别名：TopNav/AuthPage/DiyLayoutPage/DateRangePicker/ClipboardButton） |
-| 注册别名 | **237 个**（`XfAdmin::$components`，含大小写/语义别名） |
+| 组件类 | **230 个类文件**（`src/Components/**.php` 232 个 − `Component.php` 基类 − `Form/Concerns/FieldWrapper.php` trait） |
+| 注册组件类 | **230 个唯一类引用**（注册表 242 个别名，其中 5 类有多别名：TopNav/AuthPage/DiyLayoutPage/DateRangePicker/ClipboardButton） |
+| 注册别名 | **242 个**（`XfAdmin::$components`，含大小写/语义别名） |
 | JS widget | **58 个**（`XFAdmin.register(...)`，`resources/assets/js/xfadmin.js`） |
 | 全局函数 | 4 个（`xf_admin` / `xf_asset` / `xf_head` / `xf_scripts`，`src/helpers.php`） |
 | PHP 依赖 | `php >= 8.2`、`ext-json`、`ext-mbstring`（渲染核心零框架依赖） |
@@ -31,7 +31,7 @@
 | 测试 | `tests/{smoke,regression,audit}.php` + `tests/run-all.sh`（零外部依赖，离线可跑） |
 
 > ⚠️ 统计口径：`README.md` / `composer.json` 描述里曾写「222 个组件 / 228+/231 个别名」，与源码实测
-> （225 类 / 237 别名）不一致。改动组件数量相关内容时以本节为准，并同步修正描述文档。
+> （230 类 / 242 别名）不一致。改动组件数量相关内容时以本节为准，并同步修正描述文档。
 
 ---
 
@@ -39,14 +39,14 @@
 
 | 分类 | 类文件数 | 代表组件 |
 | --- | --- | --- |
-| `Layout/` | 18 | `page` `authPage` `sidenav` `topbar` `footer` `adminBehaviors` `adminThemeHead` |
+| `Layout/` | 19 | `page` `authPage` `sidenav` `topbar` `footer` `adminBehaviors` `adminThemeHead` |
 | `Navigation/` | 1 | `menu`（导航 DSL，单类多形态） |
 | `Grid/` | 2 | `row` `col` |
-| `UI/` | 62 | `card` `alert` `modal` `tabs` `button` `statCard` `dataTable` 之外的全部 UI 元素 + `rowActions` `toolbar` |
+| `UI/` | 65 | `card` `alert` `modal` `tabs` `button` `statCard` `dataTable` 之外的全部 UI 元素 + `rowActions` `toolbar` |
 | `Form/` | 22(+trait) | `form` `input` `select` `upload` `editor` `wizard` `captcha` |
 | `Table/` | 4 | `table` `dataTable` `tablesCustom` `dataTableToolbar` |
 | `Chart/` | 7 | `apexChart` `echart` `vectorMap` `leafletMap` `apexTree` `apexSankey` |
-| `Data/` | 92 | `widget` `metricCard` `kanban` `invoiceTable` 等数据填充型业务组件 |
+| `Data/` | 93 | `widget` `metricCard` `kanban` `invoiceTable` 等数据填充型业务组件 |
 | `Misc/` | 17 | `calendar` `treeView` `lightbox` `i18n` `raw` 等 |
 
 ---

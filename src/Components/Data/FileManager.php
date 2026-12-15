@@ -103,7 +103,7 @@ class FileManager extends Component
 
             return $cls;
         }
-        $n = (int) $cols;
+        $n = is_numeric($cols) ? (int) $cols : 0;
         if ($n <= 1) {
             return 'col-12';
         }

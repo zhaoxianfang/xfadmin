@@ -63,8 +63,8 @@ class DataTableToolbar extends Component
         $actions = (array) $this->get('actions', []);
         $views = (array) $this->get('views', []);
         // 关联表格：所有交互控件共用 data-xf-table，JS 侧据此定位 DataTables 实例
-        $tableAttr = $this->get('table') ? ' data-xf-table="'.$this->escape((string) $this->get('table')).'"' : '';
-        $fieldAttr = ($field !== null && $field !== '') ? ' data-field="'.$this->escape((string) $field).'"' : '';
+        $tableAttr = $this->get('table') ? ' data-xf-table="'.$this->escape($this->stringOpt('table')).'"' : '';
+        $fieldAttr = ($field !== null && $field !== '' && is_scalar($field)) ? ' data-field="'.$this->escape((string) $field).'"' : '';
 
         $html = '<div class="xf-dt-toolbar d-flex flex-wrap gap-2 align-items-center mb-3">';
 

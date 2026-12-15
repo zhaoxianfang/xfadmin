@@ -42,7 +42,7 @@ class ContactList extends Component
     protected function html(): string
     {
         $contacts = (array) $this->get('contacts', []);
-        $title = (string) $this->get('title', '团队成员');
+        $title = $this->stringOpt('title', '团队成员');
 
         $html = '<div class="card"><div class="card-header"><h5 class="mb-0">'.$this->escape($title).'</h5></div><div class="card-body p-0"><ul class="list-group list-group-flush">';
 

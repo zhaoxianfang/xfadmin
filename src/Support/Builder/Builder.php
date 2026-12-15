@@ -54,7 +54,6 @@ class Builder implements Stringable
      *
      * @param  string  $tag  标签名（白名单内）
      * @param  array  $attrs  属性数组
-     * @return static
      */
     public function push(string $tag, array $attrs = []): static
     {
@@ -79,8 +78,6 @@ class Builder implements Stringable
 
     /**
      * 闭合栈顶标签
-     *
-     * @return static
      */
     public function end(): static
     {
@@ -96,8 +93,6 @@ class Builder implements Stringable
 
     /**
      * 一次性闭合所有未闭合标签（保证输出结构完整）
-     *
-     * @return static
      */
     public function endAll(): static
     {
@@ -112,7 +107,6 @@ class Builder implements Stringable
      * 向当前节点追加内容（不转义，用于已处理的 HTML / 组件输出）
      *
      * @param  mixed  $content  字符串 / Stringable / 闭包 / 数组
-     * @return static
      */
     public function add(mixed $content): static
     {
@@ -125,7 +119,6 @@ class Builder implements Stringable
      * 追加转义后的纯文本
      *
      * @param  mixed  $text  纯文本
-     * @return static
      */
     public function text(mixed $text): static
     {
@@ -138,7 +131,6 @@ class Builder implements Stringable
      * 原始追加（跳过 resolve，直接拼字符串；等同于 add 但不展开闭包/数组）
      *
      * @param  string  $html  已处理 HTML
-     * @return static
      */
     public function raw(string $html): static
     {
@@ -152,7 +144,6 @@ class Builder implements Stringable
      *
      * @param  bool  $cond  条件
      * @param  Closure  $cb  回调（接收本实例）
-     * @return static
      */
     public function when(bool $cond, Closure $cb): static
     {
@@ -169,7 +160,6 @@ class Builder implements Stringable
      * @param  bool  $cond  条件
      * @param  Closure  $then  真分支回调
      * @param  Closure|null  $else  假分支回调
-     * @return static
      */
     public function whenElse(bool $cond, Closure $then, ?Closure $else = null): static
     {

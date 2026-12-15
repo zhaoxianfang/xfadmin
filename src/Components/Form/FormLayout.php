@@ -41,7 +41,7 @@ class FormLayout extends Component
         $fields = $this->get('fields');
 
         return $fields !== null
-            ? $this->renderCustomForm((string) $this->get('layout'), (int) $this->get('columns'), (array) $fields)
+            ? $this->renderCustomForm($this->stringOpt('layout'), $this->intOpt('columns'), (array) $fields)
             : $this->renderBuiltin();
     }
 

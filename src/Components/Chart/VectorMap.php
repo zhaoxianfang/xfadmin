@@ -59,7 +59,7 @@ class VectorMap extends Component
         return '<div'.$this->attrs([
             'id' => $id,
             // height 显式传 null 时回退 400，避免渲染出 height:0px
-            'style' => 'height:'.(int) ($this->get('height') ?? 400).'px;',
+            'style' => 'height:'.$this->intOpt('height', 400).'px;',
             'data-xf' => 'vectormap',
             'data-xf-config' => json_encode($config, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
         ]).'></div>';

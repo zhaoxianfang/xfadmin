@@ -61,6 +61,38 @@ class Service extends BaseService
         }
         XfAdmin::config($config);
 
+        // 接入 ThinkPHP 原生能力（带守卫，独立环境安全降级）：
+        // CSRF 令牌直接取 request()->token()；校验错误取 session('errors')（ThinkPHP validate 失败后写入）
+        if (function_exists('request')) {
+            XfAdmin::setCsrfResolver(static function (): string {
+                try {
+                    $token = request()->token();
+
+                    return is_string($token) ? $token : '';
+                } catch (\Throwable) {
+                    return '';
+                }
+            });
+
+            XfAdmin::setValidationResolver(static function (string $field): array {
+                try {
+                    $errors = session('errors');
+                    if (is_array($errors) && isset($errors[$field])) {
+                        $messages = (array) $errors[$field];
+
+                        return array_values(array_filter(
+                            array_map(static fn ($message): string => is_scalar($message) ? (string) $message : '', $messages),
+                            static fn (string $message): bool => $message !== ''
+                        ));
+                    }
+                } catch (\Throwable) {
+                    // 忽略：无 session/错误袋时返回空
+                }
+
+                return [];
+            });
+        }
+
         $this->commands([
             PublishCommand::class,
         ]);

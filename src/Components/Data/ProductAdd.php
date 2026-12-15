@@ -48,7 +48,7 @@ class ProductAdd extends Component
             'class' => 'xf-product-add',
             // action 经 safeUrl 校验，非法协议回退 '#'
             'action' => $this->safeUrl($this->get('action'), '#'),
-            'method' => (string) $this->get('method', 'POST'),
+            'method' => $this->stringOpt('method', 'POST'),
         ]).'><div class="row g-3">';
 
         // ============ 左侧主表单 ============

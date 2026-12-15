@@ -41,7 +41,7 @@ class MailList extends Component
      */
     protected function html(): string
     {
-        $title = (string) $this->get('title', '');
+        $title = $this->stringOpt('title', '');
         $action = (array) $this->get('action', []);
         $items = (array) $this->get('items', []);
 

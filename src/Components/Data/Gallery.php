@@ -122,7 +122,7 @@ class Gallery extends Component
             $html .= '<div class="card-body">';
         }
         // 栅格：INSPINIA 同款 row-cols 响应式组合；masonry 模式由 JS 接管定位（保留原始图片比例）
-        $wallCls = 'row g-2 '.$this->rowColsClass((int) $this->get('cols'))
+        $wallCls = 'row g-2 '.$this->rowColsClass($this->intOpt('cols'))
             .($masonry ? ' xf-gallery-masonry' : ' xf-gallery-grid');
         // 非 masonry 时通过 CSS 变量控制缩略图裁切比例（如 4x3 → 4/3）
         $ratioCss = $masonry ? '' : ' style="--xf-ratio:'.$this->escape($this->cssRatio($this->get('ratio'), '4/3')).';"';

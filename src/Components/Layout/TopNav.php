@@ -372,7 +372,7 @@ class TopNav extends Component
         if (! empty($item['active'])) {
             return true;
         }
-        $current = (string) $this->get('current_url', '');
+        $current = $this->stringOpt('current_url', '');
         $url = (string) ($item['url'] ?? '');
         if ($current === '' || $url === '' || $url === '#' || $url === '#!') {
             return false;

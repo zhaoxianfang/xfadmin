@@ -1,7 +1,7 @@
 # 组件体系（注册表 / 基类 API / 通用参数 / 代表组件）
 
 > 事实来源：`src/XfAdmin.php`（注册表）、`src/Components/Component.php`（基类）、各组件 `defaults()`/`html()`。
-> 数量基线见 `index.md`（225 类 / 237 别名）。
+> 数量基线见 `index.md`（230 类 / 242 别名）。
 
 ---
 
@@ -9,7 +9,7 @@
 
 所有 `XfAdmin::<组件名>(array $options)` 经 `__callStatic` → `component()`。
 
-- **注册表**：`private static array $components = ['card' => Components\UI\Card::class, ...]`（237 别名）。
+- **注册表**：`private static array $components = ['card' => Components\UI\Card::class, ...]`（242 别名）。
 - `component($alias, $options)`：命中 → `$class::make($options)`；未命中做**大小写不敏感兜底**
   （`strcasecmp`，结果缓存）；仍失败抛 `InvalidArgumentException`（错误信息含全部可用别名）。
 - **别名/驼峰容错**：`topnav`↔`topNav`、`dateRange`↔`dateRangePicker`、`clipboard`↔`clipboardButton`、

@@ -60,7 +60,7 @@ class Chip extends Component
         }
         $html = '<'.$tag.$this->attrs($attrs).'>';
         if ($this->get('avatar')) {
-            $html .= '<span class="avatar avatar-xs flex-shrink-0"><img src="'.$this->escape(XfAdmin::img((string) $this->get('avatar'))).'" class="img-fluid rounded-circle" alt=""></span>';
+            $html .= '<span class="avatar avatar-xs flex-shrink-0"><img src="'.$this->escape(XfAdmin::img($this->stringOpt('avatar'))).'" class="img-fluid rounded-circle" alt=""></span>';
         } elseif ($this->get('icon')) {
             $html .= '<i class="'.$this->iconClass($this->get('icon')).'"></i>';
         }

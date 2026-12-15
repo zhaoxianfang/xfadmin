@@ -57,7 +57,7 @@ class SocialFeed extends Component
     protected function html(): string
     {
         $posts = (array) $this->get('posts', []);
-        $title = (string) $this->get('title', '团队动态');
+        $title = $this->stringOpt('title', '团队动态');
 
         $html = '<div class="card"><div class="card-header"><h5 class="mb-0">'.$this->escape($title).'</h5></div><div class="card-body">';
 

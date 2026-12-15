@@ -65,7 +65,7 @@ class Animate extends Component
      */
     protected function html(): string
     {
-        $anim = (string) $this->get('animation', 'bounce');
+        $anim = $this->stringOpt('animation', 'bounce');
         // animation 进入 animate.css 类名（class 拼接），仅允许 animate.css 类名格式（字母开头的字母/数字/-/_），非法值回退默认
         if (preg_match('/^[a-zA-Z][a-zA-Z0-9_-]*$/', $anim) !== 1) {
             $anim = 'bounce';
@@ -73,7 +73,7 @@ class Animate extends Component
         // trigger 白名单：非法值回退默认 load
         $trigger = $this->enum($this->get('trigger'), ['load', 'hover', 'click', 'scroll'], 'load');
         $allowedTags = ['div', 'span', 'section', 'article', 'p', 'header', 'footer', 'main', 'aside', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'figure'];
-        $tag = strtolower((string) $this->get('tag', 'div'));
+        $tag = strtolower($this->stringOpt('tag', 'div'));
         if (! in_array($tag, $allowedTags, true)) {
             $tag = 'div';
         }
@@ -83,19 +83,19 @@ class Animate extends Component
             $mods[] = 'animate__infinite';
         }
         // speed 白名单：slower|slow|normal|fast|faster 或 1-5，非法值不输出速度修饰类（回退默认）
-        $speed = $this->enum((string) $this->get('speed'), ['slower', 'slow', 'normal', 'fast', 'faster', '1', '2', '3', '4', '5'], '');
+        $speed = $this->enum($this->stringOpt('speed'), ['slower', 'slow', 'normal', 'fast', 'faster', '1', '2', '3', '4', '5'], '');
         if ($speed !== '') {
             $mods[] = 'animate__'.$speed;
         }
         // delay 白名单：仅接受纯数字 / 数字+s/ms，非法值不输出延迟修饰类（回退默认）
         if ($this->get('delay') !== null && $this->get('delay') !== '') {
-            $delay = trim((string) $this->get('delay'));
+            $delay = $this->stringOpt('delay');
             if (preg_match('/^\d+(?:\.\d+)?(?:ms|s)?$/', $delay) === 1) {
                 $mods[] = 'animate__delay-'.rtrim($delay, 's').'s';
             }
         }
         if ($this->get('repeat')) {
-            $mods[] = 'animate__repeat-'.(int) $this->get('repeat');
+            $mods[] = 'animate__repeat-'.$this->intOpt('repeat');
         }
         $attrs = [
             'class' => 'xf-animate'.($mods !== [] ? ' '.implode(' ', $mods) : ''),

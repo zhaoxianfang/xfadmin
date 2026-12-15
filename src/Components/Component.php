@@ -285,6 +285,78 @@ abstract class Component implements Stringable
         return $value === null ? '' : trim((string) $value);
     }
 
+    /**
+     * 安全读取字符串型配置并去首尾空白。
+     *
+     * 与 scalarOpt() 的区别：标量 / null 均安全转字符串（null 返回默认值），
+     * 误传数组或不可字符串化对象时回退默认值，绝不触发 "Array to string conversion"
+     * 或 "Object of class ... could not be converted to string" 告警。
+     *
+     * @param  string  $key  配置键（支持点号路径）
+     * @param  string  $default  回退默认值
+     * @return string 安全字符串
+     */
+    protected function stringOpt(string $key, string $default = ''): string
+    {
+        $value = $this->get($key);
+        if ($value === null) {
+            return $default;
+        }
+        if (is_array($value) || (is_object($value) && ! method_exists($value, '__toString'))) {
+            return $default;
+        }
+        $candidate = trim((string) $value);
+
+        return $candidate === '' ? $default : $candidate;
+    }
+
+    /**
+     * 安全读取整型配置：误传数组 / 不可转数值对象时回退默认值。
+     * 避免 (int) $this->get(...) 对数组/对象触发 "Object of class ... could not be converted to int" 告警。
+     *
+     * @param  string  $key  配置键（支持点号路径）
+     * @param  int  $default  回退默认值
+     * @return int 安全整数
+     */
+    protected function intOpt(string $key, int $default = 0): int
+    {
+        $value = $this->get($key);
+        if ($value === null || is_array($value) || is_object($value)) {
+            return $default;
+        }
+        if (is_bool($value)) {
+            return $value ? 1 : 0;
+        }
+        if (is_numeric($value)) {
+            return (int) $value;
+        }
+
+        return $default;
+    }
+
+    /**
+     * 安全读取浮点型配置：误传数组 / 非数值对象时回退默认值。
+     *
+     * @param  string  $key  配置键（支持点号路径）
+     * @param  float  $default  回退默认值
+     * @return float 安全浮点数
+     */
+    protected function floatOpt(string $key, float $default = 0.0): float
+    {
+        $value = $this->get($key);
+        if ($value === null || is_array($value) || is_object($value)) {
+            return $default;
+        }
+        if (is_bool($value)) {
+            return $value ? 1.0 : 0.0;
+        }
+        if (is_numeric($value)) {
+            return (float) $value;
+        }
+
+        return $default;
+    }
+
     /** 常见枚举值白名单集合 */
     protected const ENUM_VARIANT = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'light', 'dark', 'link'];
 
@@ -493,6 +565,13 @@ abstract class Component implements Stringable
         }
         if (is_array($value)) {
             return implode('', array_map(fn ($candidate) => $this->raw($candidate), $value));
+        }
+        if (is_object($value) && ! method_exists($value, '__toString')) {
+            // 不可字符串化对象（如 stdClass / 匿名对象）直接强转会抛 Error，统一序列化为 JSON 兜底
+            return (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        }
+        if (is_bool($value)) {
+            return $value ? '1' : '';
         }
 
         return (string) $value;
@@ -707,7 +786,11 @@ abstract class Component implements Stringable
     {
         // 注册资源依赖（注册幂等、自动去重：同一插件被多个组件依赖或同一组件
         // 多次渲染都只会输出一次资源引用）
-        $plugins = $this->assets();
+        // 过滤非字符串插件名（防御误传数组元素为 int/对象），避免 plugin(string ...$names) 抛 TypeError
+        $plugins = array_values(array_filter(
+            $this->assets(),
+            static fn ($name): bool => is_string($name) && $name !== ''
+        ));
         if ($plugins !== []) {
             Assets::instance()->plugin(...$plugins);
         }

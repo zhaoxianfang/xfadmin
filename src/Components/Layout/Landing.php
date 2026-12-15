@@ -234,7 +234,7 @@ class Landing extends Component
         }
 
         return '<footer class="landing-footer py-4"><div class="container d-flex flex-wrap justify-content-between align-items-center">'
-            .'<span class="text-white-50">'.$this->escape($f['text'] ?? '© 2026 '.$this->get('brand')).'</span>'
+            .'<span class="text-white-50">'.$this->escape($f['text'] ?? '© 2026 '.$this->stringOpt('brand')).'</span>'
             .'<div>'.$links.'</div></div></footer>';
     }
 }

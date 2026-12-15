@@ -36,7 +36,7 @@ class BackToTop extends Component
      */
     protected function html(): string
     {
-        $cfg = ['offset' => (int) $this->get('offset')];
+        $cfg = ['offset' => $this->intOpt('offset')];
         $icon = $this->iconClass($this->scalarOpt('icon'));
 
         return '<button type="button"'.$this->attrs(['class' => 'xf-back-to-top btn btn-primary rounded-circle shadow'])

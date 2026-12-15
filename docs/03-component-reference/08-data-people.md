@@ -944,7 +944,7 @@ echo XfAdmin::kanban([
 | `columns` | array | `[]` | 列定义数组 |
 | `search` | bool | `true` | 是否启用搜索；源码用法：`$search = $this->get('search');` |
 | `addText` | string | `'新建卡片'` | 源码用法：`$addText = $this->get('addText');` |
-| `class` | string | `''` | 附加到根元素的自定义 class；源码用法：`$extraCls = preg_replace('/[^A-Za-z0-9_\-\s]/', '', (string) $this->get('class')) ?? '';` |
+| `class` | string | `''` | 附加到根元素的自定义 class |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 
@@ -1013,7 +1013,7 @@ echo XfAdmin::deals([
 用户资料卡（详情展示）。
 
 > **类**：`zxf\XfAdmin\Components\Data\UserProfile`
-> **文件**：`src/Components/Data/UserProfile.php`（83 行）
+> **文件**：`src/Components/Data/UserProfile.php`（85 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -1048,11 +1048,6 @@ echo XfAdmin::userProfile([
 ```
 
 </details>
-
-**数据结构**（数组元素可用键，由源码 `foreach` 解析）
-
-- `stats[]` 元素键：`value`、`label`
-- `actions[]` 元素键：`message`、`follow`
 
 > **渲染骨架**：主要 class `card` `overflow-hidden` `profile-cover` `card-body` `text-center` `rounded-circle` `avatar-lg` `shadow`
 
@@ -1128,10 +1123,10 @@ echo XfAdmin::profileHeader([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `cover` | mixed | `null` | 封面图地址；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
-| `avatar` | string | `'users/avatar-1.jpg'` | 头像地址（自动解析为包内图片 URL）；源码用法：`$html .= '<span class="avatar avatar-xxl flex-shrink-0"><img src="'.$this->escape(XfA…` |
+| `avatar` | string | `'users/avatar-1.jpg'` | 头像地址（自动解析为包内图片 URL） |
 | `name` | string | `''` | 表单字段名 / 语义名称；源码用法：`$html .= '<h4 class="mb-1">'.$this->escape($this->get('name'));` |
-| `role` | mixed | `null` | 角色；源码用法：`$meta = array_filter([$this->get('role'), $this->get('location')]);` |
-| `location` | mixed | `null` | 源码用法：`$meta = array_filter([$this->get('role'), $this->get('location')]);` |
+| `role` | mixed | `null` | 角色 |
+| `location` | mixed | `null` |  |
 | `stats` | array | `[]` | 统计指标数组（如 `[['value'=>..,'label'=>..]]`） |
 | `actions` | mixed | `null` | 操作区内容（按钮组 / 行操作定义）；**内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `tabs` | array | `[]` | 选项卡数组 |
@@ -1197,7 +1192,7 @@ echo XfAdmin::profilePage([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `cover` | string | `''` | 封面图地址 |
-| `avatar` | string | `''` | 头像地址（自动解析为包内图片 URL）；源码用法：`$avatar = (string) $this->get('avatar');` |
+| `avatar` | string | `''` | 头像地址（自动解析为包内图片 URL） |
 | `name` | string | `''` | 表单字段名 / 语义名称；源码用法：`$html .= '<div class="flex-grow-1 pt-4"><h4 class="mb-1">'.$this->escape($this->get('…` |
 | `verified` | bool | `false` | 可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `role` | string | `''` | 角色；源码用法：`$html .= '</h4><div class="text-muted">'.$this->escape($this->get('role')).'</div>';` |

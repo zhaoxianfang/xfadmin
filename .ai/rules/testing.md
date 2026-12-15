@@ -24,7 +24,7 @@
 | --- | --- | --- |
 | `tests/smoke.php` | 冒烟：组件能渲染、基础断言 | filter_bar 控件、method=POST→ajax、行编辑配置、JS 契约（confirm 单定义、serverSide 压缩、弹窗+行编辑 API）、app.js i18n/语言持久化、StatCard 响应式列宽 |
 | `tests/regression.php` | 回归：具体 bug 修复点 | importExport 导出/导入/CSRF、DataTable fixed_columns 精确索引/中间列/字段名、自定义搜索面板、`avatarStack`/`money`/`select` 渲染器白名单、三个声明式组件（rowActions/adminBehaviors/adminThemeHead）声明节点与键名净化 |
-| `tests/audit.php` | 静态审计：安全/健壮性/前端契约 | 51 项（见 [security.md](security.md) §5），含 HTML 标签配平、img alt、XSS payload、destroy 钩子、层级 z-index、声明式组件 HEX 转义 |
+| `tests/audit.php` | 静态审计：安全/健壮性/前端契约 | 76 项（见 [security.md](security.md) §5），含 HTML 标签配平、img alt、XSS payload、destroy 钩子、层级 z-index、声明式组件 HEX 转义 |
 
 ---
 

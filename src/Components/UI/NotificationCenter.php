@@ -52,7 +52,7 @@ class NotificationCenter extends Component
     {
         $id = $this->escape($this->get('id'));
         $items = (array) $this->get('items');
-        $badge = (int) $this->get('badge');
+        $badge = $this->intOpt('badge');
         $list = '';
         foreach ($items as $it) {
             // 先解析 URL 再统一转义（先 e() 再拼 URL 会把查询串里的 & 变成 &amp;，破坏地址）；

@@ -31,10 +31,10 @@ class StatusTag extends Component
     protected function defaults(): array
     {
         return [
-            'text'  => '',               // 标签文案（纯文本语义，输出转义）
-            'type'  => 'muted',          // 语义色：success/warning/danger/info/primary/secondary/muted
-            'dot'   => false,            // 是否前置状态圆点（currentColor 取文字色）
-            'soft'  => true,             // true=浅底深字(bg-*-subtle text-*)；false=实底白字(text-bg-*)
+            'text' => '',               // 标签文案（纯文本语义，输出转义）
+            'type' => 'muted',          // 语义色：success/warning/danger/info/primary/secondary/muted
+            'dot' => false,            // 是否前置状态圆点（currentColor 取文字色）
+            'soft' => true,             // true=浅底深字(bg-*-subtle text-*)；false=实底白字(text-bg-*)
             'class' => null,             // 附加 class（挂到标签本身）
         ];
     }

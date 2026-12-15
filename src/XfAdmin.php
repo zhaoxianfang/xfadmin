@@ -264,6 +264,11 @@ use zxf\XfAdmin\Support\Builder\GridBuilder;
  * @method static Components\UI\NotificationCenter notificationCenter(array $options = []) // 通知中心（消息抽屉）
  * @method static Components\UI\DropzoneUpload dropzoneUpload(array $options = []) // 拖拽上传区（Dropzone 自定义版）
  * @method static Components\UI\DataSourceSwitcher dataSourceSwitcher(array $options = []) // 数据源切换器（同区块多面板切换）
+ * @method static Components\UI\FormErrorSummary formErrorSummary(array $options = []) // 表单校验错误汇总（显式 errors 或自动读校验解析器）
+ * @method static Components\UI\TrendBadge trendBadge(array $options = []) // 涨跌趋势徽标（箭头+百分比+语义色）
+ * @method static Components\UI\KeyValueList keyValueList(array $options = []) // 键值对列表（紧凑 dl 详情展示）
+ * @method static Components\Data\StatTile statTile(array $options = []) // 迷你统计块（图标+数值+标签）
+ * @method static Components\Layout\ResultPage resultPage(array $options = []) // 结果反馈页块（成功/失败/警告/信息+详情+操作）
  */
 final class XfAdmin
 {
@@ -542,6 +547,12 @@ final class XfAdmin
         'contactList' => Components\Data\ContactList::class,
         'userProfile' => Components\Data\UserProfile::class,
         'invoiceView' => Components\Data\InvoiceView::class,
+        // —— 功能扩展：校验汇总 / 趋势徽标 / 键值列表 / 迷你统计块 / 结果页 ——
+        'formErrorSummary' => Components\UI\FormErrorSummary::class,
+        'trendBadge' => Components\UI\TrendBadge::class,
+        'keyValueList' => Components\UI\KeyValueList::class,
+        'statTile' => Components\Data\StatTile::class,
+        'resultPage' => Components\Layout\ResultPage::class,
     ];
 
     /** 全局配置（theme/brand/footer 等，Page 等组件的默认值来源） */
@@ -628,6 +639,63 @@ final class XfAdmin
         $fromConfig = self::setting('csrf_token');
 
         return is_string($fromConfig) ? $fromConfig : '';
+    }
+
+    /**
+     * 字段校验错误解析器（由宿主框架引导时注册）。
+     *
+     * 扩展包框架无关，不直接读 Laravel 的 $errors / ThinkPHP 的 validate；
+     * Laravel 下 Provider 自动接入 session('errors')，自定义场景可自行注册：
+     *   XfAdmin::setValidationResolver(fn (string $field): array => $errors->get($field));
+     * 未注册时返回空数组。
+     */
+    private static ?Closure $validationResolver = null;
+
+    /**
+     * 注册字段校验错误解析器。
+     *
+     * @param  Closure  $resolver  接收字段名，返回该字段的错误消息字符串数组
+     */
+    public static function setValidationResolver(Closure $resolver): void
+    {
+        self::$validationResolver = $resolver;
+    }
+
+    /**
+     * 读取字段校验错误消息数组。
+     *
+     * @param  string  $field  字段名（如 email）
+     * @return array<int,string> 错误消息列表（无错误返回空数组）
+     */
+    public static function validationErrors(string $field): array
+    {
+        if (self::$validationResolver === null) {
+            return [];
+        }
+        try {
+            $messages = (self::$validationResolver)($field);
+        } catch (\Throwable) {
+            return [];
+        }
+        if (! is_array($messages)) {
+            $messages = [$messages];
+        }
+
+        return array_values(array_filter(array_map(
+            static fn ($message): string => is_scalar($message) ? (string) $message : '',
+            $messages
+        ), static fn (string $message): bool => $message !== ''));
+    }
+
+    /**
+     * 读取字段校验错误的首条消息（便于表单字段回显）。
+     *
+     * @param  string  $field  字段名
+     * @return string 首条错误或空串
+     */
+    public static function validationError(string $field): string
+    {
+        return self::validationErrors($field)[0] ?? '';
     }
 
     /**
@@ -915,7 +983,6 @@ final class XfAdmin
      *   XfAdmin::setRouteResolver(fn (string $name) => route($name));
      *
      * @param  Closure  $resolver  解析器（接收路由名，返回 URL）
-     * @return void
      */
     public static function setRouteResolver(Closure $resolver): void
     {
@@ -1031,6 +1098,26 @@ final class XfAdmin
     public static function dataResponse(iterable|object $rows, array $params = [], array $options = []): array
     {
         return Support\DataSet::response($rows, $params, $options);
+    }
+
+    /**
+     * 将 Laravel 分页器（LengthAwarePaginator / Paginator，鸭子类型）转换为
+     * DataTables serverSide 协议响应（服务端已完成分页的场景直接透传）。
+     *
+     * 典型用法（Laravel 控制器内，配合 DataTable server_side=true）：
+     *   $paginator = User::query()->where('status', 1)->paginate(15);
+     *   return response()->json(XfAdmin::dataResponseFromPaginator($paginator, request()->all()));
+     *
+     * 也可用 options.transform 对当前页数据逐行转换（如附加计算字段）。
+     *
+     * @param  object  $paginator  Laravel 分页器实例（已分页）
+     * @param  array  $params  请求参数（用于取 draw）
+     * @param  array  $options  行为配置：transform（行转换闭包）
+     * @return array DataTables 协议数组
+     */
+    public static function dataResponseFromPaginator(object $paginator, array $params = [], array $options = []): array
+    {
+        return Support\DataSet::fromPaginator($paginator, $params, $options);
     }
 
     /**

@@ -61,11 +61,11 @@ class Form extends Component
      */
     protected function html(): string
     {
-        $method = strtoupper((string) $this->get('method', 'POST'));
+        $method = strtoupper($this->stringOpt('method', 'POST'));
         $formMethod = in_array($method, ['GET', 'POST'], true) ? $method : 'POST';
 
         // 布局解析：layout 优先，兼容旧的 inline=true 写法
-        $layout = (string) ($this->get('layout') ?? ($this->get('inline') ? 'inline' : 'vertical'));
+        $layout = $this->stringOpt('layout', $this->get('inline') ? 'inline' : 'vertical');
 
         $attrs = [
             'action' => $this->safeUrl($this->get('action')),
@@ -80,14 +80,14 @@ class Form extends Component
             'enctype' => $this->get('enctype'),
         ];
         if ($layout === 'horizontal') {
-            $attrs['style'] = '--xf-label-width:'.(int) $this->get('label_width', 180).'px';
+            $attrs['style'] = '--xf-label-width:'.$this->intOpt('label_width', 180).'px';
         }
         if ($this->get('ajax') || $this->get('remote')) {
             // 远程表单：交由前端 XFAdmin.bindRemoteForms 全局托管（拦截提交 -> AJAX -> 成功刷新/关闭、失败回填）
             $attrs['data-xf-remote'] = '';
             // 成功行为契约：reload / reset / redirect 三选一（优先级 url > redirect > reload > reset）
             $attrs['data-xf-reload'] = $this->get('reload') ? '1' : '0';
-            if ($redirect = (string) $this->get('redirect')) {
+            if ($redirect = $this->stringOpt('redirect')) {
                 $attrs['data-xf-redirect'] = $redirect;
             }
             if ($this->get('reset')) {

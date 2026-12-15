@@ -41,8 +41,8 @@ class Refunds extends Component
     protected function html(): string
     {
         $refunds = (array) $this->get('refunds', []);
-        $currency = (string) $this->get('currency', '¥');
-        $title = (string) $this->get('title', '退款管理');
+        $currency = $this->stringOpt('currency', '¥');
+        $title = $this->stringOpt('title', '退款管理');
 
         $html = '<div class="card"><div class="card-header d-flex justify-content-between align-items-center"><h5 class="mb-0">'.$this->escape($title).'</h5>';
         $html .= '<div class="d-flex gap-2"><select class="form-select form-select-sm" style="width:auto"><option>全部状态</option>'

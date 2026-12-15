@@ -202,7 +202,7 @@ echo XfAdmin::blogList([
 |---|---|---|---|
 | `items` | array | `[]` | 条目数组（结构见各组件说明） |
 | `layout` | string | `'grid'` | 布局模式（各组件不同，如 vertical/horizontal）；源码用法：`$layout = $this->get('layout') === 'list' ? 'list' : 'grid';` |
-| `cols` | int | `3` | 列数（栅格 / 分区列数）；源码用法：`$colCls = $this->colClass((int) $this->get('cols'));` |
+| `cols` | int | `3` | 列数（栅格 / 分区列数） |
 | `gap` | string | `'24px'` | 间距 |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
@@ -256,7 +256,7 @@ echo XfAdmin::commentThread([
 |---|---|---|---|
 | `items` | array | `[]` | 条目数组（结构见各组件说明）；源码用法：`foreach (array_values((array) $this->get('items')) as $c) {` |
 | `form` | bool | `true` | 可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
-| `maxDepth` | int | `4` | 源码用法：`if ($depth < (int) $this->get('maxDepth')) {` |
+| `maxDepth` | int | `4` |  |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 
@@ -472,7 +472,7 @@ echo XfAdmin::gallery([
 | `masonry` | bool | `true` | 源码用法：`if ($this->get('masonry')) {` |
 | `lightbox` | bool | `true` | 灯箱配置 / 是否启用灯箱；源码用法：`if ($this->get('lightbox')) {` |
 | `search` | bool | `true` | 是否启用搜索；源码用法：`$search = (bool) $this->get('search');` |
-| `cols` | int | `4` | 列数（栅格 / 分区列数）；源码用法：`$wallCls = 'row g-2 '.$this->rowColsClass((int) $this->get('cols'))` |
+| `cols` | int | `4` | 列数（栅格 / 分区列数） |
 | `ratio` | string | `'4x3'` | 宽高比（如 `16/9`）；CSS 比例：`N/M` 或纯数字 |
 | `gap` | string | `''` | 兼容旧参数；留空时用 INSPINIA 的 g-2 间距 |
 | `filter` | array | `[]` | ['all' => '全部', 'design' => '设计', ...] |
@@ -827,7 +827,7 @@ echo XfAdmin::searchResults([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `query` | string | `''` | 源码用法：`.$this->escape($this->get('query')).'” 相关的结果</p>';` |
-| `count` | int | `0` | 数量 / 计数徽标数字；源码用法：`$html .= '<p class="text-muted mb-0">找到 <span class="fw-semibold text-body">'.(int) $…` |
+| `count` | int | `0` | 数量 / 计数徽标数字 |
 | `items` | array | `[]` | 条目数组（结构见各组件说明） |
 | `filters` | array | `[]` | 过滤条件定义；源码用法：`if (! empty($this->get('filters'))) {` |
 | `pagination` | string | `''` | 源码用法：`if ($pg = $this->get('pagination')) {` |

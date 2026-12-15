@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace zxf\XfAdmin\Components\UI;
 
 use zxf\XfAdmin\Components\Component;
+use zxf\XfAdmin\Support\Html;
 
 /**
  * 空状态（无数据占位卡片，支持图标/标题/描述/操作区）
@@ -65,8 +66,7 @@ class EmptyState extends Component
 
         return '<div'.$this->attrs([
             'id' => $id,
-            'class' => 'xf-empty text-center py-5'
-                .($this->get('class') !== '' ? ' '.$this->get('class') : ''),
+            'class' => Html::cls('xf-empty text-center py-5', $this->get('class')),
         ]).'>'
             .'<div class="xf-empty-icon'.$iconSize.'"><i class="'.$this->iconClass($this->get('icon')).'"></i></div>'
             .'<'.$titleTag.' class="xf-empty-title mt-3 mb-1">'.$this->escape($this->get('title')).'</'.$titleTag.'>'

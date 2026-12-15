@@ -70,7 +70,7 @@ class PasswordStrength extends Component
             'value' => $this->get('value'),
             'autocomplete' => 'new-password',
             'data-xf' => 'pw-strength',
-            'data-min' => (int) $this->get('minScore'),
+            'data-min' => $this->intOpt('minScore'),
         ];
         foreach ($this->attributes as $k => $v) {
             // name/id/value/type 已被组件消费，自定义属性不得覆盖

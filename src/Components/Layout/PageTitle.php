@@ -55,7 +55,7 @@ class PageTitle extends Component
             $inner .= '<i class="'.$icon.' me-2 fs-20 align-middle"></i>';
         }
         $inner .= '<h4 class="fs-sm text-uppercase fw-bold m-0">'.$this->escape($this->get('title')).'</h4>';
-        if (($sub = (string) $this->get('subtitle')) !== '') {
+        if (($sub = $this->stringOpt('subtitle')) !== '') {
             $inner .= '<p class="text-muted small mb-0 mt-1">'.$this->escape($sub).'</p>';
         }
         $inner .= '</div>';

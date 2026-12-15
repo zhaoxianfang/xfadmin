@@ -67,7 +67,7 @@ foreach ($components as $alias => $class) {
     // assets() 是 protected，用反射取出声明依赖
     try {
         $ref = new ReflectionMethod($class, 'assets');
-        $ref->setAccessible(true);
+        // PHP 8.1+ 反射默认可访问非公共成员；setAccessible() 自 8.5 起弃用，不再调用
         $obj = (new ReflectionClass($class))->newInstanceWithoutConstructor();
         $deps = (array) $ref->invoke($obj);
     } catch (Throwable $e) {
@@ -134,6 +134,8 @@ const RAW_EXEMPT = [
     // ReportPage.filters / table 与 SearchResults.pagination 同为 HTML 内容槽位（Form/DataTable/Pagination 组件实例或自定义 HTML）
     'reportPage' => ['filters', 'table'],
     'searchResults' => ['pagination'],
+    // ResultPage.extra 是明确声明的「额外 HTML」槽位（见类注释：调用方保证可信）
+    'resultPage' => ['extra'],
 ];
 
 $violations = [];
@@ -146,7 +148,7 @@ foreach ($components as $alias => $class) {
     $defaults = [];
     try {
         $ref = new ReflectionMethod($class, 'defaults');
-        $ref->setAccessible(true);
+        // PHP 8.1+ 反射默认可访问非公共成员；setAccessible() 自 8.5 起弃用，不再调用
         $obj = (new ReflectionClass($class))->newInstanceWithoutConstructor();
         $defaults = (array) $ref->invoke($obj);
     } catch (Throwable $e) {
@@ -409,7 +411,7 @@ check('auth-split 无重复定义', substr_count($css, '.auth-split-wrapper { mi
 check('dialog size 使用白名单枚举且非法值回落 lg', str_contains($js, "var XF_DIALOG_SIZES = ['sm', 'lg', 'xl', 'fullscreen']")
     && str_contains($js, "return XF_DIALOG_SIZES.indexOf(value) >= 0 ? value : 'lg';"));
 check('formDialog/pageDialog/dialog 三处尺寸拼接均调用 dialogSize', str_contains($js, "dialogSize(opts.size || 'lg')")
-    && substr_count($js, "dialogSize(opts.size)") >= 2);
+    && substr_count($js, 'dialogSize(opts.size)') >= 2);
 check('data-xf-size 触发点文档标注全量枚举与回落', str_contains($js, 'data-xf-size(sm|lg|xl|fullscreen，非法值回落 lg)'));
 
 // JSDoc / hover / CSS 契约

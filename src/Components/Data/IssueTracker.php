@@ -56,8 +56,8 @@ class IssueTracker extends Component
     protected function html(): string
     {
         $issues = (array) $this->get('issues', []);
-        $title = (string) $this->get('title', '');
-        $addText = (string) $this->get('add_text', '');
+        $title = $this->stringOpt('title', '');
+        $addText = $this->stringOpt('add_text', '');
         $searchable = (bool) $this->get('searchable', true);
 
         $html = '<div'.$this->attrs(['class' => 'card xf-issue-tracker', 'data-xf' => 'issues']).'>';

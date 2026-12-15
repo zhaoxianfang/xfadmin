@@ -58,7 +58,7 @@ class Ratio extends Component
             $this->options['body'] = $this->options['body']
                 ?? '<div class="d-flex align-items-center justify-content-center w-100 h-100 bg-body-tertiary text-muted"><i class="ti ti-photo fs-1 me-2"></i>媒体占位</div>';
         }
-        $ratio = (string) $this->get('ratio');
+        $ratio = $this->stringOpt('ratio');
         $isPreset = in_array($ratio, ['1x1', '4x3', '16x9', '21x9'], true);
 
         $attrs = ['class' => Html::cls('ratio', $isPreset ? 'ratio-'.$ratio : null)];

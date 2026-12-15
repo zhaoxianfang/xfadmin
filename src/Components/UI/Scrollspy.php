@@ -52,7 +52,7 @@ class Scrollspy extends Component
         foreach ($items as $i => $it) {
             $items[$i]['id'] = $it['id'] ?? $this->uid('ss-sec-'.$i);
         }
-        $navW = max(1, min(6, (int) $this->get('nav_width')));
+        $navW = max(1, min(6, $this->intOpt('nav_width')));
 
         // 左侧导航
         $nav = '<nav id="'.$navId.'" class="nav nav-pills flex-column">';
@@ -66,7 +66,7 @@ class Scrollspy extends Component
         $spyAttrs = [
             'data-bs-spy' => 'scroll',
             'data-bs-target' => '#'.$navId,
-            'data-bs-offset' => (int) $this->get('offset'),
+            'data-bs-offset' => $this->intOpt('offset'),
             'data-bs-smooth-scroll' => $this->get('smooth') ? 'true' : 'false',
             'tabindex' => '0',
             'class' => 'overflow-auto border rounded p-3',

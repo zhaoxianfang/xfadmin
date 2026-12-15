@@ -38,21 +38,21 @@ class ConfirmDialog extends Component
     protected function defaults(): array
     {
         return [
-            'id'             => null,              // 模态框 id（留空自动生成，多实例不冲突）
-            'title'          => '操作确认',         // 弹窗标题
-            'message'        => '',                // 确认提示正文（纯文本语义，输出转义）
-            'icon'           => 'ti ti-alert-triangle', // 左侧警示图标 class
-            'confirmText'    => '确定',             // 确认按钮文案
-            'cancelText'     => '取消',             // 取消按钮文案
-            'variant'        => 'danger',          // 确认按钮语义色：primary/success/danger/warning/info
-            'method'         => 'POST',            // 提交方式：GET=链接跳转；POST=隐藏表单提交
-            'url'            => null,              // 操作地址（必填）；GET 时作跳转目标，POST 时作表单 action
-            'csrf'           => null,              // CSRF 令牌；留空自动取 XfAdmin::csrfToken()
-            'size'           => null,              // 弹窗尺寸：sm|lg|xl|fullscreen（留空默认）
-            'centered'       => true,              // 垂直居中
-            'trigger'        => '删除',             // 触发按钮文案（留空则不渲染触发按钮，需自行 data-bs-toggle）
+            'id' => null,              // 模态框 id（留空自动生成，多实例不冲突）
+            'title' => '操作确认',         // 弹窗标题
+            'message' => '',                // 确认提示正文（纯文本语义，输出转义）
+            'icon' => 'ti ti-alert-triangle', // 左侧警示图标 class
+            'confirmText' => '确定',             // 确认按钮文案
+            'cancelText' => '取消',             // 取消按钮文案
+            'variant' => 'danger',          // 确认按钮语义色：primary/success/danger/warning/info
+            'method' => 'POST',            // 提交方式：GET=链接跳转；POST=隐藏表单提交
+            'url' => null,              // 操作地址（必填）；GET 时作跳转目标，POST 时作表单 action
+            'csrf' => null,              // CSRF 令牌；留空自动取 XfAdmin::csrfToken()
+            'size' => null,              // 弹窗尺寸：sm|lg|xl|fullscreen（留空默认）
+            'centered' => true,              // 垂直居中
+            'trigger' => '删除',             // 触发按钮文案（留空则不渲染触发按钮，需自行 data-bs-toggle）
             'triggerVariant' => 'outline-danger',   // 触发按钮语义色（含 outline- 写法）
-            'class'          => null,              // 附加到外层包裹的 class
+            'class' => null,              // 附加到外层包裹的 class
         ];
     }
 
@@ -71,7 +71,7 @@ class ConfirmDialog extends Component
         $safeUrl = $this->safeUrl($url);
         $variant = $this->enum($this->get('variant'), self::ENUM_VARIANT, 'danger');
         $triggerVariant = $this->enum($this->get('triggerVariant'), array_merge(self::ENUM_VARIANT, self::ENUM_VARIANT_OUTLINE), 'outline-danger');
-        $method = strtoupper((string) $this->get('method')) === 'GET' ? 'GET' : 'POST';
+        $method = strtoupper($this->stringOpt('method')) === 'GET' ? 'GET' : 'POST';
         $id = $this->resolveId('xf-confirm');
 
         $html = '';

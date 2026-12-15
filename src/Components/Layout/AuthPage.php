@@ -227,12 +227,12 @@ class AuthPage extends Component
 
         // 对齐 auth-sign-in.html：品牌下方追加 Welcome 标题 + 副标题 + 分隔线
         $welcome = '<div class="text-center mt-3 mb-4">';
-        if (($h = (string) $this->get('heading')) !== '') {
+        if (($h = $this->stringOpt('heading')) !== '') {
             $welcome .= '<h4 class="mb-1 fw-semibold">'.$this->escape($h).'</h4>';
         } else {
             $welcome .= '<h4 class="mb-1 fw-semibold">Welcome !</h4>';
         }
-        if (($s = (string) $this->get('subheading')) !== '') {
+        if (($s = $this->stringOpt('subheading')) !== '') {
             $welcome .= '<p class="mb-0 text-muted">'.$this->escape($s).'</p>';
         }
         $welcome .= '<div class="auth-line"></div></div>';
@@ -301,9 +301,9 @@ class AuthPage extends Component
         $form = $this->renderForm($type, true);
 
         $img = $this->sideImageUrl();
-        $imgAlt = (string) $this->get('sideImageAlt');
-        $imgSize = $this->escape((string) $this->get('sideImageSize', 'cover'));
-        $imgPos = $this->escape((string) $this->get('sideImagePosition', 'center'));
+        $imgAlt = $this->stringOpt('sideImageAlt');
+        $imgSize = $this->escape($this->stringOpt('sideImageSize', 'cover'));
+        $imgPos = $this->escape($this->stringOpt('sideImagePosition', 'center'));
         $closeSide = (bool) $this->get('closeSideContent');
         // closeSideContent 为 true 时不叠加遮罩（仅保留背景图与右侧表单）
         $overlay = (! $closeSide && $this->get('sideOverlay')) ? 'auth-overlay' : 'auth-overlay-plain';
@@ -439,7 +439,7 @@ class AuthPage extends Component
      */
     protected function copyrightBlock(): string
     {
-        $copyright = (string) $this->get('copyright');
+        $copyright = $this->stringOpt('copyright');
         if ($copyright === '') {
             return '';
         }
@@ -520,7 +520,7 @@ class AuthPage extends Component
      */
     protected function copyrightInline(): string
     {
-        $copyright = (string) $this->get('copyright');
+        $copyright = $this->stringOpt('copyright');
         if ($copyright === '') {
             return '';
         }
@@ -564,8 +564,8 @@ class AuthPage extends Component
     protected function sidePanel(bool $split): string
     {
         $img = $this->sideImageUrl();
-        $imgSize = $this->escape((string) $this->get('sideImageSize', 'cover'));
-        $imgPos = $this->escape((string) $this->get('sideImagePosition', 'center'));
+        $imgSize = $this->escape($this->stringOpt('sideImageSize', 'cover'));
+        $imgPos = $this->escape($this->stringOpt('sideImagePosition', 'center'));
         $closeSide = (bool) $this->get('closeSideContent');
         // closeSideContent 为 true 时不叠加遮罩（仅保留背景图与右侧表单）
         $overlay = (! $closeSide && $this->get('sideOverlay')) ? 'auth-overlay' : 'auth-overlay-plain';
@@ -602,8 +602,8 @@ class AuthPage extends Component
             return '';
         }
 
-        $title = (string) $this->get('sideTitle');
-        $text = (string) $this->get('sideText');
+        $title = $this->stringOpt('sideTitle');
+        $text = $this->stringOpt('sideText');
         $list = $this->get('sideList');
 
         $html = '';
@@ -680,8 +680,8 @@ class AuthPage extends Component
      */
     protected function cardShell(string $body, string $type, bool $withBg): string
     {
-        $heading = (string) ($this->get('heading') ?: $this->defaultHeading($type));
-        $subheading = (string) ($this->get('subheading') ?: $this->defaultSubheading($type));
+        $heading = $this->stringOpt('heading') ?: $this->defaultHeading($type);
+        $subheading = $this->stringOpt('subheading') ?: $this->defaultSubheading($type);
 
         $html = '';
         if ($heading !== '') {
@@ -839,7 +839,7 @@ class AuthPage extends Component
     protected function formNewPass(bool $withBg): string
     {
         $f = (array) $this->get('fields', []);
-        $msg = (string) $this->get('message');
+        $msg = $this->stringOpt('message');
 
         // 对齐 INSPINIA auth-*-new-pass.html：邮箱展示(disabled) + 新密码(强度条) + 确认 + 协议。
         // 注意：后台模板的 new-pass 页【不含】6 位验证码分格框（那是 login-pin/two-factor 才有的），
@@ -1132,7 +1132,7 @@ class AuthPage extends Component
             $this->set('method', $formAttrs['method']);
         }
 
-        $action = (string) $this->get('action');
+        $action = $this->stringOpt('action');
         // text-start：表单区标签/输入框强制左对齐（表单外层容器是 text-center，
         // label 会继承居中；Bootstrap .text-start 带 !important，比 CSS 覆盖更可靠）
         $class = 'auth-form text-start '.$this->escape($this->get('bodyClass'));
@@ -1143,7 +1143,9 @@ class AuthPage extends Component
         // 跳转延迟（毫秒）：登录/注册等成功后携带 data.url 时，覆盖默认的 3 秒等待，
         // 让跳转更顺滑（如设为 600）。透传到 data-xf-redirect-delay 由 handleFormResponse 读取。
         $redirectDelay = $this->get('redirectDelay');
-        $delayAttr = ($redirectDelay !== null && $redirectDelay !== '') ? ' data-xf-redirect-delay="'.(int) $redirectDelay.'"' : '';
+        $delayAttr = (is_numeric($redirectDelay) && (float) $redirectDelay > 0)
+            ? ' data-xf-redirect-delay="'.(int) $redirectDelay.'"'
+            : '';
 
         return ' action="'.$this->escape($this->safeUrl($action)).'"'
             .' method="POST"'
@@ -1450,7 +1452,7 @@ class AuthPage extends Component
      */
     protected function formStatusAlert(bool $force = false): string
     {
-        $status = (string) $this->get('status');
+        $status = $this->stringOpt('status');
         if ($status === '' && ! $force) {
             if (function_exists('session')) {
                 $status = (string) session('status', '');

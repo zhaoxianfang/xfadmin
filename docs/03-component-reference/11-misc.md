@@ -267,9 +267,9 @@ echo XfAdmin::lightbox([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `images` | array | `[]` |  |
-| `columns` | int | `3` | 列定义数组；源码用法：`$cols = max(1, (int) $this->get('columns'));` |
+| `columns` | int | `3` | 列定义数组 |
 | `masonry` | bool | `false` | 源码用法：`return $this->get('masonry') ? ['glightbox', 'masonry'] : ['glightbox'];` |
-| `gallery` | string | `'xf-gallery'` | 源码用法：`$gallery = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $this->get('gallery'));` |
+| `gallery` | string | `'xf-gallery'` |  |
 | `options` | array | `[]` | 透传给底层插件的原生配置（递归合并，优先级最高） |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
@@ -476,9 +476,9 @@ echo XfAdmin::raw([
 | `html` | string | `''` | 自定义 HTML（原样输出）；**内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组） |
 | `plugins` | array | `[]` | 启用的插件列表 |
 | `js` | mixed | `null` | 追加内联 JS（自动去重可传 js_key）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；为 `null` 时不渲染该区块 |
-| `js_key` | mixed | `null` | 源码用法：`$assets->inlineJs((string) $this->get('js'), $this->get('js_key'));` |
+| `js_key` | mixed | `null` |  |
 | `css` | mixed | `null` | 可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；为 `null` 时不渲染该区块 |
-| `css_key` | mixed | `null` | 源码用法：`$assets->inlineCss((string) $this->get('css'), $this->get('css_key'));` |
+| `css_key` | mixed | `null` |  |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 
@@ -514,7 +514,7 @@ echo XfAdmin::tinycon([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `count` | int | `0` | 数量 / 计数徽标数字；源码用法：`'data-count' => (int) $this->get('count'),` |
+| `count` | int | `0` | 数量 / 计数徽标数字 |
 | `color` | string | `'#e63757'` | 颜色值（#hex / rgb() / 具名色）；源码用法：`'data-color' => $this->escape($this->get('color')),` |
 | `background` | string | `'#3e60d5'` | 源码用法：`'data-bg' => $this->escape($this->get('background')),` |
 
@@ -560,8 +560,8 @@ echo XfAdmin::idleTimer([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `timeout` | int | `60` | 源码用法：`'timeout' => (int) $this->get('timeout'),` |
-| `warn` | int | `0` | 源码用法：`'warn' => (int) $this->get('warn'),` |
+| `timeout` | int | `60` |  |
+| `warn` | int | `0` |  |
 | `warnText` | string | `'您已闲置，即将自动锁定'` | 源码用法：`'warnText' => $this->get('warnText'),` |
 | `onIdleUrl` | string | `''` | URL：经协议白名单校验（拦截 `javascript:` 等） |
 | `onIdle` | string | `''` | 源码用法：`'onIdle' => $this->get('onIdle'),` |
@@ -619,7 +619,7 @@ echo XfAdmin::animate([
 | `trigger` | string | `'load'` | 枚举白名单 `'load', 'hover', 'click', 'scroll'`；可选值：`hover` / `click` / `focus` |
 | `infinite` | bool | `false` | 可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `delay` | mixed | `null` | 延迟（毫秒）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；为 `null` 时不渲染该区块 |
-| `speed` | mixed | `null` | 源码用法：`$speed = $this->enum((string) $this->get('speed'), ['slower', 'slow', 'normal', 'fast…` |
+| `speed` | mixed | `null` |  |
 | `repeat` | mixed | `null` | 可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `content` | string | `''` | 内容区（可为 HTML 字符串、组件实例或数组）；**内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组） |
 | `tag` | string | `'div'` | 标签 / 渲染标签名 |
@@ -665,8 +665,8 @@ echo XfAdmin::pdfViewer([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `url` | string | `''` | 链接地址（自动做安全协议校验）；源码用法：`$raw = (string) $this->get('url');` |
-| `height` | int | `600` | 高度（CSS 长度，受安全白名单约束）；源码用法：`$html .= '<div class="card-body p-2 overflow-auto" data-role="viewport" style="height…` |
+| `url` | string | `''` | 链接地址（自动做安全协议校验） |
+| `height` | int | `600` | 高度（CSS 长度，受安全白名单约束） |
 | `toolbar` | bool | `true` | 是否显示工具条；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `download` | bool | `true` | 可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 

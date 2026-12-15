@@ -429,7 +429,7 @@ use zxf\XfAdmin\Support\Html;
             'paging' => (bool) $this->get('paging'),
             'info' => (bool) $this->get('info'),
             'processing' => (bool) $this->get('processing'),
-            'pageLength' => (int) $this->get('page_length'),
+            'pageLength' => $this->intOpt('page_length'),
             'lengthMenu' => $this->get('length_menu'),
             // 搜索延迟 1200ms + 首尾分页按钮（最佳实践）
             'searchDelay' => 1200,
@@ -447,7 +447,7 @@ use zxf\XfAdmin\Support\Html;
                 $config['serverSide'] = true;
                 // method=POST：数据请求改用 POST（前端自动附带 CSRF 头），
                 // 彻底规避 GET 查询串长度限制 / WAF 拦截
-                if (strtoupper((string) $this->get('method', 'GET')) === 'POST') {
+                if (strtoupper($this->stringOpt('method', 'GET')) === 'POST') {
                     if (is_string($config['ajax'])) {
                         $config['ajax'] = ['url' => $config['ajax'], 'type' => 'POST'];
                     } elseif (is_array($config['ajax']) && ! isset($config['ajax']['type'])) {
@@ -481,14 +481,14 @@ use zxf\XfAdmin\Support\Html;
             $config['scrollCollapse'] = true;
             // scrollX + scrollY 联合模式，保证表头表体列宽一致
             if ($this->get('scroll_y') !== false) {
-                $config['scrollY'] = $this->get('scroll_y') ? (string) $this->get('scroll_y') : '100%';
+                $config['scrollY'] = $this->get('scroll_y') ? $this->stringOpt('scroll_y') : '100%';
             }
         } elseif ($this->get('scroll_x') === true || count($baseColumns) > 10) {
             // 显式指定 scroll_x: true 或列数很多时强制启用
             $config['scrollX'] = true;
             $config['scrollCollapse'] = true;
             if ($this->get('scroll_y') !== false) {
-                $config['scrollY'] = $this->get('scroll_y') ? (string) $this->get('scroll_y') : '100%';
+                $config['scrollY'] = $this->get('scroll_y') ? $this->stringOpt('scroll_y') : '100%';
             }
         }
         // 延迟渲染：客户端大数据集仅渲染可视行，显著降低首屏 DOM 构建耗时。
@@ -548,10 +548,10 @@ use zxf\XfAdmin\Support\Html;
             $config['autoWidth'] = (bool) $this->get('auto_width');
         }
         if ($this->get('row_id')) {
-            $config['rowId'] = (string) $this->get('row_id');
+            $config['rowId'] = $this->stringOpt('row_id');
         }
         if ($this->get('select')) {
-            $config['select'] = $this->get('select') === true ? ['style' => 'multi'] : ['style' => (string) $this->get('select')];
+            $config['select'] = $this->get('select') === true ? ['style' => 'multi'] : ['style' => $this->stringOpt('select')];
         }
         // 导出按钮：export 快捷开启（true=全格式；数组=指定格式）；亦支持 buttons 自定义
         $buttons = (array) $this->get('buttons', []);
@@ -590,7 +590,7 @@ use zxf\XfAdmin\Support\Html;
         // 整行点击跳转：把 row_url（支持 {id} 占位符）透传给前端，由 initDataTable 绑定行点击。
         // 必须写在 $xfConfig 初始化之后——写在其前会被下面的数组字面量整体覆盖而丢失。
         if ($this->get('row_url')) {
-            $xfConfig['rowUrl'] = (string) $this->get('row_url');
+            $xfConfig['rowUrl'] = $this->stringOpt('row_url');
         }
         if ((array) $this->get('filter_bar', []) !== [] || $this->get('filter_all')) {
             $xfConfig['filterBar'] = true;
@@ -621,7 +621,7 @@ use zxf\XfAdmin\Support\Html;
         }
         // ---------- HTML ----------
         // dataset 直取配置：$xfConfig 中不存在 'dataset' 键，原 `?? ` 分支为死代码
-        $dtDataset = (string) $this->get('dataset', '');
+        $dtDataset = $this->stringOpt('dataset', '');
         $html = '<table'.$this->attrs([
             'id' => $id,
             // 移除 w-100：避免 !important 宽度压制 min-width，确保 table-responsive 在内容/列过多时
@@ -634,7 +634,7 @@ use zxf\XfAdmin\Support\Html;
 
         // 表头 class：模板风格（thead-sm text-uppercase fs-xxs）+ 可选 table-light/table-dark
         $theadCls = Html::cls(
-            (string) $this->get('head_class', ''),
+            $this->stringOpt('head_class', ''),
             $this->get('head_variant') ? 'table-'.$this->enum($this->get('head_variant'), ['light', 'dark', 'primary', 'secondary', 'success', 'danger', 'warning', 'info', 'striped', 'striped-dark'], 'light') : ''
         );
         $html .= '<thead'.($theadCls !== '' ? ' class="'.$this->escape($theadCls).'"' : '').'><tr>';
@@ -700,7 +700,7 @@ use zxf\XfAdmin\Support\Html;
         // 「新增」弹窗按钮（点击后以弹窗加载服务端新建页面，提交成功自动刷新表格）
         $create = $this->get('create');
         if ($create) {
-            $html = $this->renderCreateButton($id, is_array($create) ? $create : ['page' => (string) $create]).$html;
+            $html = $this->renderCreateButton($id, is_array($create) ? $create : ['page' => is_scalar($create) ? (string) $create : '']).$html;
         }
         // 批量操作栏（选中行后显示，提交至各 action 的 url，{ids} 占位自动替换为选中 id 列表）
         if ($this->get('bulk')) {

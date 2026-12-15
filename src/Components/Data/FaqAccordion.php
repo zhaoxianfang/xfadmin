@@ -42,7 +42,7 @@ class FaqAccordion extends Component
     protected function html(): string
     {
         $items = (array) $this->get('items', []);
-        $title = (string) $this->get('title', '常见问题');
+        $title = $this->stringOpt('title', '常见问题');
 
         $id = $this->uid('xf-faq');
 

@@ -45,7 +45,7 @@ class EmptyState extends Component
     {
         $html = '<div'.$this->attrs(['class' => 'text-center py-5']).'>';
         if ($this->get('image')) {
-            $html .= '<img src="'.$this->escape(XfAdmin::img((string) $this->get('image'))).'" alt="" style="max-height:180px;" class="mb-3">';
+            $html .= '<img src="'.$this->escape(XfAdmin::img($this->stringOpt('image'))).'" alt="" style="max-height:180px;" class="mb-3">';
         } elseif ($this->get('icon')) {
             $html .= '<i class="'.$this->iconClass($this->get('icon')).'" style="font-size:64px;line-height:1;" ></i>';
         }

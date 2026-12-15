@@ -55,7 +55,7 @@ class CompanyCard extends Component
         if (empty($companies)) {
             return '';
         }
-        $n = max(1, min(3, (int) $this->get('cols', 2)));
+        $n = max(1, min(3, $this->intOpt('cols', 2)));
         $colCls = $n === 1 ? 'col-12' : 'col-12 col-xl-'.(int) (12 / $n);
 
         $html = '<div'.$this->attrs(['class' => 'row g-3 xf-companies']).'>';

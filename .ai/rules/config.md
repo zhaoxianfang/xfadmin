@@ -42,25 +42,38 @@
 ### 3.2 ServiceProvider 生命周期
 - `register()`：`mergeConfigFrom(config/xfadmin.php → 'xfadmin')`；注册单例 `'xfadmin'`
   （闭包内 `XfAdmin::config($app['config']->get('xfadmin'))`）。
-- `boot()`：
+- `boot()`（分阶段、带守卫，兼容 Laravel 11/12/13）：
   1. 再次 `XfAdmin::config(...)` 应用配置；
-  2. `runningInConsole()` 注册两个 publish tag；
-  3. 注册资源路由 `GET {prefix}/{path}` → `AssetController::serve`（仅本地前缀）；
-  4. 注册 Blade 指令 `@xfHead` / `@xfScripts` / `@xf`；
-  5. `app->terminating()` 中 `Assets::reset()`（兼容 Swoole/Octane 常驻内存）；
-  6. `AboutCommand::add` 注入版本信息。
+  2. `wireLaravelResolvers()`：自动接线 CSRF(`csrf_token()`) / 路由名(`route()`) / 校验错误(`session('errors')`)；
+  3. `runningInConsole()` → `registerPublishes()`：注册 `xfadmin-assets` / `xfadmin-config` 两个 publish tag；
+  4. `registerAssetRoute()`：注册资源路由 `GET {prefix}/{path}` → `AssetController::serve`（仅本地前缀）；
+  5. `registerBladeDirectives()`：Blade 指令（见 §3.3）；
+  6. `registerOctaneReset()`：`app->terminating()` 中 `Assets::reset()`（兼容 Swoole/Octane 常驻内存）；
+  7. `registerAboutCommand()`：`AboutCommand::add` 注入版本信息（`AboutCommand`/`InstalledVersions` 缺失时静默降级）。
 
 ### 3.3 Blade 指令
 - `@xfHead` → `XfAdmin::head()`（`<head>` 内 CSS/主题脚本）
 - `@xfScripts` → `XfAdmin::scripts()`（`</body>` 前 JS）
 - `@xf('card', ['title'=>'x'])` → `XfAdmin::component(...)`
+- `@xfToasts` → `BladeHelpers::toasts()`：把 `session('success'|'error'|'warning'|'info'|'status'|'message')`
+  与校验错误渲染为已转义 Toast 组（实现 `src/Laravel/BladeHelpers.php`）
+- `@xfError('email')` → `BladeHelpers::error()`：输出单个字段的校验错误（已转义 `.invalid-feedback`）
+- `@xfOld('email', '默认')` → `BladeHelpers::old()`：读取 old 输入（已转义）
 
-### 3.4 CSRF 接线
-业务项目须在 Provider 的 `boot()` 注册：
+### 3.4 CSRF / 路由 / 校验接线（已自动）
+`XfAdminServiceProvider::wireLaravelResolvers()` 在 `boot()` 自动完成，**业务项目无需再手工注册**：
 ```php
-XfAdmin::setCsrfResolver(fn (): string => (string) csrf_token());
+XfAdmin::setCsrfResolver(fn (): string => (string) csrf_token());       // 自动
+XfAdmin::setRouteResolver(fn (string $name) => route($name));           // 自动
+XfAdmin::setValidationResolver(fn (string $field) => ...session errors...); // 自动
 ```
-否则 `form` 的 `_token` 为空 → AJAX 提交被 Laravel 判 419。（yoc 项目在 `AdminServiceProvider::boot` 已做。）
+ThinkPHP `Service::boot()` 对称接入 `request()->token()` 与 `session('errors')`。
+独立 PHP / 自定义框架仍可手动调用上述 setter；未注册时安全降级（`csrfToken()` 返回空、校验解析器返回空数组）。
+
+### 3.5 分页器 → DataTables 协议
+`XfAdmin::dataResponseFromPaginator($paginator, $params, $options)`（→ `DataSet::fromPaginator`）：
+把 Laravel `LengthAwarePaginator`/`Paginator`（鸭子类型：`total()` / `items()`）透传为
+`{draw, recordsTotal, recordsFiltered, data}`，支持 `options.transform` 行转换。
 
 ---
 

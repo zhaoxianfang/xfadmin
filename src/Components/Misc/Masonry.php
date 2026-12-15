@@ -54,8 +54,8 @@ class Masonry extends Component
     protected function html(): string
     {
         $items = (array) $this->get('items', []);
-        $cols = max(1, min(4, (int) $this->get('columns', 3)));
-        $gap = (int) $this->get('gap', 4);
+        $cols = max(1, min(4, $this->intOpt('columns', 3)));
+        $gap = $this->intOpt('gap', 4);
 
         if (empty($items)) {
             return '';

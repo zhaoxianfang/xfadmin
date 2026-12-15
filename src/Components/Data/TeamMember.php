@@ -45,7 +45,7 @@ class TeamMember extends Component
         if (empty($members)) {
             return '';
         }
-        $n = max(1, min(6, (int) $this->get('cols', 4)));
+        $n = max(1, min(6, $this->intOpt('cols', 4)));
         $colCls = $n === 1 ? 'col-12' : 'col-12 col-sm-6 col-lg-'.(int) (12 / $n);
 
         $html = '<div'.$this->attrs(['class' => 'row g-3 xf-team']).'>';

@@ -57,7 +57,7 @@ class ChatBox extends Component
             $html .= '<div class="card-header d-flex align-items-center gap-2">';
             if ($this->get('avatar')) {
                 // 会话对象头像：INSPINIA 规范 .avatar 包裹（avatar-md=36px）
-                $html .= '<span class="avatar avatar-md flex-shrink-0"><img src="'.$this->escape(XfAdmin::img((string) $this->get('avatar'))).'" class="img-fluid rounded-circle" alt="" style="object-fit:cover;"></span>';
+                $html .= '<span class="avatar avatar-md flex-shrink-0"><img src="'.$this->escape(XfAdmin::img($this->stringOpt('avatar'))).'" class="img-fluid rounded-circle" alt="" style="object-fit:cover;"></span>';
             }
             $html .= '<div><h5 class="mb-0">'.$this->escape($this->get('title')).'</h5>';
             if ($this->get('status')) {

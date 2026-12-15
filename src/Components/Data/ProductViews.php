@@ -43,9 +43,9 @@ class ProductViews extends Component
     protected function html(): string
     {
         $products = (array) $this->get('products', []);
-        $totalViews = (string) $this->get('totalViews', '0');
-        $totalUnique = (string) $this->get('totalUnique', '0');
-        $title = (string) $this->get('title', '商品浏览量');
+        $totalViews = $this->stringOpt('totalViews', '0');
+        $totalUnique = $this->stringOpt('totalUnique', '0');
+        $title = $this->stringOpt('title', '商品浏览量');
 
         $html = '';
 
@@ -62,9 +62,10 @@ class ProductViews extends Component
         $html .= '<div class="card-body p-0"><div class="table-responsive"><table class="table table-hover mb-0">';
         $html .= '<thead><tr><th class="ps-3">商品</th><th>浏览量</th><th>独立访客</th><th>平均停留</th><th>点击率</th><th>销量</th></tr></thead><tbody>';
 
-        foreach ($products as $i => $p) {
+        $rankIndex = 0;
+        foreach ($products as $p) {
             $p = (array) $p;
-            $rank = $i + 1;
+            $rank = ++$rankIndex;
             $name = (string) ($p['name'] ?? '');
             $views = (int) ($p['views'] ?? 0);
             $uniqueViews = (int) ($p['uniqueViews'] ?? 0);

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace zxf\XfAdmin\Support\Builder;
 
-use Stringable;
-
 /**
  * HTML 节点（Builder 体系的底层构建单元）
  *

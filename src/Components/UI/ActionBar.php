@@ -52,7 +52,7 @@ class ActionBar extends Component
         );
         $attrs = ['class' => $root];
         if ($this->get('id') !== null) {
-            $attrs['id'] = (string) $this->get('id');
+            $attrs['id'] = $this->stringOpt('id');
         }
 
         return '<div'.$this->attrs($attrs).'>'.$this->renderItems((array) $this->get('items')).'</div>';
@@ -61,7 +61,7 @@ class ActionBar extends Component
     /**
      * 渲染按钮列表（数组按钮配置 / HTML 字符串 / 组件实例混排）
      *
-     * @param array $items 按钮列表
+     * @param  array  $items  按钮列表
      * @return string result
      */
     private function renderItems(array $items): string

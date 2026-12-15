@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace zxf\XfAdmin\Components\UI;
 
 use zxf\XfAdmin\Components\Component;
+use zxf\XfAdmin\Support\Html;
 
 /**
  * 搜索框（带图标与可选尺寸的输入框，常用于 Toolbar 左区）
@@ -51,9 +52,7 @@ class SearchBox extends Component
         if ($size !== '') {
             $igClass .= ' input-group-'.$size;
         }
-        if ($this->get('class') !== '') {
-            $igClass .= ' '.$this->get('class');
-        }
+        $igClass = Html::cls($igClass, $this->get('class'));
 
         return '<div'.$this->attrs(['class' => $igClass]).'>'
             .'<span class="input-group-text"><i class="ti ti-search"></i></span>'

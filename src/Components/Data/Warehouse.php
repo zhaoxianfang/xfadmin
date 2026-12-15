@@ -43,9 +43,9 @@ class Warehouse extends Component
     protected function html(): string
     {
         $warehouses = (array) $this->get('warehouses', []);
-        $totalCapacity = (string) $this->get('totalCapacity', '0');
-        $totalInventory = (string) $this->get('totalInventory', '0');
-        $title = (string) $this->get('title', '仓库管理');
+        $totalCapacity = $this->stringOpt('totalCapacity', '0');
+        $totalInventory = $this->stringOpt('totalInventory', '0');
+        $title = $this->stringOpt('title', '仓库管理');
 
         $html = '';
 

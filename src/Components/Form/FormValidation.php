@@ -43,7 +43,7 @@ class FormValidation extends Component
         $fields = $this->get('fields');
 
         return $fields !== null
-            ? $this->renderCustomForm((string) $this->get('formId'), (array) $fields)
+            ? $this->renderCustomForm($this->stringOpt('formId'), (array) $fields)
             : $this->renderBuiltin();
     }
 

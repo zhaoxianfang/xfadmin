@@ -43,7 +43,7 @@ class ProductsGrid extends Component
     protected function html(): string
     {
         $products = (array) $this->get('products', []);
-        $currency = (string) $this->get('currency', '¥');
+        $currency = $this->stringOpt('currency', '¥');
         $cols = (array) $this->get('columns', [4, 3, 2, 1]);
 
         // 列数一律夹紧到 1~6，避免任意字符串进入 class 属性

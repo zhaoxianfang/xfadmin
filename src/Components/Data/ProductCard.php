@@ -60,9 +60,9 @@ class ProductCard extends Component
             $b = (array) $this->get('badge');
             $html .= '<span class="badge bg-'.$this->escape($b['variant'] ?? 'primary').' position-absolute top-0 start-0 m-2">'.$this->escape($b['text'] ?? '').'</span>';
         }
-        $img = $this->get('image');
-        if ($img) {
-            $img = XfAdmin::img((string) $img);
+        $img = $this->stringOpt('image');
+        if ($img !== '') {
+            $img = XfAdmin::img($img);
             $html .= '<a href="'.$this->escape($this->safeUrl($this->get('href'))).'"><img src="'.$this->escape($img).'" class="card-img-top xf-product-img object-fit-cover" alt="'.$this->escape($this->get('title')).'"></a>';
         } else {
             // 无图时渲染占位块，保持卡片高度与布局一致
@@ -78,7 +78,7 @@ class ProductCard extends Component
 
         if ($this->get('rating') !== null) {
             $html .= (new Rating([
-                'value' => (float) $this->get('rating'),
+                'value' => $this->floatOpt('rating'),
                 'count' => $this->get('rating_count'),
                 'size' => 'fs-6',
             ]))->render();

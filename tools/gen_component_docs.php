@@ -66,6 +66,7 @@ $GROUPS = [
             'lockScreen', 'deleteAccount', 'successMail', 'loginPin',
             'errorPage', 'comingSoon', 'maintenance', 'emptyState', 'landing',
             'accountSettingsPanel',
+            'resultPage',
             'adminBehaviors', 'adminThemeHead',
             'menu',
             'row', 'col',
@@ -117,6 +118,7 @@ $GROUPS = [
             'backToTop', 'callout', 'countdown', 'countUp', 'invoicePrintButton',
             'statusTag', 'statRow', 'confirmDialog', 'actionBar', 'filterBar', 'dataSourceSwitcher',
             'rowActions',
+            'formErrorSummary', 'trendBadge', 'keyValueList',
         ],
     ],
     '03-form.md' => [
@@ -423,6 +425,7 @@ $GROUPS = [
             'widget', 'metricCard', 'statMiniSparkline', 'widgetsDashboard', 'analyticsDashboard',
             'dashboardGrid', 'settingsCenter', 'reportPage', 'moduleNav', 'moduleGrid',
             'apiKeys', 'appManage', 'importExport',
+            'statTile',
         ],
     ],
     '11-misc.md' => [

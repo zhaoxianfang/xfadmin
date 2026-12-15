@@ -54,7 +54,7 @@ class ModuleGrid extends Component
             $sections = [];
         }
         // columns 夹紧到 1-12：避免 12/$cols 整除为 0 产生非法列类（非法值回退为整行 12 列）
-        $cols = max(1, min(12, (int) $this->get('columns')));
+        $cols = max(1, min(12, $this->intOpt('columns')));
         $colCls = 'col-md-6 col-xl-'.(int) (12 / $cols);
 
         $body = '';
@@ -89,6 +89,6 @@ class ModuleGrid extends Component
             $header .= '</div>';
         }
 
-        return '<div'.$this->attrs(['class' => (string) $this->get('class', '')]).'>'.$header.'<div class="row g-3">'.$body.'</div></div>';
+        return '<div'.$this->attrs(['class' => $this->stringOpt('class', '')]).'>'.$header.'<div class="row g-3">'.$body.'</div></div>';
     }
 }

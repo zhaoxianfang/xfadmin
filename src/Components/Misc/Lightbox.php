@@ -55,10 +55,10 @@ class Lightbox extends Component
      */
     protected function html(): string
     {
-        $cols = max(1, (int) $this->get('columns'));
+        $cols = max(1, $this->intOpt('columns'));
         // gallery 值同时进入 JS 选择器（data-xf-config JSON）与 data-gallery 属性，两侧必须一致；
         // 仅保留 [a-zA-Z0-9_-]，防止选择器/JSON 注入导致两侧不匹配
-        $gallery = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $this->get('gallery'));
+        $gallery = preg_replace('/[^a-zA-Z0-9_-]/', '', $this->stringOpt('gallery'));
         $config = array_replace_recursive([
             'selector' => '[data-gallery="'.$gallery.'"]',
             'masonry' => (bool) $this->get('masonry'),

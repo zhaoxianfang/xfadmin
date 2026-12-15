@@ -120,8 +120,8 @@ class Marketplace extends Component
      */
     private function renderFilters(array $filters): string
     {
-        $subtitle = (string) $this->get('subtitle', '');
-        $subtitleDesc = (string) $this->get('subtitle_desc', '');
+        $subtitle = $this->stringOpt('subtitle', '');
+        $subtitleDesc = $this->stringOpt('subtitle_desc', '');
 
         $html = '<div class="row pt-4"><div class="col-12 text-center">';
         if ($subtitleDesc) {
@@ -151,7 +151,7 @@ class Marketplace extends Component
     private function renderProducts(array $products): string
     {
         $cols = (array) $this->get('columns', [4, 3, 2, 1]);
-        $currency = (string) $this->get('currency', '$');
+        $currency = $this->stringOpt('currency', '$');
         // 列数夹紧 1~6（原 row-col-1 为笔误，Bootstrap 类名是 row-cols-1）
         $colAt = static fn (int $i, int $default): int => max(1, min(6, (int) ($cols[$i] ?? $default)));
         $colClass = 'row-cols-xxl-'.$colAt(0, 4)

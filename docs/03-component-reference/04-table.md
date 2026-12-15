@@ -146,7 +146,7 @@ echo XfAdmin::table([
 数据表格（DataTables：服务端/客户端、导出、固定列等）。
 
 > **类**：`zxf\XfAdmin\Components\Table\DataTable`
-> **文件**：`src/Components/Table/DataTable.php`（1133 行）
+> **文件**：`src/Components/Table/DataTable.php`（1212 行）
 > **依赖插件**：`datatables`、`datatables-pdf`、`select2`、`qrcode`
 
 **用法示例**
@@ -244,7 +244,8 @@ echo XfAdmin::dataTable([
     'row_url' => null,    // 整行点击跳转 URL（支持 {id} 占位符，如 '/admin/app/{module}/{page}/detail/{id}'）
     'auto_width' => null,
     'scroll_x' => true,    // 默认启用横向滚动，溢出列通过滚动条展示（scroll_x=false 可关闭）
-    'fixed_columns' => null,    // 固定列：true=左1列；['left'=>2,'right'=>1]（自动开启横向滚动）
+    'fixed_columns' => null,    // 固定列：true=左1列；['left'=>2,'right'=>1]；['indexes'=>[列索引=>'left'|'right']]（自动开启横向滚动）
+    'auto_fix_actions' => true,    // 自动把「操作列」固定到表格最右侧（精确定位索引，显式 fixed_columns 声明优先）
     'filter_bar' => [],    // 过滤工具栏（服务端模式自动拼接查询参数并重载）
     'filter_auto' => false,    // 过滤工具栏是否即改即查（默认点击“搜索”按钮才发起请求）
     'filter_all' => false,    // 是否依据 columns 自动生成「全部列」筛选控件（按字段类型推断：文本/下拉/日期区间）
@@ -298,7 +299,7 @@ echo XfAdmin::dataTable([
 | `paging` | bool | `true` | 是否分页；源码用法：`'paging' => (bool) $this->get('paging'),` |
 | `info` | bool | `true` | 是否显示分页信息；源码用法：`'info' => (bool) $this->get('info'),` |
 | `processing` | bool | `true` | 默认显示加载处理提示 |
-| `page_length` | int | `10` | 每页条数；源码用法：`'pageLength' => (int) $this->get('page_length'),` |
+| `page_length` | int | `10` | 每页条数 |
 | `length_menu` | array | `[10, 15, 20, 25, 50]` | 标准每页条数菜单 |
 | `show_custom_search` | bool | `true` | 启用自定义搜索表单（true=按列自动生成；数组=自定义字段；false=关闭）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `search_fields` | array | `[]` | 自定义搜索字段：[['data'=>'字段名','label'=>'标题','type'=>'text\|select\|date\|daterange','options'=>[],'placeholder'=>'']]，留空则按 searchable 业务列自动生成 |
@@ -316,7 +317,8 @@ echo XfAdmin::dataTable([
 | `row_url` | mixed | `null` | 整行点击跳转 URL（支持 {id} 占位符，如 '/admin/app/{module}/{page}/detail/{id}'）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `auto_width` | mixed | `null` | 自动列宽（false 会影响 scrollX 判定）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；为 `null` 时不渲染该区块 |
 | `scroll_x` | bool | `true` | 默认启用横向滚动，溢出列通过滚动条展示（scroll_x=false 可关闭）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；为 `null` 时不渲染该区块 |
-| `fixed_columns` | mixed | `null` | 固定列：true=左1列；['left'=>2,'right'=>1]（自动开启横向滚动） |
+| `fixed_columns` | mixed | `null` | 固定列：true=左1列；['left'=>2,'right'=>1]；['indexes'=>[列索引=>'left'\|'right']]（自动开启横向滚动） |
+| `auto_fix_actions` | bool | `true` | 自动把「操作列」固定到表格最右侧（精确定位索引，显式 fixed_columns 声明优先）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；为 `null` 时不渲染该区块 |
 | `filter_bar` | array | `[]` | 过滤工具栏（服务端模式自动拼接查询参数并重载） |
 | `filter_auto` | bool | `false` | 过滤工具栏是否即改即查（默认点击“搜索”按钮才发起请求） |
 | `filter_all` | bool | `false` | 是否依据 columns 自动生成「全部列」筛选控件（按字段类型推断：文本/下拉/日期区间）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |

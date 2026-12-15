@@ -95,10 +95,10 @@ class ApexTree extends Component
         }
         $cfg = [
             'data' => $this->normalizeNode($data),
-            'direction' => (string) $this->get('direction', 'top'),
-            'height' => (int) $this->get('height', 500),
-            'nodeWidth' => (int) $this->get('node_width', 150),
-            'nodeHeight' => (int) $this->get('node_height', 60),
+            'direction' => $this->stringOpt('direction', 'top'),
+            'height' => $this->intOpt('height', 500),
+            'nodeWidth' => $this->intOpt('node_width', 150),
+            'nodeHeight' => $this->intOpt('node_height', 60),
             'collapsible' => (bool) $this->get('collapsible', true),
         ];
 

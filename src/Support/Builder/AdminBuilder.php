@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace zxf\XfAdmin\Support\Builder;
 
-use Closure;
 use zxf\XfAdmin\Components\Component;
 use zxf\XfAdmin\Support\Html;
 
@@ -100,7 +99,6 @@ class AdminBuilder extends GridBuilder
      * @param  string  $label  标签
      * @param  mixed  $value  值（转义）
      * @param  string|null  $class  额外 class
-     * @return static
      */
     public function kv(string $label, mixed $value, ?string $class = null): static
     {
@@ -116,7 +114,6 @@ class AdminBuilder extends GridBuilder
      * 信息卡列表（infoCards）：一组「图标 + 标题 + 描述」卡片
      *
      * @param  array  $cards  每项 ['icon'=>, 'title'=>, 'desc'=>, 'variant'=>]
-     * @return static
      */
     public function infoCards(array $cards): static
     {
@@ -154,7 +151,6 @@ class AdminBuilder extends GridBuilder
      * @param  string  $variant  primary/secondary/success/danger/warning/info/light/dark
      * @param  string|null  $icon  图标 class
      * @param  bool  $dismissible  是否可关闭
-     * @return static
      */
     public function alert(string $message, string $variant = 'info', ?string $icon = null, bool $dismissible = false): static
     {
@@ -178,7 +174,6 @@ class AdminBuilder extends GridBuilder
      * @param  string  $message  内容
      * @param  string  $variant  语义
      * @param  string|null  $icon  图标
-     * @return static
      */
     public function cardAlert(string $message, string $variant = 'info', ?string $icon = null): static
     {
@@ -199,7 +194,6 @@ class AdminBuilder extends GridBuilder
      *
      * @param  string  $message  内容
      * @param  string  $type  info/success/warning/danger
-     * @return static
      */
     public function notice(string $message, string $type = 'info'): static
     {
@@ -213,7 +207,6 @@ class AdminBuilder extends GridBuilder
      * 错误提示文本
      *
      * @param  string  $message  错误信息
-     * @return static
      */
     public function errorText(string $message): static
     {
@@ -226,7 +219,6 @@ class AdminBuilder extends GridBuilder
      * 空状态提示文本
      *
      * @param  string  $message  提示内容
-     * @return static
      */
     public function emptyText(string $message = '暂无数据'): static
     {
@@ -244,7 +236,6 @@ class AdminBuilder extends GridBuilder
      *
      * @param  string  $text  文本
      * @param  string  $variant  语义
-     * @return static
      */
     public function badge(string $text, string $variant = 'primary'): static
     {
@@ -259,7 +250,6 @@ class AdminBuilder extends GridBuilder
      *
      * @param  string  $text  文本
      * @param  string  $level  level 语义（如 success/warning/danger）
-     * @return static
      */
     public function levelBadge(string $text, string $level = 'success'): static
     {
@@ -274,7 +264,6 @@ class AdminBuilder extends GridBuilder
      * 代码徽章（codeBadge）：等宽字体小标签
      *
      * @param  string  $code  代码文本
-     * @return static
      */
     public function codeBadge(string $code): static
     {
@@ -289,7 +278,6 @@ class AdminBuilder extends GridBuilder
      *
      * @param  string  $text  文本
      * @param  string  $variant  语义
-     * @return static
      */
     public function pushBadge(string $text, string $variant = 'primary'): static
     {
@@ -301,7 +289,6 @@ class AdminBuilder extends GridBuilder
      *
      * @param  mixed  $text  文本（转义）
      * @param  string|null  $class  额外 class
-     * @return static
      */
     public function pushSpan(mixed $text, ?string $class = null): static
     {
@@ -321,7 +308,6 @@ class AdminBuilder extends GridBuilder
      * @param  mixed  $control  控件（字符串 HTML / Component / 闭包）
      * @param  string|null  $help  帮助文本
      * @param  bool  $required  是否必填
-     * @return static
      */
     public function field(string $label, mixed $control, ?string $help = null, bool $required = false): static
     {
@@ -347,7 +333,6 @@ class AdminBuilder extends GridBuilder
      * 表单字段栅格（fieldGrid）：将多个 field 放进响应式栅格
      *
      * @param  array  $fields  字段数组，每项 ['label'=>, 'control'=>, 'help'=>, 'required'=>, 'width'=>]
-     * @return static
      */
     public function fieldGrid(array $fields): static
     {
@@ -375,7 +360,6 @@ class AdminBuilder extends GridBuilder
      * @param  string  $submit  提交文案
      * @param  string|null  $cancelUrl  取消跳转链接
      * @param  string  $submitVariant  提交按钮语义
-     * @return static
      */
     public function formActions(string $submit = '保存', ?string $cancelUrl = null, string $submitVariant = 'primary'): static
     {
@@ -397,7 +381,6 @@ class AdminBuilder extends GridBuilder
      *
      * @param  array  $items  权限项 [['name'=>, 'label'=>, 'checked'=>], ...]
      * @param  string  $name  表单字段名
-     * @return static
      */
     public function permissionForm(array $items, string $name = 'permissions[]'): static
     {
@@ -429,7 +412,6 @@ class AdminBuilder extends GridBuilder
      * @param  string  $url  跳转链接
      * @param  string  $label  文案
      * @param  string  $variant  语义
-     * @return static
      */
     public function detailButton(string $url, string $label = '查看', string $variant = 'primary'): static
     {
@@ -444,7 +426,6 @@ class AdminBuilder extends GridBuilder
      * 摘要栏（summaryBar）：一排「标签 + 值」
      *
      * @param  array  $items  [['label'=>, 'value'=>], ...]
-     * @return static
      */
     public function summaryBar(array $items): static
     {
@@ -464,7 +445,6 @@ class AdminBuilder extends GridBuilder
      * 按钮组（buttonGroup）
      *
      * @param  array  $buttons  [['label'=>, 'url'=>, 'variant'=>, 'icon'=>], ...]
-     * @return static
      */
     public function buttonGroup(array $buttons): static
     {
@@ -488,7 +468,6 @@ class AdminBuilder extends GridBuilder
      * 快捷链接（quickLinks）
      *
      * @param  array  $links  [['label'=>, 'url'=>, 'icon'=>], ...]
-     * @return static
      */
     public function quickLinks(array $links): static
     {
@@ -512,7 +491,6 @@ class AdminBuilder extends GridBuilder
      *
      * @param  string  $title  标题
      * @param  mixed  $actions  右侧操作（字符串 / 组件 / 闭包）
-     * @return static
      */
     public function toolbar(string $title, mixed $actions = null): static
     {
@@ -537,7 +515,6 @@ class AdminBuilder extends GridBuilder
      *
      * @param  string  $title  标题
      * @param  mixed  $body  正文
-     * @return static
      */
     public function panel(string $title, mixed $body): static
     {
@@ -555,7 +532,6 @@ class AdminBuilder extends GridBuilder
      * 面板行（panelRow）：无卡片边框的内容行
      *
      * @param  mixed  $content  内容
-     * @return static
      */
     public function panelRow(mixed $content): static
     {
@@ -568,7 +544,6 @@ class AdminBuilder extends GridBuilder
      * 迷你表格（miniTable）：键值对两列表格
      *
      * @param  array  $rows  行数组 [['label'=>, 'value'=>], ...]
-     * @return static
      */
     public function miniTable(array $rows): static
     {
@@ -589,7 +564,6 @@ class AdminBuilder extends GridBuilder
      * 键值表（kvTable）：带边框的键值表格
      *
      * @param  array  $rows  [['label'=>, 'value'=>], ...]
-     * @return static
      */
     public function kvTable(array $rows): static
     {
@@ -614,7 +588,6 @@ class AdminBuilder extends GridBuilder
      *
      * @param  array<string, mixed>  $rows  键值对，如 ['模块' => 'Admin', '路径' => '/admin']
      * @param  bool  $wrap  是否用 <div class="row g-2"> 包裹（false 时仅输出条目，供嵌入列内）
-     * @return static
      */
     public function kvList(array $rows, bool $wrap = true): static
     {
@@ -645,7 +618,6 @@ class AdminBuilder extends GridBuilder
      * @param  string  $title  卡片标题
      * @param  array<string, mixed>  $rows  键值对
      * @param  string  $colClass  列宽 class（默认 col-12 col-lg-6）
-     * @return static
      */
     public function infoCard(string $title, array $rows, string $colClass = 'col-12 col-lg-6'): static
     {
@@ -667,7 +639,6 @@ class AdminBuilder extends GridBuilder
      * 列表组（listGroup）
      *
      * @param  array  $items  列表项 [['label'=>, 'value'=>, 'badge'=>, 'href'=>], ...]
-     * @return static
      */
     public function listGroup(array $items): static
     {
@@ -697,7 +668,6 @@ class AdminBuilder extends GridBuilder
      * @param  string  $icon  图标
      * @param  string  $label  标签
      * @param  string|null  $desc  描述
-     * @return static
      */
     public function dialogListItem(string $icon, string $label, ?string $desc = null): static
     {
@@ -717,7 +687,6 @@ class AdminBuilder extends GridBuilder
      * 树形组件（treeWidget）：简单两级树
      *
      * @param  array  $tree  [['label'=>, 'children'=>[['label'=>,...]], 'icon'=>], ...]
-     * @return static
      */
     public function treeWidget(array $tree): static
     {
@@ -756,7 +725,6 @@ class AdminBuilder extends GridBuilder
      * 预格式化代码块（pre）
      *
      * @param  string  $content  代码内容
-     * @return static
      */
     public function pre(string $content): static
     {
@@ -769,7 +737,6 @@ class AdminBuilder extends GridBuilder
      * JSON 代码块（jsonBlock）
      *
      * @param  mixed  $data  数据（自动 json_encode）
-     * @return static
      */
     public function jsonBlock(mixed $data): static
     {
@@ -790,7 +757,6 @@ class AdminBuilder extends GridBuilder
      * @param  int|null  $maxHeight  最大高度（px），null 不限制
      * @param  bool  $wrap  是否保留换行并断词（默认 false 横向滚动）
      * @param  int|null  $fontSize  字号（px）
-     * @return static
      */
     public function scrollBlock(string $content, ?int $maxHeight = null, bool $wrap = false, ?int $fontSize = null): static
     {
@@ -817,7 +783,6 @@ class AdminBuilder extends GridBuilder
      * @param  mixed  $data  数据（数组/对象/已编码字符串）
      * @param  int|null  $maxHeight  最大高度（px）
      * @param  int|null  $fontSize  字号（px）
-     * @return static
      */
     public function jsonScrollBlock(mixed $data, ?int $maxHeight = null, ?int $fontSize = null): static
     {
@@ -834,7 +799,6 @@ class AdminBuilder extends GridBuilder
      *
      * @param  string  $title  标题
      * @param  mixed  $table  表格内容
-     * @return static
      */
     public function tablePane(string $title, mixed $table): static
     {
@@ -852,7 +816,6 @@ class AdminBuilder extends GridBuilder
      * 对话框内容容器（dialogContent）
      *
      * @param  mixed  $content  内容
-     * @return static
      */
     public function dialogContent(mixed $content): static
     {
@@ -866,7 +829,6 @@ class AdminBuilder extends GridBuilder
      *
      * @param  string  $confirm  确认文案
      * @param  string  $cancel  取消文案
-     * @return static
      */
     public function dialogEnd(string $confirm = '确定', string $cancel = '取消'): static
     {
@@ -884,7 +846,6 @@ class AdminBuilder extends GridBuilder
      * 手风琴（accordion）
      *
      * @param  array  $items  [['title'=>, 'content'=>, 'open'=>bool], ...]
-     * @return static
      */
     public function accordion(array $items): static
     {
@@ -929,7 +890,6 @@ class AdminBuilder extends GridBuilder
      *
      * @param  string  $status  状态标识
      * @param  string|null  $label  显示文案（默认用状态原值）
-     * @return static
      */
     public function statusBadge(string $status, ?string $label = null): static
     {
@@ -960,7 +920,6 @@ class AdminBuilder extends GridBuilder
      * @param  string|null  $title  区块标题（null/空时不渲染标题）
      * @param  mixed  $body  区块内容（字符串 / 组件 / 闭包 / 数组）
      * @param  array  $attrs  额外根元素属性（class/id 等，class 会与默认 class 合并）
-     * @return static
      */
     public function section(?string $title, mixed $body, array $attrs = []): static
     {

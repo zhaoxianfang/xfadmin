@@ -74,6 +74,51 @@ class DataSet
         return self::fromArray($data, $req, $params, $options);
     }
 
+    /**
+     * 将 Laravel 的 LengthAwarePaginator / Paginator / CursorPaginator（鸭子类型）转换为
+     * DataTables serverSide 协议响应（服务端已完成过滤/排序/分页的场景，直接透传）。
+     *
+     * 与 response() 的区别：response() 接收「未分页的查询构造器/数组」并在包内完成
+     * 搜索/过滤/排序/分页；本方法接收「已经分页好的分页器实例」，只做协议映射：
+     *   draw            = 请求 draw
+     *   recordsTotal    = total()
+     *   recordsFiltered = total()（已过滤后的总数）
+     *   data            = items()（经 transform 转换）
+     *
+     * 典型用法（Laravel 控制器内）：
+     *   $paginator = User::query()->where('status', 1)->paginate(15);
+     *   return response()->json(XfAdmin::dataResponseFromPaginator($paginator, request()->all()));
+     *
+     * @param  object  $paginator  Laravel 分页器（含 total/items/currentPage/perPage）
+     * @param  array  $params  请求参数（取 draw）
+     * @param  array  $options  transform: fn ($items)：对最终页数据逐行或整体转换
+     * @return array DataTables 协议数组
+     */
+    public static function fromPaginator(object $paginator, array $params = [], array $options = []): array
+    {
+        $draw = self::int($params['draw'] ?? null, 1);
+
+        $items = method_exists($paginator, 'items')
+            ? $paginator->items()
+            : (method_exists($paginator, 'getCollection') ? $paginator->getCollection()->all() : []);
+
+        if ($items instanceof Traversable) {
+            $items = iterator_to_array($items, false);
+        }
+        $items = is_array($items) ? array_values($items) : [];
+
+        $items = self::transformRows($items, $options);
+
+        $total = method_exists($paginator, 'total') ? (int) $paginator->total() : count($items);
+
+        return [
+            'draw' => $draw,
+            'recordsTotal' => $total,
+            'recordsFiltered' => $total,
+            'data' => $items,
+        ];
+    }
+
     // ------------------------------------------------------------------
     // 请求解析（全面容错）
     // ------------------------------------------------------------------

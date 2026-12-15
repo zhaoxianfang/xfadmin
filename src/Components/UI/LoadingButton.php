@@ -77,7 +77,7 @@ class LoadingButton extends Component
             $attrs['value'] = $this->get('value');
         }
         // restoreMs 经 data-xf-config 透传给前端 widget（与 JS 的 config.restoreMs 对齐）
-        $restoreMs = max(0, (int) $this->get('restore_ms'));
+        $restoreMs = max(0, $this->intOpt('restore_ms'));
         if ($restoreMs > 0) {
             $attrs['data-xf-config'] = json_encode(['restoreMs' => $restoreMs], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
         }

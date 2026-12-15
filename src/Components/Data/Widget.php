@@ -75,7 +75,7 @@ class Widget extends Component
         }
         // 进度条
         if ($this->get('style') === 'progress' && $this->get('progress') !== null) {
-            $p = max(0, min(100, (int) $this->get('progress')));
+            $p = max(0, min(100, $this->intOpt('progress')));
             $html .= '<div class="progress mt-3" style="height:6px;"><div class="progress-bar bg-'.$variant.'" style="width:'.$p.'%"></div></div>';
         }
         if ($this->get('footer')) {

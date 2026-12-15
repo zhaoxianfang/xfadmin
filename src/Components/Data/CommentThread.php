@@ -110,7 +110,7 @@ class CommentThread extends Component
         if (isset($c['likes'])) {
             $html .= '<span><i class="ti ti-heart"></i> '.$this->escape($c['likes']).'</span>';
         }
-        if ($depth < (int) $this->get('maxDepth')) {
+        if ($depth < $this->intOpt('maxDepth')) {
             $html .= '<a href="#" class="text-decoration-none" data-xf="reply">回复</a>';
         }
         $html .= '</div>';

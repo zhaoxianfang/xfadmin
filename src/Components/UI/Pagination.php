@@ -61,12 +61,12 @@ class Pagination extends Component
      */
     protected function html(): string
     {
-        $total = (int) $this->get('total');
-        $perPage = max(1, (int) $this->get('per_page'));
+        $total = $this->intOpt('total');
+        $perPage = max(1, $this->intOpt('per_page'));
         $pages = max(1, (int) ceil($total / $perPage));
-        $current = min(max(1, (int) $this->get('current')), $pages);
+        $current = min(max(1, $this->intOpt('current')), $pages);
         // window 夹紧下界 0：负数窗口会导致 start>end，出现双省略号且当前页从窗口消失
-        $window = max(0, (int) $this->get('window'));
+        $window = max(0, $this->intOpt('window'));
 
         $ulClass = Html::cls('pagination', [
             'pagination-rounded' => $this->get('rounded'),

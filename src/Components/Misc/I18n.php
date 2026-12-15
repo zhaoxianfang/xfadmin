@@ -47,7 +47,7 @@ class I18n extends Component
      */
     protected function html(): string
     {
-        $currentLocale = (string) $this->get('currentLocale', 'zh-CN');
+        $currentLocale = $this->stringOpt('currentLocale', 'zh-CN');
         $locales = (array) $this->get('locales', []);
         $demoKeys = $this->get('demoKeys');
 

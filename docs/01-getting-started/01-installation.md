@@ -4,9 +4,9 @@
 
 | 项目 | 要求 | 说明 |
 |---|---|---|
-| PHP | `>= 8.2` | 使用了 `readonly`、`enum`、构造器属性提升等特性 |
+| PHP | `>= 8.2`（兼容至 8.6） | 使用了 `readonly`、`enum`、构造器属性提升等特性；已通过 PHP 8.6 兼容性检查 |
 | 扩展 | `ext-json` | 组件配置序列化 |
-| 框架（可选） | Laravel `^11.0 \| ^12.0` 或 ThinkPHP `^8.0` | 非必须，核心渲染层**框架无关** |
+| 框架（可选） | Laravel `^11.0 \| ^12.0 \| ^13.0` 或 ThinkPHP `^8.0` | 非必须，核心渲染层**框架无关** |
 | 前端构建 | 无 | 所有第三方库随包内置，无需 Node / Webpack / Vite |
 
 > 包内不含任何 PHP 框架依赖（`composer.json` 的 `require` 仅有 `php` 与 `ext-json`），
@@ -35,7 +35,7 @@ vendor/zxf/xfadmin/
 └── demo/                     # 独立可运行的演示站
 ```
 
-## 3. Laravel 11 / 12 接入
+## 3. Laravel 11 / 12 / 13 接入
 
 服务提供者与门面通过 `composer.json` 的 `extra.laravel` **自动注册**，无需手工添加。
 

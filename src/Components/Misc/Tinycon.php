@@ -51,7 +51,7 @@ class Tinycon extends Component
             'id' => $id,
             'data-xf' => 'tinycon',
             'style' => 'display:none',
-            'data-count' => (int) $this->get('count'),
+            'data-count' => $this->intOpt('count'),
             'data-color' => $this->escape($this->get('color')),
             'data-bg' => $this->escape($this->get('background')),
         ]).'></span>';

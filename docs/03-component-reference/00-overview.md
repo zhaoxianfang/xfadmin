@@ -1,14 +1,14 @@
 # 组件总览
 
 > 本文件由 `php tools/gen_component_docs.php` 自动生成。
-> 组件别名共 **237** 个（对应 **225** 个组件类，部分类别名重复指向同一类）。
+> 组件别名共 **242** 个（对应 **230** 个组件类，部分类别名重复指向同一类）。
 
 ## 分类统计
 
 | 分类文档 | 组件数 |
 |---|---|
-| [布局 · 导航 · 栅格](01-layout.md) | 31 |
-| [UI 基础组件](02-ui.md) | 62 |
+| [布局 · 导航 · 栅格](01-layout.md) | 32 |
+| [UI 基础组件](02-ui.md) | 65 |
 | [表单组件](03-form.md) | 23 |
 | [表格组件](04-table.md) | 4 |
 | [图表与地图](05-chart.md) | 7 |
@@ -16,7 +16,7 @@
 | [业务组件（二）内容 · 社区 · 文件](07-data-content.md) | 17 |
 | [业务组件（三）用户 · 组织 · 项目协作](08-data-people.md) | 23 |
 | [业务组件（四）沟通 · 邮件](09-data-comm.md) | 8 |
-| [业务组件（五）仪表盘 · 模块 · 通用](10-data-dashboard.md) | 13 |
+| [业务组件（五）仪表盘 · 模块 · 通用](10-data-dashboard.md) | 14 |
 | [杂项与交互增强](11-misc.md) | 18 |
 
 ## 命名约定
@@ -50,6 +50,7 @@
 | [`emptyState`](01-layout.md#emptystate) | 空状态页 | `Layout\EmptyState` | — |
 | [`landing`](01-layout.md#landing) | 落地页/营销首页 | `Layout\Landing` | — |
 | [`accountSettingsPanel`](01-layout.md#accountsettingspanel) | 账户设置面板 | `Layout\AccountSettingsPanel` | — |
+| [`resultPage`](01-layout.md#resultpage) | 结果反馈页块 | `Layout\ResultPage` | — |
 | [`adminBehaviors`](01-layout.md#adminbehaviors) | 后台通用行为声明 | `Layout\AdminBehaviors` | `jquery` |
 | [`adminThemeHead`](01-layout.md#adminthemehead) | 后台主题提前应用脚本 | `Layout\AdminThemeHead` | — |
 | [`menu`](01-layout.md#menu) | 菜单数据组件 | `Navigation\Menu` | — |
@@ -127,6 +128,9 @@
 | [`filterBar`](02-ui.md#filterbar) | 列表筛选条 | `UI\FilterBar` | — |
 | [`dataSourceSwitcher`](02-ui.md#datasourceswitcher) | 数据源切换器 | `UI\DataSourceSwitcher` | — |
 | [`rowActions`](02-ui.md#rowactions) | 行操作 AJAX 声明 | `UI\RowActions` | — |
+| [`formErrorSummary`](02-ui.md#formerrorsummary) | 表单校验错误汇总 | `UI\FormErrorSummary` | — |
+| [`trendBadge`](02-ui.md#trendbadge) | 涨跌趋势徽标 | `UI\TrendBadge` | — |
+| [`keyValueList`](02-ui.md#keyvaluelist) | 键值对列表 | `UI\KeyValueList` | — |
 
 ---
 
@@ -324,6 +328,7 @@ ApexCharts 通用图表 / 树图 / 桑基图、ECharts、矢量地图、Leaflet 
 | [`apiKeys`](10-data-dashboard.md#apikeys) | API 密钥管理 | `Data\ApiKeys` | — |
 | [`appManage`](10-data-dashboard.md#appmanage) | 应用管理列表 | `Data\AppManage` | — |
 | [`importExport`](10-data-dashboard.md#importexport) | 批量导入/导出工具条 | `Data\ImportExport` | — |
+| [`statTile`](10-data-dashboard.md#stattile) | 迷你统计块 | `Data\StatTile` | — |
 
 ---
 

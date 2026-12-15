@@ -47,9 +47,9 @@ class CartSummary extends Component
     protected function html(): string
     {
         $cur = $this->get('currency');
-        $sub = (float) $this->get('subtotal');
-        $ship = (float) $this->get('shipping');
-        $disc = (float) $this->get('discount');
+        $sub = $this->floatOpt('subtotal');
+        $ship = $this->floatOpt('shipping');
+        $disc = $this->floatOpt('discount');
         $promo = $this->get('promo');
         $btn = (array) $this->get('button', []);
         $total = $sub + $ship - $disc;

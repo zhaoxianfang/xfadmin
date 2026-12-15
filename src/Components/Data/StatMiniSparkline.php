@@ -58,7 +58,7 @@ class StatMiniSparkline extends Component
         $spark = $this->sparklineSvg($series, $id, $variant);
 
         $deltaHtml = '';
-        if ($delta !== null) {
+        if (is_numeric($delta)) {
             $up = (float) $delta >= 0;
             $cls = $up ? 'text-success' : 'text-danger';
             // 用独立变量承载涨跌箭头，避免顶掉调用方配置的 icon

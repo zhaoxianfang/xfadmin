@@ -53,7 +53,7 @@ class VoteList extends Component
     protected function html(): string
     {
         $items = (array) $this->get('items', []);
-        $title = (string) $this->get('title', '');
+        $title = $this->stringOpt('title', '');
 
         $html = '<div'.$this->attrs(['class' => 'card xf-vote-list', 'data-xf' => 'votelist']).'>';
         if ($title !== '') {

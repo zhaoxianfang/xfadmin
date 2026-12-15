@@ -40,7 +40,7 @@ class Attributes extends Component
     protected function html(): string
     {
         $attributes = (array) $this->get('attributes', []);
-        $title = (string) $this->get('title', '产品属性');
+        $title = $this->stringOpt('title', '产品属性');
 
         $html = '<div class="card"><div class="card-header d-flex justify-content-between align-items-center"><h5 class="mb-0">'.$this->escape($title).'</h5>'
             .'<button class="btn btn-sm btn-primary"><i class="ti ti-plus me-1"></i>添加属性</button></div>';

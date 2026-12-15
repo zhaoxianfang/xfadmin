@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace zxf\XfAdmin\Components\UI;
 
 use zxf\XfAdmin\Components\Component;
+use zxf\XfAdmin\Support\Html;
 
 /**
  * 工具栏（页面操作区容器：左右分栏、自动换行、间距统一）
@@ -50,8 +51,7 @@ class Toolbar extends Component
 
         return '<div'.$this->attrs([
             'id' => $id,
-            'class' => 'xf-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2'
-                .($this->get('class') !== '' ? ' '.$this->get('class') : ''),
+            'class' => Html::cls('xf-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2', $this->get('class')),
         ]).'>'.$left.$right.'</div>';
     }
 }

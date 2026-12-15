@@ -53,7 +53,7 @@ class ShoppingCart extends Component
     protected function html(): string
     {
         $items = (array) $this->get('items', []);
-        $currency = (string) $this->get('currency', '¥');
+        $currency = $this->stringOpt('currency', '¥');
 
         if (empty($items)) {
             return '<div class="text-center py-5"><div class="mb-3"><i class="ti ti-shopping-cart fs-48 text-muted"></i></div>'
@@ -121,11 +121,11 @@ class ShoppingCart extends Component
         $html .= '<div class="col-lg-4"><div class="card"><div class="card-body">';
         $html .= '<h5 class="card-title mb-3">订单摘要</h5>';
 
-        $subtotalVal = (float) $this->get('subtotal', 0);
-        $shippingVal = (float) $this->get('shipping', 0);
-        $taxVal = (float) $this->get('tax', 0);
-        $discountVal = (float) $this->get('discount', 0);
-        $totalVal = (float) $this->get('total', 0);
+        $subtotalVal = $this->floatOpt('subtotal', 0);
+        $shippingVal = $this->floatOpt('shipping', 0);
+        $taxVal = $this->floatOpt('tax', 0);
+        $discountVal = $this->floatOpt('discount', 0);
+        $totalVal = $this->floatOpt('total', 0);
 
         $html .= '<div class="d-flex justify-content-between mb-2"><span class="text-muted">商品小计</span>'
             .'<span>'.$this->formatPrice($subtotalVal, $currency).'</span></div>';

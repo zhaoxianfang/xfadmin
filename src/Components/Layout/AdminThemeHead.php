@@ -36,13 +36,11 @@ class AdminThemeHead extends Component
 
     /**
      * 渲染 <head> 引导脚本（nowdoc：内部无 PHP 变量插值，JS 变量在运行时读 localStorage）
-     *
-     * @return string
      */
     protected function html(): string
     {
-        $storageKey = (string) $this->get('storageKey');
-        $langKey = (string) $this->get('langKey');
+        $storageKey = $this->stringOpt('storageKey');
+        $langKey = $this->stringOpt('langKey');
 
         // 键名仅允许字母数字下划线，杜绝注入（虽然写入的是 JS 字符串字面量）
         $storageKey = preg_replace('/[^A-Za-z0-9_]/', '', $storageKey) ?: 'xf_admin_theme';

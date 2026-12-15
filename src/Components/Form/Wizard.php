@@ -62,7 +62,7 @@ class Wizard extends Component
 
         $wrapCls = Html::cls('xf-wizard', ['xf-wizard-vertical row' => $vertical]);
         // 方法白名单：仅 GET/POST 原样输出；PUT/PATCH/DELETE 等以 POST + _method 隐藏域伪装
-        $method = strtoupper((string) $this->get('method', 'POST'));
+        $method = strtoupper($this->stringOpt('method', 'POST'));
         $formMethod = in_array($method, ['GET', 'POST'], true) ? $method : 'POST';
         $open = '';
         // 配置了 action 时整体以 <form> 包裹，使最后一步「提交」能真正提交并被后端接收处理。

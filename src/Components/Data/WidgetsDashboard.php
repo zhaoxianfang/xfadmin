@@ -40,7 +40,7 @@ class WidgetsDashboard extends Component
     protected function html(): string
     {
         $widgets = (array) $this->get('widgets', []);
-        $currency = (string) $this->get('currency', '¥');
+        $currency = $this->stringOpt('currency', '¥');
 
         $html = '<div class="row g-3">';
 

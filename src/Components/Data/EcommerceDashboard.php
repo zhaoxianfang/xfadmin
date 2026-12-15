@@ -62,7 +62,7 @@ class EcommerceDashboard extends Component
         $recentOrders = (array) $this->get('recentOrders', []);
         $topProducts = (array) $this->get('topProducts', []);
         $showChart = (bool) $this->get('chart', true);
-        $currency = (string) $this->get('currency', '¥');
+        $currency = $this->stringOpt('currency', '¥');
 
         $html = '';
 

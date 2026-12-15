@@ -52,14 +52,14 @@ class InvoiceView extends Component
      */
     protected function html(): string
     {
-        $invoiceNo = (string) $this->get('invoice_no', '');
-        $issuedAt = (string) $this->get('issued_at', '');
-        $dueAt = (string) $this->get('due_at', '');
+        $invoiceNo = $this->stringOpt('invoice_no', '');
+        $issuedAt = $this->stringOpt('issued_at', '');
+        $dueAt = $this->stringOpt('due_at', '');
         $from = (array) $this->get('from', []);
         $to = (array) $this->get('to', []);
         $items = (array) $this->get('items', []);
-        $taxRate = (float) $this->get('tax_rate', 0.06);
-        $currency = (string) $this->get('currency', '¥');
+        $taxRate = $this->floatOpt('tax_rate', 0.06);
+        $currency = $this->stringOpt('currency', '¥');
         $safeCur = $this->escape($currency);
 
         $fmt = fn ($n) => $safeCur.number_format((float) $n, 2);

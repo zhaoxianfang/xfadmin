@@ -52,7 +52,7 @@ class AccountSettings extends Component
     {
         $tabs = (array) $this->get('tabs', []);
         $user = (array) $this->get('user', []);
-        $activeTab = (int) $this->get('activeTab', 0);
+        $activeTab = $this->intOpt('activeTab', 0);
 
         if (empty($tabs)) {
             return '';

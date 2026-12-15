@@ -56,7 +56,7 @@ class InvoiceDetail extends Component
      */
     protected function html(): string
     {
-        $cur = (string) $this->get('currency', '¥');
+        $cur = $this->stringOpt('currency', '¥');
 
         $html = '<div'.$this->attrs(['class' => 'card border-0 shadow-sm xf-invoice-detail']).'><div class="card-body p-4">';
 

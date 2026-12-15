@@ -42,7 +42,7 @@ class Maintenance extends AuthPage
     {
         $content = '<div class="text-center">';
         if ($this->get('image')) {
-            $content .= '<img src="'.$this->escape(XfAdmin::img((string) $this->get('image'))).'" class="img-fluid mb-3" alt="">';
+            $content .= '<img src="'.$this->escape(XfAdmin::img($this->stringOpt('image'))).'" class="img-fluid mb-3" alt="">';
         } else {
             $content .= '<i class="ti ti-settings" style="font-size:72px;"></i>';
         }

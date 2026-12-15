@@ -36,8 +36,8 @@ class StatRow extends Component
     {
         return [
             'items' => [],             // 指标卡配置数组（每项同 StatCard 组件参数）
-            'cols'  => 4,              // 每行卡片数（2~4，自动换算 col-12 col-md-{12/cols}）
-            'gap'   => 'g-3',          // 栅格间距工具类（Bootstrap row gap）
+            'cols' => 4,              // 每行卡片数（2~4，自动换算 col-12 col-md-{12/cols}）
+            'gap' => 'g-3',          // 栅格间距工具类（Bootstrap row gap）
             'class' => null,           // 附加到外层 row 的 class
         ];
     }
@@ -53,7 +53,7 @@ class StatRow extends Component
         if ($items === []) {
             return '';
         }
-        $cols = max(2, min(4, (int) $this->get('cols', 4)));
+        $cols = max(2, min(4, $this->intOpt('cols', 4)));
         $span = (int) (12 / $cols);    // 中等屏以上每卡列宽，手机恒占满行
 
         $html = '<div'.$this->attrs(['class' => Html::cls('row', $this->get('gap'), $this->get('class'))]).'>';

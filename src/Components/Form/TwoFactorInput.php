@@ -46,9 +46,9 @@ class TwoFactorInput extends Component
      */
     protected function html(): string
     {
-        $length = max(4, min(8, (int) $this->get('length')));
+        $length = max(4, min(8, $this->intOpt('length')));
         $name = $this->get('name');
-        $value = (string) $this->get('value');
+        $value = $this->stringOpt('value');
         $chars = preg_split('//u', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $mask = $this->get('mask');
         $autofocus = $this->get('autofocus') ? ' data-xf-autofocus' : '';

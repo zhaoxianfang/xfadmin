@@ -91,7 +91,7 @@ echo XfAdmin::apexChart([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `type` | string | `'line'` | 类型（各组件语义不同，详见该组件说明）；源码用法：`$type = (string) $this->get('type');` |
+| `type` | string | `'line'` | 类型（各组件语义不同，详见该组件说明） |
 | `height` | int | `350` | 高度（CSS 长度，受安全白名单约束）；输出到 `height` 属性 |
 | `width` | mixed | `null` | 宽度（数字=栅格列数或 CSS 长度）；输出到 `width` 属性 |
 | `series` | array | `[]` | 图表数据系列；源码用法：`'series' => $this->get('series') ?? [],` |
@@ -272,7 +272,7 @@ echo XfAdmin::echart([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `height` | int | `350` | 高度（CSS 长度，受安全白名单约束）；源码用法：`'style' => 'height:'.(int) ($this->get('height') ?? 350).'px;',` |
+| `height` | int | `350` | 高度（CSS 长度，受安全白名单约束） |
 | `theme` | mixed | `null` | 源码用法：`'theme' => $this->get('theme'),`；可选值：`light` / `dark` / `auto` |
 | `options` | array | `[]` | 透传给底层插件的原生配置（递归合并，优先级最高） |
 
@@ -321,7 +321,7 @@ echo XfAdmin::vectorMap([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `map` | string | `'world'` | 地图名称（如 world）；源码用法：`'map' => $this->get('map'),` |
-| `height` | int | `360` | 高度（CSS 长度，受安全白名单约束）；源码用法：`'style' => 'height:'.(int) ($this->get('height') ?? 400).'px;',` |
+| `height` | int | `360` | 高度（CSS 长度，受安全白名单约束） |
 | `markers` | array | `[]` | 地图标记点数组；源码用法：`'markers' => $this->get('markers'),` |
 | `options` | array | `[]` | 透传给底层插件的原生配置（递归合并，优先级最高） |
 
@@ -380,9 +380,9 @@ echo XfAdmin::leafletMap([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `height` | int | `400` | 高度（CSS 长度，受安全白名单约束）；源码用法：`.' style="height:'.(int) ($this->get('height') ?? 400).'px" data-xf="leaflet-map" dat…` |
+| `height` | int | `400` | 高度（CSS 长度，受安全白名单约束） |
 | `center` | array | `[39.9042, 116.4074]` | 地图/图表中心坐标；源码用法：`'center' => $this->get('center'),` |
-| `zoom` | int | `11` | 地图缩放级别；源码用法：`'zoom' => (int) $this->get('zoom'),` |
+| `zoom` | int | `11` | 地图缩放级别 |
 | `tiles` | string | `'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'` | {s}.tile.openstreetmap.org/{z}/{x}/{y}.png', |
 | `markers` | array | `[]` | 地图标记点数组；源码用法：`'markers' => array_values((array) $this->get('markers')),` |
 | `circles` | array | `[]` | 源码用法：`'circles' => array_values((array) $this->get('circles')),` |
@@ -440,7 +440,7 @@ echo XfAdmin::googleMap([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `height` | int | `400` | 高度（CSS 长度，受安全白名单约束）；源码用法：`'style' => 'height:'.(int) ($this->get('height') ?? 400).'px',` |
+| `height` | int | `400` | 高度（CSS 长度，受安全白名单约束） |
 | `place` | mixed | `null` | 源码用法：`$query = $this->get('place');` |
 | `center` | array | `[39.9042, 116.4074]` | 地图/图表中心坐标 |
 | `zoom` | int | `12` | 地图缩放级别 |

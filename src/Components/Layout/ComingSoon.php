@@ -47,7 +47,7 @@ class ComingSoon extends AuthPage
 
         $content = '<div class="text-center">';
         if ($this->get('image')) {
-            $content .= '<img src="'.$this->escape(XfAdmin::img((string) $this->get('image'))).'" class="img-fluid mb-3" alt="">';
+            $content .= '<img src="'.$this->escape(XfAdmin::img($this->stringOpt('image'))).'" class="img-fluid mb-3" alt="">';
         }
         $content .= '<h2 class="fw-bold">'.$this->escape($this->get('heading')).'</h2>';
         $content .= '<p class="text-muted">'.$this->escape($this->get('message')).'</p>';
@@ -55,7 +55,7 @@ class ComingSoon extends AuthPage
         if ($this->get('deadline')) {
             // strtotime 解析失败返回 false，直接乘 1000 会得到 0（1970 起点）导致倒计时异常；
             // 解析失败时按 0 处理并加注释说明：前端 data-deadline="0" 表示无有效截止时间
-            $ts = strtotime((string) $this->get('deadline'));
+            $ts = strtotime($this->stringOpt('deadline'));
             $ms = $ts === false ? 0 : $ts * 1000;
             $content .= '<div class="d-flex justify-content-center gap-3 my-4" data-xf="countdown" data-deadline="'.$ms.'" id="'.$id.'">';
             foreach (['days' => '天', 'hours' => '时', 'minutes' => '分', 'seconds' => '秒'] as $unit => $label) {

@@ -54,7 +54,7 @@ class Sales extends Component
         $stats = (array) $this->get('stats', []);
         $recentOrders = (array) $this->get('recentOrders', []);
         $topProducts = (array) $this->get('topProducts', []);
-        $currency = (string) $this->get('currency', '¥');
+        $currency = $this->stringOpt('currency', '¥');
 
         $html = '';
 
@@ -113,9 +113,10 @@ class Sales extends Component
         $html .= '<div class="card-body p-0"><div class="table-responsive"><table class="table table-hover mb-0">';
         $html .= '<thead><tr><th class="ps-3">#</th><th>商品</th><th>销量</th><th>收入</th><th>增长</th></tr></thead><tbody>';
 
-        foreach ($topProducts as $i => $p) {
+        $rankIndex = 0;
+        foreach ($topProducts as $p) {
             $p = (array) $p;
-            $rank = $i + 1;
+            $rank = ++$rankIndex;
             $growth = (int) ($p['growth'] ?? 0);
             $growthClass = $growth >= 0 ? 'text-success' : 'text-danger';
 

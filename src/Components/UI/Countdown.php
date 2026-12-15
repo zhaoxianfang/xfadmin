@@ -44,11 +44,13 @@ class Countdown extends Component
         $labels = (array) $this->get('labels', ['天', '时', '分', '秒']);
         $title = $this->scalarOpt('title');
 
-        // 统一为可 JSON 序列化的目标
+        // 统一为可 JSON 序列化的目标（数组等非法类型回退当前时间，避免 Array to string conversion）
         if ($target instanceof \DateTimeInterface) {
             $target = $target->getTimestamp();
         } elseif (is_numeric($target)) {
             $target = (int) $target;
+        } elseif (is_array($target) || (is_object($target) && ! method_exists($target, '__toString'))) {
+            $target = time();
         } else {
             $target = (string) $target;
         }

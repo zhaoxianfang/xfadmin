@@ -84,7 +84,7 @@ class Orders extends Component
         $searchable = (bool) $this->get('searchable');
         $filterable = (bool) $this->get('filterable');
         $selectable = (bool) $this->get('selectable');
-        $pageSize = (int) $this->get('page_size');
+        $pageSize = $this->intOpt('page_size');
         $interactive = $searchable || $filterable || $selectable || $pageSize > 0;
 
         // 根节点：card 容器；交互能力交给 xftable 模块（前端搜索/筛选/分页/全选/批删）

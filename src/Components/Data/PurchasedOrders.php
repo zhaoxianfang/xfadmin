@@ -41,8 +41,8 @@ class PurchasedOrders extends Component
     protected function html(): string
     {
         $orders = (array) $this->get('orders', []);
-        $currency = (string) $this->get('currency', '¥');
-        $title = (string) $this->get('title', '采购订单');
+        $currency = $this->stringOpt('currency', '¥');
+        $title = $this->stringOpt('title', '采购订单');
 
         $html = '<div class="card"><div class="card-header d-flex justify-content-between align-items-center"><h5 class="mb-0">'.$this->escape($title).'</h5>'
             .'<div class="d-flex gap-2"><select class="form-select form-select-sm" style="width:auto"><option>全部状态</option>'

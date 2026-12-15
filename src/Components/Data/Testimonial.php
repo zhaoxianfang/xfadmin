@@ -97,7 +97,7 @@ class Testimonial extends Component
 
             return $html;
         }
-        $n = max(1, min(4, (int) $this->get('cols', 3)));
+        $n = max(1, min(4, $this->intOpt('cols', 3)));
         $colCls = $n === 1 ? 'col-12' : 'col-12 col-md-'.(int) (12 / $n);
         $html = '<div'.$this->attrs(['class' => 'row g-3 xf-testimonial']).'>';
         foreach ($items as $t) {

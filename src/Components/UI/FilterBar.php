@@ -78,7 +78,7 @@ class FilterBar extends Component
     /**
      * 渲染筛选字段
      *
-     * @param array $fields 字段配置数组
+     * @param  array  $fields  字段配置数组
      * @return string result
      */
     private function renderFields(array $fields): string
@@ -109,8 +109,8 @@ class FilterBar extends Component
     /**
      * 渲染文本输入
      *
-     * @param string $name 字段名
-     * @param array $field 字段配置
+     * @param  string  $name  字段名
+     * @param  array  $field  字段配置
      * @return string result
      */
     private function renderText(string $name, array $field): string
@@ -134,8 +134,8 @@ class FilterBar extends Component
     /**
      * 渲染下拉选择
      *
-     * @param string $name 字段名
-     * @param array $field 字段配置
+     * @param  string  $name  字段名
+     * @param  array  $field  字段配置
      * @return string result
      */
     private function renderSelect(string $name, array $field): string

@@ -51,7 +51,7 @@ class Companies extends Component
         if (empty($items)) {
             return '';
         }
-        $cols = max(1, min(4, (int) $this->get('cols', 3)));
+        $cols = max(1, min(4, $this->intOpt('cols', 3)));
         $colCls = 'col-xl-'.intdiv(12, $cols).' col-md-6';
 
         $html = '<div'.$this->attrs(['class' => 'row xf-companies']).'>';
