@@ -7060,11 +7060,15 @@
      *  - 请求 POST 携带页面 _token（或 cfg.token），头 X-Requested-With；
      *  - 响应 success 判定：HTTP 2xx 且 body.code 为 0/200/缺省；
      *  - 成功后派发 xf:row-action-success 并重载表格（table 配置或 btn.data('table')）。
+     *
+     * 绑定方式：采用 document 级事件委托，天然支持 DataTables 等异步渲染出的行按钮。
+     * 此前实现在 widget 初始化时遍历 el 内已有按钮绑定，并监听 xf-datatable-drawn
+     * 事件重绑；但该事件在服务端表格场景下从未派发，导致异步渲染的按钮永远无法点击。
+     * 事件委托不依赖任何重绘事件，动态插入的按钮同样即时生效。
      */
     XFAdmin.register('rowActions', function (el, cfg) {
         cfg = cfg || {};
         var selector = cfg.selector || '[data-xf-row-action]';
-        var cleanups = [];
 
         function responseOk(res) {
             return res && (res.code === 0 || res.code === 200 || res.code === undefined);
@@ -7091,56 +7095,51 @@
             var field = document.querySelector('input[name="_token"]');
             return field ? field.value : '';
         }
-        function bind() {
-            var scope = el && el !== document ? el : document;
-            scope.querySelectorAll(selector).forEach(function (btn) {
-                if (btn.__xfRowBound) return;
-                btn.__xfRowBound = true;
-                btn.addEventListener('click', function () {
-                    var url = btn.getAttribute('data-url') || btn.dataset.url;
-                    if (!url) return;
-                    var isDelete = btn.classList.contains(cfg.deleteClass || '') || btn.dataset.action === 'delete';
-                    var confirmText = btn.getAttribute('data-confirm') || btn.dataset.confirm;
-                    if (!confirmText) {
-                        if (isDelete) confirmText = cfg.confirmDelete || '确认删除该记录？删除后不可恢复。';
-                        else if (cfg.statusTpl) confirmText = cfg.statusTpl.replace('%s', btn.dataset.label || '变更状态');
-                    }
-                    if (confirmText && !window.confirm(confirmText)) return;
 
-                    // 统一走 XFAdmin.request：自动 CSRF、同源校验与 JSON 解析，
-                    // 避免裸 fetch 接受任意 data-url 造成请求伪造/外带。
-                    var payload = {};
-                    payload[cfg.tokenName || '_token'] = csrfToken();
-                    Object.keys(btn.dataset).forEach(function (key) {
-                        if (key.indexOf('param') === 0 && key.length > 5) {
-                            payload[key.slice(5, 6).toLowerCase() + key.slice(6)] = btn.dataset[key];
-                        }
-                    });
-                    btn.disabled = true;
-                    XFAdmin.request(url, { method: 'POST', data: payload, silent: true }).then(function (result) {
-                        btn.disabled = false;
-                        var ok = result.ok && responseOk(result.data);
-                        var message = (result.data && result.data.message)
-                            || (ok ? (cfg.okText || '操作成功') : (cfg.failText || '操作失败'));
-                        toast(message, ok);
-                        if (ok) {
-                            reloadTable(btn.dataset.table);
-                            document.dispatchEvent(new CustomEvent('xf:row-action-success', {
-                                detail: { button: btn, url: url, data: result.data }
-                            }));
-                        }
-                    });
-                });
+        // document 级事件委托：closest() 兼容按钮内的图标 / span 子元素点击；
+        // 不依赖 draw 事件，动态渲染按钮即时生效。
+        function onClick(event) {
+            var btn = event.target && event.target.closest ? event.target.closest(selector) : null;
+            if (!btn || !document.contains(btn)) return;
+            var url = btn.getAttribute('data-url') || btn.dataset.url;
+            if (!url || btn.disabled) return;
+            var isDelete = btn.classList.contains(cfg.deleteClass || '') || btn.dataset.action === 'delete';
+            var confirmText = btn.getAttribute('data-confirm') || btn.dataset.confirm;
+            if (!confirmText) {
+                if (isDelete) confirmText = cfg.confirmDelete || '确认删除该记录？删除后不可恢复。';
+                else if (cfg.statusTpl) confirmText = cfg.statusTpl.replace('%s', btn.dataset.label || '变更状态');
+            }
+            if (confirmText && !window.confirm(confirmText)) return;
+
+            // 统一走 XFAdmin.request：自动 CSRF、同源校验与 JSON 解析，
+            // 避免裸 fetch 接受任意 data-url 造成请求伪造/外带。
+            var payload = {};
+            payload[cfg.tokenName || '_token'] = csrfToken();
+            Object.keys(btn.dataset).forEach(function (key) {
+                if (key.indexOf('param') === 0 && key.length > 5) {
+                    payload[key.slice(5, 6).toLowerCase() + key.slice(6)] = btn.dataset[key];
+                }
+            });
+            btn.disabled = true;
+            XFAdmin.request(url, { method: 'POST', data: payload, silent: true }).then(function (result) {
+                btn.disabled = false;
+                var ok = result.ok && responseOk(result.data);
+                var message = (result.data && result.data.message)
+                    || (ok ? (cfg.okText || '操作成功') : (cfg.failText || '操作失败'));
+                toast(message, ok);
+                if (ok) {
+                    reloadTable(btn.dataset.table);
+                    document.dispatchEvent(new CustomEvent('xf:row-action-success', {
+                        detail: { button: btn, url: url, data: result.data }
+                    }));
+                }
             });
         }
-        bind();
-        var onDraw = function () { bind(); };
-        document.addEventListener('xf-datatable-drawn', onDraw);
-        cleanups.push(function () { document.removeEventListener('xf-datatable-drawn', onDraw); });
+
+        document.addEventListener('click', onClick);
         return {
             destroy: function () {
-                cleanups.forEach(function (fn) { try { fn(); } catch (e) {} });
-                scope.querySelectorAll(selector).forEach(function (btn) { btn.__xfRowBound = false; });
+                document.removeEventListener('click', onClick);
             }
         };
     });
