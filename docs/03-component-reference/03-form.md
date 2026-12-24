@@ -87,7 +87,7 @@ echo XfAdmin::form([
 表单容器（统一字段包装与提交处理）。
 
 > **类**：`zxf\XfAdmin\Components\Form\Form`
-> **文件**：`src/Components/Form/Form.php`（114 行）
+> **文件**：`src/Components/Form/Form.php`（134 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -154,7 +154,7 @@ echo XfAdmin::form([
 | `layout` | mixed | `null` | vertical \| horizontal \| inline（form-layouts.html） |
 | `label_width` | int | `180` | horizontal 布局标签列宽（px） |
 | `fields` | array | `[]` | 字段定义数组（表单字段 / 详情字段） |
-| `content` | mixed | `null` | 内容区（可为 HTML 字符串、组件实例或数组）；**内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组） |
+| `content` | mixed | `null` | 内容区（可为 HTML 字符串、组件实例或数组）；源码用法：`$html .= $this->resolveSchemaChild($this->get('content'));` |
 | `buttons` | mixed | `null` | 按钮定义数组；**内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；为 `null` 时不渲染该区块 |
 | `csrf` | bool | `true` | 是否注入 CSRF 隐藏域（`true` 注入；`[]`/`false` 不注入；数组为自定义隐藏域） |
 
@@ -195,6 +195,7 @@ echo XfAdmin::input([
     'wrapper' => 'mb-3',    // 外层包裹容器 class（`false`/`null` 时不包裹）
     'feedback' => null,    // 校验反馈文案 `['valid'=>..,'invalid'=>..]`
     'state' => null,
+    'error' => null,
     'type' => 'text',
     'size' => null,    // sm | lg
     'mask' => null,    // inputmask 表达式
@@ -229,6 +230,7 @@ echo XfAdmin::input([
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
 | `state` | mixed | `null` |  |
+| `error` | mixed | `null` |  |
 | `type` | string | `'text'` | 类型（各组件语义不同，详见该组件说明） |
 | `size` | mixed | `null` | 可选值：`sm` / `lg` |
 | `mask` | mixed | `null` | inputmask 表达式；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
@@ -275,6 +277,7 @@ echo XfAdmin::textarea([
     'wrapper' => 'mb-3',    // 外层包裹容器 class（`false`/`null` 时不包裹）
     'feedback' => null,    // 校验反馈文案 `['valid'=>..,'invalid'=>..]`
     'state' => null,
+    'error' => null,
     'rows' => 3,
     'maxlength' => null,
 ]);
@@ -300,6 +303,7 @@ echo XfAdmin::textarea([
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
 | `state` | mixed | `null` |  |
+| `error` | mixed | `null` |  |
 | `rows` | int | `3` | 行数据数组；源码用法：`'rows' => $this->get('rows'),` |
 | `maxlength` | mixed | `null` | 源码用法：`'maxlength' => $this->get('maxlength'),` |
 
@@ -346,6 +350,7 @@ echo XfAdmin::select([
     'wrapper' => 'mb-3',    // 外层包裹容器 class（`false`/`null` 时不包裹）
     'feedback' => null,    // 校验反馈文案 `['valid'=>..,'invalid'=>..]`
     'state' => null,
+    'error' => null,
     'options' => [],
     'groups' => [],
     'multiple' => false,
@@ -381,6 +386,7 @@ echo XfAdmin::select([
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
 | `state` | mixed | `null` |  |
+| `error` | mixed | `null` |  |
 | `options` | array | `[]` | 透传给底层插件的原生配置（递归合并，优先级最高） |
 | `groups` | array | `[]` | 分组数据（下拉分组 / 权限分组 / 设置分组） |
 | `multiple` | bool | `false` | 是否多选；源码用法：`'name' => $name.($this->get('multiple') && $name !== '' && ! str_ends_with($name, '[]…` |
@@ -493,6 +499,7 @@ echo XfAdmin::slider([
     'wrapper' => 'mb-3',    // 外层包裹容器 class（`false`/`null` 时不包裹）
     'feedback' => null,    // 校验反馈文案 `['valid'=>..,'invalid'=>..]`
     'state' => null,
+    'error' => null,
     'min' => 0,
     'max' => 100,
     'step' => 1,
@@ -524,6 +531,7 @@ echo XfAdmin::slider([
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
 | `state` | mixed | `null` |  |
+| `error` | mixed | `null` |  |
 | `min` | int | `0` | 最小值；源码用法：`$value = $this->get('value') ?? $this->get('min');` |
 | `max` | int | `100` | 最大值 |
 | `step` | int | `1` | 步长 |
@@ -566,6 +574,7 @@ echo XfAdmin::dateRange([
     'wrapper' => 'mb-3',    // 外层包裹容器 class（`false`/`null` 时不包裹）
     'feedback' => null,    // 校验反馈文案 `['valid'=>..,'invalid'=>..]`
     'state' => null,
+    'error' => null,
     'single' => false,
     'timepicker' => false,
     'format' => 'YYYY-MM-DD',
@@ -598,6 +607,7 @@ echo XfAdmin::dateRange([
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
 | `state` | mixed | `null` |  |
+| `error` | mixed | `null` |  |
 | `single` | bool | `false` | 单日期模式（singleDatePicker）；源码用法：`'singleDatePicker' => (bool) $this->get('single'),` |
 | `timepicker` | bool | `false` | 是否带时间选择；源码用法：`'timePicker' => (bool) $this->get('timepicker'),` |
 | `format` | string | `'YYYY-MM-DD'` | 格式化闭包或格式字符串；源码用法：`'locale' => ['format' => $this->get('format')],` |
@@ -655,6 +665,7 @@ echo XfAdmin::datePicker([
     'wrapper' => 'mb-3',    // 外层包裹容器 class（`false`/`null` 时不包裹）
     'feedback' => null,    // 校验反馈文案 `['valid'=>..,'invalid'=>..]`
     'state' => null,
+    'error' => null,
     'timepicker' => false,
     'format' => 'YYYY-MM-DD',
     'min' => null,
@@ -689,6 +700,7 @@ echo XfAdmin::datePicker([
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
 | `state` | mixed | `null` |  |
+| `error` | mixed | `null` |  |
 | `timepicker` | bool | `false` | 是否带时间选择；源码用法：`'timePicker' => (bool) $this->get('timepicker'),` |
 | `format` | string | `'YYYY-MM-DD'` | 格式化闭包或格式字符串；源码用法：`'locale' => ['format' => $this->get('format')],` |
 | `min` | mixed | `null` | 最小值；源码用法：`'minDate' => $this->get('min'),` |
@@ -731,6 +743,7 @@ echo XfAdmin::editor([
     'wrapper' => 'mb-3',    // 外层包裹容器 class（`false`/`null` 时不包裹）
     'feedback' => null,    // 校验反馈文案 `['valid'=>..,'invalid'=>..]`
     'state' => null,
+    'error' => null,
     'driver' => 'quill',    // quill | summernote
     'theme' => 'snow',    // quill: snow | bubble
     'height' => 260,
@@ -762,6 +775,7 @@ echo XfAdmin::editor([
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
 | `state` | mixed | `null` |  |
+| `error` | mixed | `null` |  |
 | `driver` | string | `'quill'` | 枚举白名单 `'quill', 'summernote'` |
 | `theme` | string | `'snow'` | 可选值：`light` / `dark` / `auto` |
 | `height` | int | `260` | 高度（CSS 长度，受安全白名单约束） |
@@ -803,6 +817,7 @@ echo XfAdmin::upload([
     'wrapper' => 'mb-3',    // 外层包裹容器 class（`false`/`null` 时不包裹）
     'feedback' => null,    // 校验反馈文案 `['valid'=>..,'invalid'=>..]`
     'state' => null,
+    'error' => null,
     'driver' => 'native',    // native | dropzone | filepond
     'url' => null,    // 上传地址
     'multiple' => false,
@@ -837,6 +852,7 @@ echo XfAdmin::upload([
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
 | `state` | mixed | `null` |  |
+| `error` | mixed | `null` |  |
 | `driver` | string | `'native'` | native \| dropzone \| filepond |
 | `url` | mixed | `null` | 上传地址 |
 | `multiple` | bool | `false` | 是否多选；源码用法：`'allowMultiple' => (bool) $this->get('multiple'),` |
@@ -879,6 +895,7 @@ echo XfAdmin::colorPicker([
     'wrapper' => 'mb-3',    // 外层包裹容器 class（`false`/`null` 时不包裹）
     'feedback' => null,    // 校验反馈文案 `['valid'=>..,'invalid'=>..]`
     'state' => null,
+    'error' => null,
     'theme' => 'classic',    // classic | monolith | nano
     'options' => [],
 ]);
@@ -908,6 +925,7 @@ echo XfAdmin::colorPicker([
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
 | `state` | mixed | `null` |  |
+| `error` | mixed | `null` |  |
 | `theme` | string | `'classic'` | 可选值：`light` / `dark` / `auto` |
 | `options` | array | `[]` | 透传给底层插件的原生配置（递归合并，优先级最高） |
 
@@ -955,6 +973,7 @@ echo XfAdmin::tags([
     'readonly' => false,    // 是否只读
     'wrapper' => 'mb-3',    // 外层包裹容器 class（`false`/`null` 时不包裹）
     'feedback' => null,    // 校验反馈文案 `['valid'=>..,'invalid'=>..]`
+    'error' => null,
 ]);
 ```
 
@@ -985,6 +1004,7 @@ echo XfAdmin::tags([
 | `readonly` | bool | `false` | 是否只读 |
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
+| `error` | mixed | `null` |  |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 
@@ -1029,6 +1049,7 @@ echo XfAdmin::maskedInput([
     'readonly' => false,    // 是否只读
     'wrapper' => 'mb-3',    // 外层包裹容器 class（`false`/`null` 时不包裹）
     'feedback' => null,    // 校验反馈文案 `['valid'=>..,'invalid'=>..]`
+    'error' => null,
 ]);
 ```
 
@@ -1055,6 +1076,7 @@ echo XfAdmin::maskedInput([
 | `readonly` | bool | `false` | 是否只读 |
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
+| `error` | mixed | `null` |  |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 
@@ -1170,6 +1192,7 @@ echo XfAdmin::passwordStrength([
     'placeholder' => null,    // 占位提示文案
     'wrapper' => 'mb-3',    // 外层包裹容器 class（`false`/`null` 时不包裹）
     'feedback' => null,    // 校验反馈文案 `['valid'=>..,'invalid'=>..]`
+    'error' => null,
 ]);
 ```
 
@@ -1196,6 +1219,7 @@ echo XfAdmin::passwordStrength([
 | `placeholder` | mixed | `null` | 占位提示文案 |
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
+| `error` | mixed | `null` |  |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 

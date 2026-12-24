@@ -1724,32 +1724,83 @@
             }
         });
 
-        // serverSide 模式：压缩 DataTables 协议参数（columns/order/search 数组转紧凑串）。
-        // 多列表格的原生参数可超过 3KB，易触发 WAF/服务器 URL 长度限制（403/414），
-        // 压缩后由服务端 DataSet::parseRequest 自动还原（xfc/xfo/xfs）。支持 method=POST。
+        // serverSide 模式：压缩协议参数 + 排序「字段名化」。
+        //
+        // 原生协议有两个实质缺陷：
+        //  1. `order[i][column]` 传的是列「索引」而非字段名。列被隐藏 / 列顺序变化 /
+        //     stateSave 恢复时索引错位，会把数据排到错误的列上；
+        //  2. 多列表格的 columns+order+search 数组可超 3KB，触发 WAF 或 414。
+        //
+        // 现统一为：
+        //  · sort=字段名,字段名  +  order=asc,desc     （FastAdmin 风格，多列逗号分隔）
+        //  · 取消排序时不携带任何排序参数（服务端按默认顺序返回）
+        //  · columns/search 仍压缩为 xfc/xfs（由 DataSet::parseRequest 还原）
+        //  · 调用方自定义的 ajax.data 先执行，其返回值可覆盖默认参数
         if (dt.serverSide && dt.ajax) {
             var ajaxCfg = (typeof dt.ajax === 'string') ? { url: dt.ajax } : dt.ajax;
-            if (!ajaxCfg.data) {
-                ajaxCfg.data = function (d) {
-                    var enc = encodeURIComponent;
-                    if (d && d.columns) {
-                        d.xfc = d.columns.map(function (c) {
-                            return enc(c.data == null ? '' : c.data) + ':' + (c.searchable ? 1 : 0) + ':' + (c.orderable ? 1 : 0) +
-                                (c.search && c.search.value ? ':' + enc(c.search.value) : '');
-                        }).join('|');
-                        delete d.columns;
-                    }
-                    if (d && d.order) {
-                        d.xfo = d.order.map(function (o) { return o.column + ':' + (o.dir === 'desc' ? 'd' : 'a'); }).join('|');
-                        delete d.order;
-                    }
-                    if (d && d.search) {
-                        if (d.search.value) d.xfs = d.search.value;
-                        delete d.search;
-                    }
-                    return d;
+            var userData = ajaxCfg.data;
+            ajaxCfg.data = function (d) {
+                d = d || {};
+                if (typeof userData === 'function') {
+                    var replaced = userData(d);
+                    if (replaced && typeof replaced === 'object') d = replaced;
+                } else if (userData && typeof userData === 'object') {
+                    Object.keys(userData).forEach(function (k) { d[k] = userData[k]; });
+                }
+
+                var enc = encodeURIComponent;
+                var colDefs = (d.columns && d.columns.length) ? d.columns : (dt.columns || []);
+
+                // 列索引 → 字段名（辅助列 data 为 null，不参与排序）
+                var fieldOf = function (index) {
+                    var col = colDefs[index];
+                    if (!col) return null;
+                    var src = col.data;
+                    if (src !== null && typeof src === 'object') src = src._ || src.sort || null;
+                    if (src === null || src === undefined || src === '') return null;
+                    return String(src);
                 };
-            }
+
+                // 排序：字段名 + 方向（支持多列；空数组 = 取消排序）
+                if (Array.isArray(d.order)) {
+                    var sortFields = [];
+                    var sortDirs = [];
+                    d.order.forEach(function (item) {
+                        if (!item) return;
+                        var index = parseInt(item.column, 10);
+                        if (isNaN(index)) return;
+                        var field = fieldOf(index);
+                        if (!field) return;
+                        sortFields.push(field);
+                        sortDirs.push(String(item.dir).toLowerCase() === 'desc' ? 'desc' : 'asc');
+                    });
+                    if (sortFields.length) {
+                        d.sort = sortFields.join(',');
+                        d.order = sortDirs.join(',');
+                        // 兼容压缩协议：字段名:方向（d=desc / a=asc），
+                        // 服务端 DataSet::expandCompact 既能解析字段名也能解析旧列索引，两条通道并存。
+                        d.xfo = sortFields.map(function (field, i) {
+                            return enc(field) + ':' + (sortDirs[i] === 'desc' ? 'd' : 'a');
+                        }).join('|');
+                    } else {
+                        delete d.order;
+                        delete d.xfo;
+                    }
+                }
+
+                if (Array.isArray(d.columns)) {
+                    d.xfc = d.columns.map(function (c) {
+                        return enc(c.data == null ? '' : c.data) + ':' + (c.searchable ? 1 : 0) + ':' + (c.orderable ? 1 : 0) +
+                            (c.search && c.search.value ? ':' + enc(c.search.value) : '');
+                    }).join('|');
+                    delete d.columns;
+                }
+                if (d.search && typeof d.search === 'object') {
+                    if (d.search.value) d.xfs = d.search.value;
+                    delete d.search;
+                }
+                return d;
+            };
             var ajaxMethod = String(ajaxCfg.type || ajaxCfg.method || 'GET').toUpperCase();
             if (ajaxMethod === 'POST') {
                 ajaxCfg.type = 'POST';
@@ -1891,33 +1942,14 @@
             }
         } catch (e) { /* noop */ }
 
-        // show_custom_search 自定义搜索表单：展开/收起 + 采集 [data-xf-search] 值 → 服务端参数 / 本地列过滤
-        // PHP 端 show_custom_search=true 时已在表格前渲染真实的 .custom-datatable-search 面板（见 DataTable::renderCustomSearchForm）。
-        var _showCustomSearch = !!(config.showCustomSearch || dt.show_custom_search);
-        var _customSearchForm = null;
-        if (_showCustomSearch) {
-            // 精确定位本表对应的表单（data-xf-search-for="#tableId"），避免多表互相串扰
-            _customSearchForm = document.querySelector('.custom-datatable-search[data-xf-search-for="#' + el.id + '"]');
-            if (!_customSearchForm && dtContainer) {
-                _customSearchForm = dtContainer.querySelector('.custom-datatable-search, .xf-dt-search-form');
-            }
-            // 表格容器外、表单上方的搜索切换按钮：用事件委托绑定，data-xf-search-for 关联目标表单
-            var _searchToggle = document.querySelector('.xf-dt-search-tools .date-table-tools-search-btn');
-            // 就近绑定：优先取本表容器/前序兄弟内的按钮
-            var _toolsWrap = _customSearchForm ? _customSearchForm.previousElementSibling : null;
-            if (_toolsWrap && _toolsWrap.classList.contains('xf-dt-search-tools')) {
-                _searchToggle = _toolsWrap.querySelector('.date-table-tools-search-btn');
-            }
-            if (_searchToggle && _customSearchForm) {
-                _searchToggle.addEventListener('click', function () {
-                    var showing = _customSearchForm.classList.toggle('show');
-                    _searchToggle.setAttribute('aria-expanded', showing ? 'true' : 'false');
-                    var icon = _searchToggle.querySelector('.ti, i');
-                    if (icon) { icon.classList.toggle('ti-search', !showing); icon.classList.toggle('ti-x', showing); }
-                    if (showing) _customSearchForm.dispatchEvent(new CustomEvent('xf:search-open'));
-                });
-            }
-        }
+        // 统一搜索 / 过滤面板（PHP 端 renderSearchPanel 渲染）
+        // ---------------------------------------------------------------
+        // 一个表格只有一个 `.xf-dt-search-panel`，内部可能同时包含
+        // 「搜索字段」(data-xf-search) 与「过滤控件」(data-filter)。
+        // 历史实现里 filterBar 与 customSearch 各自绑定一组监听器，
+        // 同一表单被两个 submit 监听各提交一次 → 一次点击发两次请求。
+        // 这里收敛为唯一一套采集/提交逻辑（XFAdmin.bindSearchPanel）。
+        var _searchPanel = document.querySelector('.xf-dt-search-panel[data-xf-search-for="#' + el.id + '"]');
 
         var table;
         try {
@@ -1927,6 +1959,13 @@
             console.error('[XfAdmin] 初始化表格失败:', err);
             XFAdmin.toast({ body: '表格初始化失败：' + (err && err.message ? err.message : err), variant: 'danger' });
             return null;
+        }
+
+        // 排序增强：三态循环（升序 → 降序 → 取消）+ Shift 点击多列排序。
+        // DataTables 原生只有「升序 ↔ 降序」两态且不支持取消，shift 多列也缺少视觉提示；
+        // 这里统一接管表头点击，使排序行为与 FastAdmin 一致并始终按字段名提交参数。
+        if (dt.ordering !== false) {
+            XFAdmin.bindColumnSorting(table, el);
         }
 
         // row_url：整行点击跳转（config.rowUrl 存在时生效）。
@@ -2151,244 +2190,19 @@
         }
 
         // 过滤工具栏（filter_bar）：变更 => 拼查询参数 => 重载
-        if (config.filterBar) {
-            var bar = document.querySelector('form[data-xf-filter-for="' + el.id + '"]');
-            if (bar) {
-                var baseUrl = (typeof dt.ajax === 'string' ? dt.ajax : (dt.ajax && dt.ajax.url) || '').split('?')[0];
-                // 列名（data）=> 列索引，供本地模式按过滤条件定位列
-                var colIndexByName = {};
-                try { table.columns().every(function () { var n = this.dataSrc(); if (typeof n === 'string') colIndexByName[n] = this.index(); }); } catch (e) { /* noop */ }
-                var applyFilterValue = function (name, value) {
-                    if (typeof name !== 'string' || !name || !value) return;
-                    var ci = colIndexByName[name];
-                    if (ci != null) table.column(ci).search(value);
-                };
-                // 多选/select2 控件：升级为 select2 交互（可搜索、标签式多选、中文提示）
-                if (global.jQuery && global.jQuery.fn.select2) {
-                    bar.querySelectorAll('select.xf-filter-s2, select.xf-filter[multiple]').forEach(function (sel) {
-                        global.jQuery(sel).select2({
-                            width: '100%',
-                            allowClear: true,
-                            placeholder: sel.getAttribute('data-placeholder') || '全部',
-                            language: {
-                                noResults: function () { return '无匹配结果'; },
-                                searching: function () { return '搜索中…'; },
-                                removeAllItems: function () { return '清除所有'; }
-                            }
-                        });
-                    });
-                }
-                // slider 双滑块初始化：约束 lo<=hi，更新隐藏框与标签
-                bar.querySelectorAll('.xf-slider-filter[data-type="slider"]').forEach(function (box) {
-                    var lo = box.querySelector('.xf-slider-lo');
-                    var hi = box.querySelector('.xf-slider-hi');
-                    var loLbl = box.querySelector('.xf-slider-lo-label');
-                    var hiLbl = box.querySelector('.xf-slider-hi-label');
-                    var loH = box.querySelector('[data-xf-min]');
-                    var hiH = box.querySelector('[data-xf-max]');
-                    if (!lo || !hi) return;
-                    var suffix = lo.getAttribute('data-suffix') || '';
-                    var sync = function () {
-                        var lv = parseFloat(lo.value), hv = parseFloat(hi.value);
-                        if (lv > hv) { if (this === lo) lo.value = hi.value; else hi.value = lo.value; lv = parseFloat(lo.value); hv = parseFloat(hi.value); }
-                        if (loLbl) loLbl.textContent = (lo.value === lo.min ? '不限' : lo.value + suffix);
-                        if (hiLbl) hiLbl.textContent = (hi.value === hi.max ? '不限' : hi.value + suffix);
-                        if (loH) loH.value = lo.value;
-                        if (hiH) hiH.value = hi.value;
-                    };
-                    lo.addEventListener('input', sync);
-                    hi.addEventListener('input', sync);
-                    sync.call(lo);
-                });
-                // 树形过滤：折叠/展开
-                bar.querySelectorAll('.xf-tree-filter').forEach(function (box) {
-                    box.querySelectorAll('.xf-tree-toggle').forEach(function (t) {
-                        t.style.cursor = 'pointer';
-                        t.addEventListener('click', function () {
-                            var kids = t.closest('.xf-tree-node').querySelector('.xf-tree-children');
-                            if (kids) { var open = kids.style.display !== 'none'; kids.style.display = open ? 'none' : 'block'; t.classList.toggle('ti-chevron-down', open); t.classList.toggle('ti-chevron-right', !open); }
-                        });
-                    });
-                });
-                // 收集单个控件的过滤值（支持自定义搜索组件类型）
-                var controlValue = function (c) {
-                    if (c.classList && c.classList.contains('xf-filter-custom')) {
-                        // 自定义组件：优先读 data-xf-custom-value，否则 dispatch 事件让宿主提供
-                        if (c.dataset.xfCustomValue != null && c.dataset.xfCustomValue !== '') return c.dataset.xfCustomValue;
-                        var ev = new CustomEvent('xf:filter-custom', { detail: { name: c.dataset.filter, el: c }, bubbles: false, cancelable: true });
-                        c.__xfCustomValue = '';
-                        ev.detail.getValue = function (v) { c.__xfCustomValue = v == null ? '' : String(v); };
-                        document.dispatchEvent(ev);
-                        return c.__xfCustomValue || '';
-                    }
-                    var ctype = c.dataset ? c.dataset.type : null;
-                    if (ctype === 'slider' || ctype === 'range-slider') {
-                        // 双滑块范围：data-xf-min / data-xf-max 隐藏框；后端 between 协议 = "lo,hi"（逗号），空端留空
-                        var mn = c.querySelector && c.querySelector('[data-xf-min]');
-                        var mx = c.querySelector && c.querySelector('[data-xf-max]');
-                        var lo = mn ? mn.value : (c.querySelector('.xf-slider-lo') ? c.querySelector('.xf-slider-lo').value : '');
-                        var hi = mx ? mx.value : (c.querySelector('.xf-slider-hi') ? c.querySelector('.xf-slider-hi').value : '');
-                        if (lo === '' && hi === '') return '';
-                        return (lo || '') + ',' + (hi || '');
-                    }
-                    if (ctype === 'tree') {
-                        // 树形选择：勾选的叶子值逗号连接
-                        var leaves = c.querySelectorAll ? c.querySelectorAll('input.xf-tree-leaf:checked') : [];
-                        return Array.from(leaves).map(function (i) { return i.value; }).join(',');
-                    }
-                    if (c.type === 'checkbox') return c.checked ? (c.value || '1') : '';
-                    if (c.multiple) {
-                        return Array.from(c.selectedOptions).map(function (o) { return o.value; })
-                            .filter(function (x) { return x !== ''; }).join(',');
-                    }
-                    // color 控件：保持默认值时视为未过滤
-                    if (c.type === 'color' && c.value === (c.defaultValue || '')) return '';
-                    return c.value;
-                };
-                var eachFilterValue = function (cb) {
-                    bar.querySelectorAll('.xf-filter').forEach(function (c) { cb(c.dataset.filter, controlValue(c)); });
-                    bar.querySelectorAll('.xf-filter-radio').forEach(function (g) {
-                        var activeBtn = g.querySelector('.active');
-                        cb(g.dataset.filter, activeBtn ? activeBtn.dataset.value : '');
-                    });
-                    // 复选组：勾选值逗号连接
-                    bar.querySelectorAll('.xf-filter-checks').forEach(function (g) {
-                        var vs = Array.from(g.querySelectorAll('input:checked')).map(function (i) { return i.value; });
-                        cb(g.dataset.filter, vs.join(','));
-                    });
-                };
-                var reloadWithFilters = function () {
-                    var qs = [];
-                    eachFilterValue(function (name, fv) {
-                        if (name && fv) qs.push(encodeURIComponent(name) + '=' + encodeURIComponent(fv));
-                    });
-                    if (baseUrl) {
-                        table.ajax.url(baseUrl + (qs.length ? '?' + qs.join('&') : '')).load();
-                    } else {
-                        // 本地模式：按 filter 名映射到列，应用客户端搜索
-                        table.columns().search('');
-                        eachFilterValue(function (name, fv) { applyFilterValue(name, fv); });
-                        table.draw();
-                    }
-                };
-                // 交互模式：默认点击「搜索」按钮才发起过滤请求；filterAuto=true 时即改即查
-                var auto = !!config.filterAuto;
-                var filterTimer = null;
-                if (auto) {
-                    bar.querySelectorAll('.xf-filter').forEach(function (c) {
-                        c.addEventListener('change', reloadWithFilters);
-                        if (c.type === 'text' || c.type === 'search' || c.type === 'number') {
-                            c.addEventListener('input', function () {
-                                clearTimeout(filterTimer);
-                                filterTimer = setTimeout(reloadWithFilters, 400);
-                            });
-                        }
-                        // 自定义搜索类型：slider 双滑块 / tree 树形 / autocomplete 自动完成
-                        var ctype = c.dataset ? c.dataset.type : null;
-                        if (ctype === 'slider' || ctype === 'range-slider') {
-                            c.querySelectorAll('input[type=range]').forEach(function (r) {
-                                r.addEventListener('input', function () { clearTimeout(filterTimer); filterTimer = setTimeout(reloadWithFilters, 300); });
-                            });
-                        } else if (ctype === 'tree') {
-                            c.querySelectorAll('input.xf-tree-leaf').forEach(function (i) { i.addEventListener('change', reloadWithFilters); });
-                        } else if (ctype === 'autocomplete') {
-                            var inp = c.querySelector('input');
-                            if (inp) inp.addEventListener('input', function () { clearTimeout(filterTimer); filterTimer = setTimeout(reloadWithFilters, 350); });
-                        }
-                    });
-                    if (global.jQuery && global.jQuery.fn.select2) {
-                        global.jQuery(bar).on('change', 'select.xf-filter-s2, select.xf-filter[multiple]', reloadWithFilters);
-                    }
-                    bar.querySelectorAll('.xf-filter-checks input').forEach(function (i) { i.addEventListener('change', reloadWithFilters); });
-                    bar.querySelectorAll('.xf-filter-custom').forEach(function (c) { c.addEventListener('xf:custom-change', reloadWithFilters); });
-                }
-                // 回车 = 搜索（两种模式均支持）
-                bar.querySelectorAll('.xf-filter').forEach(function (c) {
-                    c.addEventListener('keyup', function (e) { if (e.key === 'Enter') reloadWithFilters(); });
-                });
-                bar.querySelectorAll('.xf-filter-radio').forEach(function (g) {
-                    g.addEventListener('click', function (e) {
-                        var btn = e.target.closest('[data-value]');
-                        if (!btn) return;
-                        g.querySelectorAll('.btn').forEach(function (b) { b.classList.remove('active'); });
-                        btn.classList.add('active');
-                        if (auto) reloadWithFilters();
-                    });
-                });
-                // 搜索按钮：仅绑定表单 submit 事件（submit 按钮点击与回车提交都会触发该事件）。
-                // 此前同时绑定了「按钮 click」与「表单 submit」，点击 submit 按钮会先后触发
-                // click 与 submit 两个监听器，导致一次搜索发起两次过滤请求。现仅保留 submit 绑定，
-                // 由 submit 事件统一接管（按钮原生提交 + 回车提交均覆盖），杜绝重复请求。
-                bar.addEventListener('submit', function (e) { e.preventDefault(); reloadWithFilters(); });
-                var resetBtn = bar.querySelector('.xf-filter-reset');
-                if (resetBtn) {
-                    resetBtn.addEventListener('click', function () {
-                        bar.querySelectorAll('.xf-filter').forEach(function (c) {
-                            if (c.type === 'checkbox') { c.checked = false; return; }
-                            if (c.multiple) {
-                                Array.from(c.options).forEach(function (o) { o.selected = false; });
-                                if (global.jQuery && global.jQuery.fn.select2) global.jQuery(c).trigger('change.select2');
-                                return;
-                            }
-                            if (c.type === 'color') { c.value = c.defaultValue || '#000000'; return; }
-                            c.value = '';
-                            if (c.classList.contains('xf-filter-s2') && global.jQuery && global.jQuery.fn.select2) {
-                                global.jQuery(c).val('').trigger('change.select2');
-                            }
-                        });
-                        bar.querySelectorAll('.xf-filter-checks input').forEach(function (i) { i.checked = false; });
-                        bar.querySelectorAll('.xf-filter-radio').forEach(function (g) {
-                            g.querySelectorAll('.btn').forEach(function (b, i) { b.classList.toggle('active', i === 0); });
-                        });
-                        reloadWithFilters();
-                    });
-                }
-            }
-        }
+        // 过滤工具栏交互（select2 / radio / tree / slider / autocomplete）与搜索字段提交
+        // 统一由 XFAdmin.bindSearchPanel 接管，见文件末尾定义；此处不再单独绑定，
+        // 避免同一表单被多个 submit 监听各提交一次（重复请求的直接成因）。
 
-        // ===== 交互增强：自定义搜索表单（show_custom_search）=====
-        // 采集 [data-xf-search] 值 → 服务端模式追加查询参数重载；本地模式按列索引搜索。
-        // 与 filter_bar 相互独立，可同时使用（两者参数会合并到 ajax url）。
-        if (_customSearchForm) {
-            var _searchAjaxBase = (table.ajax && table.ajax.url && typeof table.ajax.url() === 'string') ? table.ajax.url() : '';
-            var collectSearchQuery = function () {
-                var pairs = [];
-                _customSearchForm.querySelectorAll('[data-xf-search]').forEach(function (inp) {
-                    var v = (inp.value || '').trim();
-                    if (v !== '') pairs.push(encodeURIComponent(inp.getAttribute('data-xf-search')) + '=' + encodeURIComponent(v));
-                });
-                return pairs;
-            };
-            var applyCustomSearch = function () {
-                var pairs = collectSearchQuery();
-                if (_searchAjaxBase) {
-                    table.ajax.url(_searchAjaxBase + (pairs.length ? (_searchAjaxBase.indexOf('?') >= 0 ? '&' : '?') + pairs.join('&') : '')).load();
-                } else {
-                    // 本地模式：按字段名定位列索引做列搜索
-                    table.columns().search('');
-                    _customSearchForm.querySelectorAll('[data-xf-search]').forEach(function (inp) {
-                        var name = inp.getAttribute('data-xf-search');
-                        var v = (inp.value || '').trim();
-                        if (!v || !name) return;
-                        table.columns().every(function () {
-                            if (this.dataSrc() === name) this.search(v);
-                        });
-                    });
-                    table.draw();
-                }
-            };
-            var resetBtn = _customSearchForm.querySelector('[data-xf-search-reset]');
-            if (resetBtn) resetBtn.addEventListener('click', function () {
-                _customSearchForm.querySelectorAll('[data-xf-search]').forEach(function (inp) { inp.value = ''; });
-                applyCustomSearch();
-            });
-            // 统一由 submit 接管：搜索按钮为 type=submit，回车（单/多字段）同样触发 submit。
-            // 不要再绑定 click 或 keyup Enter，否则单字段隐式提交会一次回车发两次请求。
-            _customSearchForm.addEventListener('submit', function (e) { e.preventDefault(); applyCustomSearch(); });
-            // 展开时同步一次 ajax 基址（表单可能在表格初始化前渲染，此处取最终 URL）
-            _customSearchForm.addEventListener('xf:search-open', function () {
-                if (table.ajax && table.ajax.url) _searchAjaxBase = table.ajax.url() || _searchAjaxBase;
-            });
+        // ===== 搜索 / 过滤面板：统一绑定 =====
+        // 面板可能同时含搜索字段（data-xf-search）与过滤控件（data-filter），
+        // 由 bindSearchPanel 一次性接管：采集 → 拼参数 → 重载 / 本地列过滤。
+        if (_searchPanel) {
+            XFAdmin.bindSearchPanel(table, el, _searchPanel, config);
+        }
+        // 快捷筛选标签（参照 FastAdmin 状态切换），复用搜索面板的唯一提交入口
+        if (config.quickFilters) {
+            XFAdmin.bindQuickFilters(el);
         }
 
         // ===== 交互增强：行明细展开（点击首列按钮展开行内详情） =====
@@ -3624,6 +3438,486 @@
             return;
         }
         open(row);
+    };
+
+    /* ------------------------------------------------------------------
+     * 列排序增强 XFAdmin.bindColumnSorting(table, el)
+     *
+     * 接管表头点击，实现与 FastAdmin 一致的排序语义：
+     *  · 三态循环：未排序 → 升序(asc) → 降序(desc) → 取消排序
+     *  · Shift + 点击：追加到当前排序集合（多列排序，按点击顺序生效）
+     *  · 普通点击：清空其它列，仅对当前列排序（单列排序）
+     *  · 取消排序时不携带任何排序参数，服务端按默认顺序返回
+     *
+     * 采用捕获阶段监听并阻止事件继续传播，抢在 DataTables 自身的
+     * 表头监听之前接管，避免出现「一次点击排两次序」的叠加行为。
+     * 实际参数由 ajax.data 统一转换为「字段名 + asc/desc」（见 buildServerParams）。
+     * ------------------------------------------------------------------ */
+    XFAdmin.bindColumnSorting = function (table, el) {
+        var header = table.table().header();
+        if (!header) return;
+
+        // 可排序列判定：DataTables 给可排序表头加 dt-orderable-asc / dt-orderable-desc
+        var isOrderable = function (th) {
+            return /\bdt-orderable-(asc|desc)\b/.test(th.className || '');
+        };
+
+        var columnIndex = function (th) {
+            try {
+                var index = table.column(th).index();
+                return (typeof index === 'number' && index >= 0) ? index : -1;
+            } catch (e) {
+                return -1;
+            }
+        };
+
+        // 读取当前排序集合（统一成 [[列索引, 'asc'|'desc'], ...]）
+        var readOrder = function () {
+            var raw = table.order() || [];
+            var normalized = [];
+            for (var i = 0; i < raw.length; i++) {
+                var item = raw[i];
+                if (!item) continue;
+                var idx = parseInt(item[0], 10);
+                if (isNaN(idx)) continue;
+                normalized.push([idx, String(item[1]).toLowerCase() === 'desc' ? 'desc' : 'asc']);
+            }
+            return normalized;
+        };
+
+        // 同步表头视觉状态：多列排序时在表头追加序号徽标（DataTables 自带的箭头保留）
+        var syncBadges = function (order) {
+            var heads = header.querySelectorAll('th');
+            for (var i = 0; i < heads.length; i++) {
+                var old = heads[i].querySelector('.xf-sort-rank');
+                if (old) old.parentNode.removeChild(old);
+                heads[i].removeAttribute('data-xf-sort-rank');
+            }
+            if (order.length < 2) return; // 单列排序无需序号
+            order.forEach(function (item, position) {
+                var th = null;
+                try { th = table.column(item[0]).header(); } catch (e) { return; }
+                if (!th) return;
+                th.setAttribute('data-xf-sort-rank', String(position + 1));
+                var badge = document.createElement('span');
+                badge.className = 'xf-sort-rank badge bg-primary-subtle text-primary ms-1';
+                badge.textContent = String(position + 1);
+                th.appendChild(badge);
+            });
+        };
+
+        header.addEventListener('click', function (ev) {
+            var target = ev.target;
+            var th = target && target.closest ? target.closest('th') : null;
+            if (!th || !header.contains(th)) return;
+            // 表头内的交互元素（全选框、列设置按钮、下拉菜单）不参与排序
+            if (target.closest && target.closest('input,button,a,select,label,textarea,.dropdown-menu')) return;
+            if (!isOrderable(th)) return;
+
+            var index = columnIndex(th);
+            if (index < 0) return;
+
+            var current = readOrder();
+            var position = -1;
+            for (var i = 0; i < current.length; i++) {
+                if (current[i][0] === index) { position = i; break; }
+            }
+
+            var next;
+            if (position >= 0) {
+                // 已参与排序：升序 → 降序 → 取消
+                next = current.slice();
+                if (next[position][1] === 'asc') {
+                    next[position][1] = 'desc';
+                } else {
+                    next.splice(position, 1);
+                }
+            } else {
+                // 未参与排序：Shift 追加（多列），否则重置为单列
+                next = ev.shiftKey ? current.slice() : [];
+                next.push([index, 'asc']);
+            }
+
+            ev.preventDefault();
+            if (ev.stopImmediatePropagation) {
+                ev.stopImmediatePropagation();
+            } else {
+                ev.stopPropagation();
+            }
+
+            table.order(next).draw();
+            syncBadges(next);
+
+            // 排序变化对外派发事件，便于业务侧联动（如记录用户偏好）
+            try {
+                el.dispatchEvent(new CustomEvent('xf:sort-change', {
+                    bubbles: true,
+                    detail: { order: next, multi: next.length > 1 }
+                }));
+            } catch (e) { /* 旧浏览器忽略 */ }
+        }, true);
+
+        // 初始多列排序也补上序号徽标（如 PHP 端配置了多个默认排序）
+        syncBadges(readOrder());
+    };
+
+    /* ------------------------------------------------------------------
+     * 搜索 / 过滤面板统一绑定 XFAdmin.bindSearchPanel(table, el, panel, config)
+     *
+     * 一个表格只有一个面板，内部可能同时包含：
+     *  · 搜索字段：[data-xf-search="字段名"]，可带 [data-xf-search-op="like|=|>|..."]
+     *  · 过滤控件：.xf-filter[data-filter="参数名"]，含 select 多选 / daterange /
+     *    range / radio 组 / checkboxes 组 / tree / slider / autocomplete / custom
+     *
+     * 职责：
+     *  1. 折叠展开（aria-expanded / aria-hidden / 图标切换，展开后聚焦首个控件）
+     *  2. 统一采集所有控件值（服务端与本地两种模式共用同一份参数）
+     *  3. 提交：服务端模式重建 ajax url 并 load；本地模式按列名做列搜索后 draw
+     *  4. 重置：清空全部控件并重新查询
+     *  5. searchAuto（即改即查）：输入防抖、下拉/单选变更即时查询
+     *  6. 保留 select2 / radio / checkboxes / tree / slider 的富交互能力
+     *
+     * 此前 filterBar 与 customSearch 各自绑定一组 submit 监听，同一表单被提交两次
+     * 导致一次点击发两次请求；本函数是唯一绑定入口，杜绝重复。
+     * ------------------------------------------------------------------ */
+    XFAdmin.bindSearchPanel = function (table, el, panel, config) {
+        if (!panel) return;
+
+        var _customSearchForm = panel.querySelector('form[data-xf-search-form]') || panel.querySelector('form');
+        if (!_customSearchForm) return;
+
+        var auto = !!(config && config.searchAuto);
+        var baseUrl = null;
+
+        // 记录干净的 ajax 基址（去掉动态查询串，避免多次提交后参数累积）
+        var captureBaseUrl = function () {
+            var raw = (table.ajax && table.ajax.url && typeof table.ajax.url() === 'string')
+                ? table.ajax.url()
+                : ((config && config.dt && config.dt.ajax) || '');
+            if (typeof raw !== 'string' || raw === '') { baseUrl = ''; return; }
+            var idx = raw.indexOf('?');
+            if (idx >= 0) {
+                // 只保留非搜索类参数（draw 等由 DataTables 自行管理，直接丢弃整段查询串更安全）
+                raw = raw.slice(0, idx);
+            }
+            baseUrl = raw;
+        };
+        captureBaseUrl();
+
+        // 读取单个控件的值
+        var readValue = function (node) {
+            var tag = (node.tagName || '').toLowerCase();
+            var type = (node.getAttribute('type') || '').toLowerCase();
+            if (type === 'checkbox') {
+                return node.checked ? (node.value === '' || node.value === 'on' ? '1' : node.value) : '';
+            }
+            if (type === 'radio') {
+                return node.checked ? node.value : '';
+            }
+            if (tag === 'select' && node.multiple) {
+                return Array.prototype.slice.call(node.selectedOptions || []).map(function (o) { return o.value; }).join(',');
+            }
+            return (node.value || '').trim();
+        };
+
+        // 统一采集：搜索字段 + 过滤控件（同名字段以先出现者为准，避免覆盖）
+        var collect = function () {
+            var params = {};
+            var ops = {};
+
+            var put = function (name, value, op) {
+                if (!name || value === '' || value === null || value === undefined) return;
+                if (name in params) return;
+                params[name] = value;
+                if (op) ops[name] = op;
+            };
+
+            // 1) 搜索字段
+            _customSearchForm.querySelectorAll('[data-xf-search]').forEach(function (node) {
+                put(node.getAttribute('data-xf-search'), readValue(node), node.getAttribute('data-xf-search-op'));
+            });
+
+            // 2) 过滤控件：分组容器优先（内部控件不再单独采集）
+            _customSearchForm.querySelectorAll('.xf-filter-radio[data-filter]').forEach(function (group) {
+                var active = group.querySelector('.btn.active[data-value]');
+                var value = active ? active.getAttribute('data-value') : '';
+                put(group.getAttribute('data-filter'), value || '');
+            });
+            _customSearchForm.querySelectorAll('.xf-filter-checks[data-filter]').forEach(function (group) {
+                var values = [];
+                group.querySelectorAll('input[type=checkbox]:checked').forEach(function (cb) { values.push(cb.value); });
+                put(group.getAttribute('data-filter'), values.join(','));
+            });
+            _customSearchForm.querySelectorAll('.xf-tree-filter[data-filter]').forEach(function (group) {
+                var values = [];
+                group.querySelectorAll('input.xf-tree-leaf:checked').forEach(function (cb) { values.push(cb.value); });
+                put(group.getAttribute('data-filter'), values.join(','));
+            });
+
+            // 3) 普通过滤控件（排除上述分组内部元素）
+            _customSearchForm.querySelectorAll('.xf-filter[data-filter]').forEach(function (node) {
+                if (node.classList.contains('xf-filter-radio') || node.classList.contains('xf-filter-checks')
+                    || node.classList.contains('xf-tree-filter')) {
+                    return;
+                }
+                if (node.closest('.xf-filter-radio, .xf-filter-checks, .xf-tree-filter')) return;
+                if (node.matches('input[type=range]')) return; // 滑块由外层容器采集
+                put(node.getAttribute('data-filter'), readValue(node), node.getAttribute('data-xf-filter-op'));
+            });
+
+            // 4) 滑块：成对 range 取区间
+            _customSearchForm.querySelectorAll('[data-type=slider], [data-type=range-slider]').forEach(function (group) {
+                var name = group.getAttribute('data-filter');
+                if (!name) return;
+                var ranges = group.querySelectorAll('input[type=range]');
+                if (ranges.length >= 2) {
+                    put(name + '_min', ranges[0].value || '');
+                    put(name + '_max', ranges[1].value || '');
+                } else if (ranges.length === 1) {
+                    put(name, ranges[0].value || '');
+                }
+            });
+
+            // 5) 快捷筛选标签：若搜索面板中不存在同名控件（或控件为空），采用标签选中值
+            var quickBar = document.querySelector('.xf-dt-quick-filters[data-xf-quick-for="#' + el.id + '"]');
+            if (quickBar) {
+                var activeQuick = quickBar.querySelector('.xf-dt-quick.active[data-xf-quick-value]');
+                if (activeQuick) {
+                    var qName = activeQuick.getAttribute('data-xf-quick-name');
+                    var qValue = activeQuick.getAttribute('data-xf-quick-value') || '';
+                    if (qName && qValue !== '' && !(qName in params)) {
+                        params[qName] = qValue;
+                        if (!(qName in ops)) ops[qName] = '=';
+                    }
+                }
+            }
+
+            return { params: params, ops: ops };
+        };
+
+        // 对象 → 查询串（含 op 合成，如 op[name]=like）
+        var toQuery = function (collected) {
+            var pairs = [];
+            Object.keys(collected.params).forEach(function (name) {
+                pairs.push(encodeURIComponent(name) + '=' + encodeURIComponent(collected.params[name]));
+            });
+            var opKeys = Object.keys(collected.ops);
+            if (opKeys.length) {
+                opKeys.forEach(function (name) {
+                    pairs.push(encodeURIComponent('op[' + name + ']') + '=' + encodeURIComponent(collected.ops[name]));
+                });
+            }
+            return pairs.join('&');
+        };
+
+        // 本地模式：按字段名做列搜索（op 为精确匹配时用正则锚定）
+        var applyLocally = function (collected) {
+            var indexByName = {};
+            try {
+                table.columns().every(function () {
+                    var src = this.dataSrc();
+                    if (typeof src === 'string' && src) indexByName[src] = this.index();
+                });
+            } catch (e) { return; }
+
+            table.columns().search('');
+            table.search('');
+
+            Object.keys(collected.params).forEach(function (name) {
+                // 区间后缀（_from/_to/_min/_max）在本地模式下无法精确表达，跳过
+                if (/_(?:from|to|min|max)$/.test(name)) return;
+                var index = indexByName[name];
+                if (index === undefined) return;
+                var value = collected.params[name];
+                var op = collected.ops[name] || 'like';
+                // DataTables 列搜索：smart / regex / smart 组合；精确匹配用锚定正则
+                if (op === '=') {
+                    table.column(index).search('^' + value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', true, false, true);
+                } else if (op === '!=') {
+                    table.column(index).search('^(?!' + value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$)', true, false, true);
+                } else {
+                    table.column(index).search(value);
+                }
+            });
+            table.draw();
+        };
+
+        // 提交：服务端模式重建 url；本地模式做列搜索
+        var applyCustomSearch = function () {
+            var collected = collect();
+            var query = toQuery(collected);
+
+            if (baseUrl) {
+                table.ajax.url(baseUrl + (query ? (baseUrl.indexOf('?') >= 0 ? '&' : '?') + query : '')).load();
+            } else {
+                applyLocally(collected);
+            }
+
+            // 高亮有生效条件的控件，便于用户识别当前筛选
+            _customSearchForm.querySelectorAll('[data-xf-search], .xf-filter').forEach(function (node) {
+                var hasValue = false;
+                try { hasValue = String(readValue(node)).length > 0; } catch (e) { hasValue = false; }
+                node.classList.toggle('is-filtering', !!hasValue);
+            });
+
+            try {
+                el.dispatchEvent(new CustomEvent('xf:search', { bubbles: true, detail: collected }));
+            } catch (e) { /* 忽略 */ }
+        };
+
+        // ---- 折叠展开 ----
+        var toggle = document.querySelector('.xf-dt-search-toggle[data-xf-search-toggle="#' + el.id + '"]');
+        if (toggle) {
+            toggle.addEventListener('click', function () {
+                var expanded = panel.classList.toggle('is-expanded');
+                toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                panel.setAttribute('aria-hidden', expanded ? 'false' : 'true');
+                var icon = toggle.querySelector('i');
+                var labelNode = toggle.querySelector('.xf-search-label');
+                if (icon) {
+                    icon.classList.toggle('ti-search', !expanded);
+                    icon.classList.toggle('ti-x', expanded);
+                }
+                if (labelNode) labelNode.textContent = expanded ? '收起' : '搜索';
+                if (expanded) {
+                    var first = _customSearchForm.querySelector('[data-xf-search], .xf-filter');
+                    if (first && first.focus) first.focus();
+                }
+            });
+        }
+
+        // ---- 提交（唯一入口：点击搜索按钮与回车都走 submit）----
+        _customSearchForm.addEventListener('submit', function (e) { e.preventDefault(); applyCustomSearch(); });
+
+        // ---- 重置 ----
+        var resetBtn = _customSearchForm.querySelector('[data-xf-search-reset]');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', function () {
+                _customSearchForm.querySelectorAll('[data-xf-search], .xf-filter').forEach(function (node) {
+                    var type = (node.getAttribute('type') || '').toLowerCase();
+                    if (type === 'checkbox' || type === 'radio') { node.checked = false; return; }
+                    if (node.tagName === 'SELECT') {
+                        if (node.multiple) {
+                            Array.prototype.slice.call(node.options).forEach(function (o) { o.selected = false; });
+                        } else {
+                            node.value = '';
+                        }
+                        if (global.jQuery && global.jQuery.fn.select2) global.jQuery(node).trigger('change.select2');
+                        return;
+                    }
+                    node.value = '';
+                });
+                _customSearchForm.querySelectorAll('.xf-filter-checks input').forEach(function (cb) { cb.checked = false; });
+                _customSearchForm.querySelectorAll('.xf-filter-radio').forEach(function (group) {
+                    group.querySelectorAll('.btn').forEach(function (btn, i) { btn.classList.toggle('active', i === 0); });
+                });
+                _customSearchForm.querySelectorAll('.xf-tree-filter input.xf-tree-leaf').forEach(function (cb) { cb.checked = false; });
+                applyCustomSearch();
+            });
+        }
+
+        // ---- select2 富交互（多选 / 可搜索）----
+        if (global.jQuery && global.jQuery.fn.select2) {
+            _customSearchForm.querySelectorAll('select[multiple], select.xf-filter-s2').forEach(function (sel) {
+                global.jQuery(sel).select2({
+                    width: '100%',
+                    placeholder: sel.getAttribute('data-placeholder') || '全部',
+                    allowClear: true,
+                    dropdownParent: global.jQuery(_customSearchForm)
+                });
+            });
+            global.jQuery(_customSearchForm).on('change', 'select[multiple], select.xf-filter-s2', function () {
+                if (auto) applyCustomSearch()
+            });
+        }
+
+        // ---- radio 组 ----
+        _customSearchForm.querySelectorAll('.xf-filter-radio').forEach(function (group) {
+            group.addEventListener('click', function (ev) {
+                var btn = ev.target.closest('[data-value]');
+                if (!btn) return;
+                group.querySelectorAll('.btn').forEach(function (b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                if (auto) applyCustomSearch()
+            });
+        });
+
+        // ---- tree / checkboxes ----
+        _customSearchForm.querySelectorAll('.xf-tree-filter input.xf-tree-leaf, .xf-filter-checks input').forEach(function (cb) {
+            cb.addEventListener('change', function () { if (auto) applyCustomSearch() });
+        });
+
+        // ---- 即改即查（searchAuto）----
+        if (auto) {
+            var timer = null;
+            _customSearchForm.querySelectorAll('[data-xf-search], .xf-filter').forEach(function (node) {
+                var type = (node.getAttribute('type') || '').toLowerCase();
+                var tag = (node.tagName || '').toLowerCase();
+                if (tag === 'select' || type === 'checkbox' || type === 'radio' || type === 'range' || type === 'date'
+                    || type === 'datetime-local' || type === 'month' || type === 'week' || type === 'color') {
+                    node.addEventListener('change', applyCustomSearch);
+                } else {
+                    node.addEventListener('input', function () {
+                        clearTimeout(timer);
+                        timer = setTimeout(applyCustomSearch, 400);
+                    });
+                }
+            });
+        }
+
+        // 展开状态初始化（PHP 可配 search_expand=true 默认展开）
+        if (panel.classList.contains('is-expanded')) {
+            panel.setAttribute('aria-hidden', 'false');
+        }
+    };
+
+    /* ------------------------------------------------------------------
+     * 快捷筛选标签 XFAdmin.bindQuickFilters(el)
+     *
+     * 点击标签时同步「标签选中态」与「搜索面板同名字段」，随后通过
+     * submit 事件复用 bindSearchPanel 的唯一提交入口，绝不新增第二条
+     * 请求通道（避免与搜索面板重复提交）。
+     * ------------------------------------------------------------------ */
+    XFAdmin.bindQuickFilters = function (el) {
+        var bar = document.querySelector('.xf-dt-quick-filters[data-xf-quick-for="#' + el.id + '"]');
+        if (!bar) return;
+        var panel = document.querySelector('.xf-dt-search-panel[data-xf-search-for="#' + el.id + '"]');
+        var form = panel ? (panel.querySelector('form[data-xf-search-form]') || panel.querySelector('form')) : null;
+
+        bar.addEventListener('click', function (ev) {
+            var btn = ev.target.closest ? ev.target.closest('.xf-dt-quick') : null;
+            if (!btn || !bar.contains(btn)) return;
+            ev.preventDefault();
+
+            var name = btn.getAttribute('data-xf-quick-name') || '';
+            var value = btn.getAttribute('data-xf-quick-value') || '';
+
+            bar.querySelectorAll('.xf-dt-quick').forEach(function (b) {
+                var active = b === btn;
+                b.classList.toggle('active', active);
+                b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+
+            // 同步搜索面板里同名字段，保持「面板显示」与「实际查询」一致
+            if (form && name) {
+                form.querySelectorAll('[data-xf-search="' + name + '"]').forEach(function (ctrl) {
+                    ctrl.value = value;
+                    ctrl.classList.toggle('is-filtering', value !== '');
+                });
+                form.querySelectorAll('.xf-filter[data-filter="' + name + '"]').forEach(function (ctrl) {
+                    ctrl.value = value;
+                    ctrl.classList.toggle('is-filtering', value !== '');
+                });
+                // 唯一提交入口：由 bindSearchPanel 的 submit 监听接管
+                form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            } else {
+                // 无搜索面板时派发业务事件，由业务侧自行处理
+                el.dispatchEvent(new CustomEvent('xf:quick-filter', {
+                    bubbles: true,
+                    detail: { name: name, value: value }
+                }));
+            }
+        });
     };
 
     /* ------------------------------------------------------------------
@@ -6062,6 +6356,9 @@
         initCaptcha(document);
         XFAdmin.bindInvoicePrint(document);
         XFAdmin.bindAutosize(document);
+        XFAdmin.bindTopbarSearch();
+        XFAdmin.bindTreeView(document);
+        XFAdmin.bindIconSet(document);
         XFAdmin._readyQueue.forEach(function (fn) {
             try { fn(); } catch (e) { console.error('[XFAdmin] onReady', e); }
         });
@@ -7429,6 +7726,291 @@
             destroy: function () { cleanups.forEach(function (fn) { try { fn(); } catch (e) {} }); }
         };
     });
+
+    /* ------------------------------------------------------------------
+     * 图标集搜索 XFAdmin.bindIconSet(root)
+     * 事件委派替代内联 oninput，兼容严格 CSP 与动态插入
+     * ------------------------------------------------------------------ */
+    XFAdmin.bindIconSet = function (root) {
+        root = root || document;
+        if (root.__xfIconSetBound) return;
+        root.__xfIconSetBound = true;
+        root.addEventListener('input', function (event) {
+            var input = event.target;
+            if (!input || !input.matches || !input.matches('[data-xf-icon-search]')) return;
+            var list = document.getElementById(input.getAttribute('data-xf-icon-search'));
+            if (!list) return;
+            var keyword = String(input.value || '').trim().toLowerCase();
+            Array.prototype.forEach.call(list.querySelectorAll('.xf-icon-card'), function (card) {
+                var names = Array.prototype.slice.call(card.querySelectorAll('.xf-icon-name'));
+                var text = names.map(function (node) { return node.textContent || ''; }).join(' ').toLowerCase();
+                card.style.display = keyword === '' || text.indexOf(keyword) > -1 ? '' : 'none';
+            });
+        });
+    };
+
+    /* ------------------------------------------------------------------
+     * 树形视图 XFAdmin.bindTreeView(root)
+     *
+     * 事件委派：展开/折叠、方向键导航、复选框父子级联（含 indeterminate），
+     * 兼容 AJAX 动态插入的 .xf-tree 与多次 boot。
+     * ------------------------------------------------------------------ */
+    XFAdmin.bindTreeView = function (root) {
+        root = root || document;
+        if (root.__xfTreeBound) return;
+        root.__xfTreeBound = true;
+
+        var toggleNode = function (node) {
+            var btn = node.querySelector(':scope > .xf-tree-row > [data-xf-tree-toggle]');
+            var group = node.querySelector(':scope > .xf-tree-children');
+            if (!btn || !group) return;
+            var expanded = btn.getAttribute('aria-expanded') === 'true';
+            var next = !expanded;
+            btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+            var icon = btn.querySelector('i');
+            if (icon) icon.className = 'ti ' + (next ? 'ti-chevron-down' : 'ti-chevron-right');
+            group.hidden = !next;
+            var labelEl = node.querySelector(':scope > .xf-tree-row > .xf-tree-label');
+            if (labelEl) {
+                var label = labelEl.textContent || '';
+                btn.setAttribute('aria-label', (next ? '折叠：' : '展开：') + label);
+            }
+        };
+
+        var syncAncestors = function (leaf) {
+            var parent = leaf.closest('.xf-tree-node');
+            while (parent) {
+                var parentLeaf = parent.querySelector(':scope > .xf-tree-row > .xf-tree-leaf');
+                if (parentLeaf && !parentLeaf.disabled) {
+                    var leaves = Array.prototype.slice.call(parent.querySelectorAll('.xf-tree-leaf'));
+                    var checked = 0;
+                    leaves.forEach(function (item) { if (item.checked) checked++; });
+                    parentLeaf.checked = checked === leaves.length && leaves.length > 0;
+                    parentLeaf.indeterminate = checked > 0 && checked < leaves.length;
+                }
+                parent = parent.parentElement ? parent.parentElement.closest('.xf-tree-node') : null;
+            }
+        };
+
+        var visibleRows = function (tree) {
+            return Array.prototype.slice.call(tree.querySelectorAll('.xf-tree-node > .xf-tree-row'))
+                .filter(function (row) { return !row.closest('[hidden]'); });
+        };
+
+        root.addEventListener('click', function (event) {
+            var btn = event.target && event.target.closest ? event.target.closest('[data-xf-tree-toggle]') : null;
+            if (!btn) return;
+            var node = btn.closest('.xf-tree-node');
+            if (!node || !btn.closest('.xf-tree')) return;
+            event.preventDefault();
+            toggleNode(node);
+        });
+
+        root.addEventListener('change', function (event) {
+            var leaf = event.target;
+            if (!leaf || !leaf.matches || !leaf.matches('.xf-tree-leaf')) return;
+            var node = leaf.closest('.xf-tree-node');
+            if (!node) return;
+            node.querySelectorAll('.xf-tree-leaf').forEach(function (child) {
+                if (!child.disabled) child.checked = leaf.checked;
+            });
+            syncAncestors(leaf);
+        });
+
+        root.addEventListener('keydown', function (event) {
+            var tree = event.target && event.target.closest ? event.target.closest('.xf-tree') : null;
+            if (!tree) return;
+            var row = event.target.closest('.xf-tree-node > .xf-tree-row');
+            if (!row) return;
+            var node = row.closest('.xf-tree-node');
+            var rows = visibleRows(tree);
+            var index = rows.indexOf(row);
+            var key = event.key;
+
+            if (key === 'ArrowDown' || key === 'ArrowUp') {
+                var target = rows[index + (key === 'ArrowDown' ? 1 : -1)];
+                if (target) {
+                    event.preventDefault();
+                    target.focus();
+                }
+            } else if (key === 'ArrowRight') {
+                var toggle = row.querySelector(':scope > [data-xf-tree-toggle]');
+                if (toggle && toggle.getAttribute('aria-expanded') === 'false') {
+                    event.preventDefault();
+                    toggleNode(node);
+                } else if (toggle) {
+                    var childRow = node.querySelector(':scope > .xf-tree-children > .xf-tree-node > .xf-tree-row');
+                    if (childRow) { event.preventDefault(); childRow.focus(); }
+                }
+            } else if (key === 'ArrowLeft') {
+                var openToggle = row.querySelector(':scope > [data-xf-tree-toggle]');
+                if (openToggle && openToggle.getAttribute('aria-expanded') === 'true') {
+                    event.preventDefault();
+                    toggleNode(node);
+                } else {
+                    var parentRow = node.parentElement && node.parentElement.closest('.xf-tree-node');
+                    if (parentRow) {
+                        var parentNodeRow = parentRow.querySelector(':scope > .xf-tree-row');
+                        if (parentNodeRow) { event.preventDefault(); parentNodeRow.focus(); }
+                    }
+                }
+            } else if (key === 'Enter' || key === ' ') {
+                var link = row.querySelector(':scope > .xf-tree-label');
+                if (link && link.tagName === 'A') {
+                    event.preventDefault();
+                    link.click();
+                } else if (key === ' ') {
+                    var selfToggle = row.querySelector(':scope > [data-xf-tree-toggle]');
+                    if (selfToggle) { event.preventDefault(); toggleNode(node); }
+                }
+            }
+        });
+
+        // 第一行获得 roving tabindex，其余行通过方向键到达
+        root.querySelectorAll('.xf-tree').forEach(function (tree) {
+            if (!tree.querySelector('.xf-tree-row[tabindex="0"]')) {
+                var first = tree.querySelector('.xf-tree-node > .xf-tree-row');
+                if (first) first.setAttribute('tabindex', '0');
+            }
+            tree.querySelectorAll('.xf-tree-node > .xf-tree-row').forEach(function (row) {
+                if (row.getAttribute('tabindex') !== '0') row.setAttribute('tabindex', '-1');
+            });
+            tree.addEventListener('focusin', function (event) {
+                var focusedRow = event.target && event.target.closest ? event.target.closest('.xf-tree-node > .xf-tree-row') : null;
+                if (!focusedRow || focusedRow.getAttribute('tabindex') === '0') return;
+                tree.querySelectorAll('.xf-tree-row[tabindex="0"]').forEach(function (old) { old.setAttribute('tabindex', '-1'); });
+                focusedRow.setAttribute('tabindex', '0');
+            });
+        });
+    };
+
+    /* ------------------------------------------------------------------
+     * 顶部搜索统一交互 XFAdmin.bindTopbarSearch()
+     *
+     * 覆盖 Topbar / TopNav 各布局模式的 [data-xf-topbar-search]：
+     *  1. 事件委派绑定 submit，兼容 AJAX 动态插入，重复 boot 不叠加监听
+     *  2. 已配置 search_action：保留原生 GET/POST 提交
+     *  3. 未配置 search_action：派发可取消的 xf:topbar-search 事件供业务接管；
+     *     若业务未接管，则同步到页面首个 DataTable 统一搜索面板并提交
+     *  4. Ctrl/Cmd + K：优先唤起模态搜索，否则聚焦当前可见的内联搜索框
+     * ------------------------------------------------------------------ */
+    XFAdmin.bindTopbarSearch = function () {
+        if (XFAdmin._topbarSearchBound) return;
+        XFAdmin._topbarSearchBound = true;
+
+        var createSearchEvent = function (detail) {
+            try {
+                return new CustomEvent('xf:topbar-search', { bubbles: true, cancelable: true, detail: detail });
+            } catch (error) {
+                var legacy = document.createEvent('CustomEvent');
+                legacy.initCustomEvent('xf:topbar-search', true, true, detail);
+                return legacy;
+            }
+        };
+
+        var focusSearchInput = function (form) {
+            if (!form) return;
+            var input = form.querySelector('input[type="search"]') || form.querySelector('input[type="text"]');
+            if (!input) return;
+            input.focus();
+            if (typeof input.select === 'function') input.select();
+        };
+
+        var syncToDataTable = function (keyword) {
+            var searchForm = document.querySelector('.xf-dt-search-panel form[data-xf-search-form], .xf-dt-search-panel form');
+            if (!searchForm) return false;
+            var field = searchForm.querySelector('[data-xf-search]') || searchForm.querySelector('input[type="search"]');
+            if (!field) return false;
+            field.value = keyword;
+            // 通过原生 submit 事件复用 bindSearchPanel 的唯一提交入口，避免绕过采集逻辑
+            if (typeof searchForm.requestSubmit === 'function') {
+                searchForm.requestSubmit();
+            } else {
+                searchForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            }
+            return true;
+        };
+
+        var bindForm = function (form) {
+            if (form.__xfTopbarSearchBound) return;
+            form.__xfTopbarSearchBound = true;
+            form.addEventListener('submit', function (event) {
+                var input = form.querySelector('input[type="search"]') || form.querySelector('input[type="text"]');
+                var keyword = input ? String(input.value || '').trim() : '';
+                var name = input && input.name ? input.name : 'search';
+                // 配置了 action 时走原生表单提交；由 safeUrl 保证动作地址安全
+                if (form.getAttribute('action')) return;
+                event.preventDefault();
+                var searchEvent = createSearchEvent({ keyword: keyword, name: name, form: form, input: input });
+                var accepted = form.dispatchEvent(searchEvent);
+                if (!accepted || searchEvent.defaultPrevented) return;
+                if (keyword !== '') syncToDataTable(keyword);
+            });
+        };
+
+        // 委派绑定：boot() 与后续局部刷新插入的表单都会被一次性接管
+        document.addEventListener('submit', function (event) {
+            var form = event.target;
+            if (form && form.matches && form.matches('[data-xf-topbar-search]')) {
+                bindForm(form);
+            }
+        }, true);
+
+        // 同页所有已存在的顶部搜索表单立即绑定（含隐藏的移动端副本）
+        Array.prototype.forEach.call(document.querySelectorAll('[data-xf-topbar-search]'), bindForm);
+
+        var openSearchByHotkey = function (event) {
+            var hotkey = String(event.key || '').toLowerCase();
+            var isHotkey = (event.ctrlKey || event.metaKey) && hotkey === 'k';
+            if (!isHotkey || event.altKey) return;
+
+            var trigger = document.querySelector('[data-xf-search-hotkey][data-bs-target]');
+            if (trigger) {
+                var targetSel = trigger.getAttribute('data-bs-target');
+                var modalEl = targetSel ? safeQuery(targetSel) : null;
+                event.preventDefault();
+                if (modalEl && global.bootstrap && global.bootstrap.Modal) {
+                    global.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                    modalEl.addEventListener('shown.bs.modal', function () { focusSearchInput(modalEl); }, { once: true });
+                } else if (modalEl) {
+                    modalEl.classList.add('show');
+                    modalEl.style.display = 'block';
+                    modalEl.setAttribute('aria-hidden', 'false');
+                    focusSearchInput(modalEl);
+                } else {
+                    trigger.click();
+                }
+                return;
+            }
+
+            var modalForm = document.querySelector('.modal [data-xf-topbar-search]');
+            if (modalForm) {
+                var parentModal = modalForm.closest('.modal');
+                event.preventDefault();
+                if (parentModal && global.bootstrap && global.bootstrap.Modal) {
+                    global.bootstrap.Modal.getOrCreateInstance(parentModal).show();
+                    parentModal.addEventListener('shown.bs.modal', function () { focusSearchInput(modalForm); }, { once: true });
+                } else if (parentModal) {
+                    parentModal.classList.add('show');
+                    parentModal.style.display = 'block';
+                    parentModal.setAttribute('aria-hidden', 'false');
+                    focusSearchInput(modalForm);
+                }
+                return;
+            }
+
+            var forms = document.querySelectorAll('[data-xf-topbar-search]');
+            for (var index = 0; index < forms.length; index++) {
+                var candidate = forms[index];
+                if (candidate.offsetParent === null && getComputedStyle(candidate).display === 'none') continue;
+                event.preventDefault();
+                focusSearchInput(candidate);
+                return;
+            }
+        };
+
+        document.addEventListener('keydown', openSearchByHotkey);
+    };
 
     global.XFAdmin = XFAdmin;
 })(window);

@@ -11,7 +11,15 @@ return [
     'assets_url' => '/zxf/xfadmin',
 
     // 资源版本号（附加 ?v= 用于浏览器缓存刷新，与 XfAdmin::VERSION 保持一致）
-    'version' => '1.0.4',
+    'version' => '1.0.6',
+
+    // 内容安全策略（CSP）
+    // nonce 为 null 时不输出任何 nonce 属性（与未启用 CSP 时完全一致）；
+    // 启用严格 CSP 的项目可在中间件中生成 nonce 后调用 XfAdmin::setCspNonce($nonce)，
+    // 包内所有 <script>/<style>（含组件内联初始化代码）会自动携带该 nonce。
+    'csp' => [
+        'nonce' => null,
+    ],
 
     // 主题默认外观（渲染到 <html> 的 data-* 属性，运行时可被浏览器端 config.js 持久化覆盖）
     //

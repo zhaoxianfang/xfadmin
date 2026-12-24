@@ -5,9 +5,18 @@ declare(strict_types=1);
 namespace zxf\XfAdmin\Components\Form\Concerns;
 
 use zxf\XfAdmin\Support\Html;
+use zxf\XfAdmin\XfAdmin;
 
 /**
  * 表单字段通用包装：label / 帮助文本 / 校验反馈 / 外层间距
+ *
+ * 校验状态三级回退（保证「服务端校验 → 字段着色 → 错误文案」全链路自动联通）：
+ *  1. state：调用方显式指定 valid / invalid（最高优先级）
+ *  2. error：调用方显式传入错误文案（自动视为 invalid）
+ *  3. 宿主框架校验解析器：name 存在时自动读取 XfAdmin::validationErrors()（无需任何手工接线）
+ *
+ * 之所以要在 trait 层统一处理，是为了让 13 个字段组件（Input/Select/Textarea/Editor/
+ * Upload/Slider/DatePicker/...）零改动共享同一套语义，杜绝「有的字段回显错误、有的不回显」。
  */
 trait FieldWrapper
 {
@@ -31,22 +40,64 @@ trait FieldWrapper
             'wrapper' => 'mb-3',   // 外层 class；false 则不渲染外层
             'feedback' => null,     // ['valid' => '', 'invalid' => '']
             'state' => null,     // 'valid' | 'invalid' | null（显式校验着色，配合服务端回显）
+            'error' => null,     // 显式错误文案（传值即视为 invalid，优先于校验解析器）
         ];
     }
 
     /**
-     * 控件校验状态 class（is-valid / is-invalid）
-     * 用于把校验状态着色追加到 form-control / form-select。
+     * 解析字段错误文案（explicit error > 宿主校验解析器 > feedback.invalid）
      *
-     * @return string result
+     * @return array{text:string,source:string} source: explicit|resolver|feedback|none
      */
+    protected function resolveFieldError(): array
+    {
+        // 显式指定 valid 时不再读取任何错误（避免「已通过校验」的字段被历史错误着色）
+        if ($this->get('state') === 'valid') {
+            return ['text' => '', 'source' => 'none'];
+        }
+        $explicit = $this->get('error');
+        if (is_scalar($explicit) && trim((string) $explicit) !== '') {
+            return ['text' => trim((string) $explicit), 'source' => 'explicit'];
+        }
+        $name = $this->stringOpt('name');
+        if ($name !== '') {
+            $message = XfAdmin::validationError($name);
+            if ($message !== '') {
+                return ['text' => $message, 'source' => 'resolver'];
+            }
+        }
+        $feedback = $this->get('feedback');
+        if (is_array($feedback) && isset($feedback['invalid']) && is_scalar($feedback['invalid']) && trim((string) $feedback['invalid']) !== '') {
+            return ['text' => trim((string) $feedback['invalid']), 'source' => 'feedback'];
+        }
+
+        return ['text' => '', 'source' => 'none'];
+    }
+
+    /** 字段是否处于非法状态（state=invalid 或存在有效错误来源） */
+    protected function isInvalidField(): bool
+    {
+        if ($this->get('state') === 'invalid') {
+            return true;
+        }
+
+        return $this->resolveFieldError()['source'] !== 'none';
+    }
+
+    /** 字段是否处于合法状态（仅显式 state=valid） */
+    protected function isValidField(): bool
+    {
+        return $this->get('state') === 'valid';
+    }
+
+    /** 控件校验状态 class（is-valid / is-invalid） */
     protected function controlStateClass(): string
     {
-        return match ($this->get('state')) {
-            'valid' => 'is-valid',
-            'invalid' => 'is-invalid',
-            default => '',
-        };
+        if ($this->isInvalidField()) {
+            return 'is-invalid';
+        }
+
+        return $this->isValidField() ? 'is-valid' : '';
     }
 
     /**
@@ -62,11 +113,11 @@ trait FieldWrapper
         if ($this->get('help') !== null) {
             $ids[] = $forId.'-help';
         }
-        $feedback = (array) ($this->get('feedback') ?? []);
-        if (isset($feedback['invalid'])) {
+        if ($this->resolveFieldError()['text'] !== '') {
             $ids[] = $forId.'-invalid';
         }
-        if (isset($feedback['valid'])) {
+        $feedback = $this->get('feedback');
+        if (is_array($feedback) && isset($feedback['valid'])) {
             $ids[] = $forId.'-valid';
         }
 
@@ -80,12 +131,12 @@ trait FieldWrapper
      */
     protected function stateAria(): array
     {
-        return $this->get('state') === 'invalid' ? ['aria-invalid' => 'true'] : [];
+        return $this->isInvalidField() ? ['aria-invalid' => 'true'] : [];
     }
 
     /**
      * 生成控件完整属性数组：合并校验状态 class + 无障碍接线（aria-describedby / aria-invalid）
-     * 各字段组件在构建完基础属性（含自定义属性）后调用，统一接入 state/help 机制，
+     * 各字段组件在构建完基础属性（含自定义属性）后调用，统一接入 state/help/error 机制，
      * 避免每个组件重复拼接，保证校验着色与无障碍语义一致可用。
      *
      * @param  array  $attrs  已含 class 的属性数组（自定义属性已合并）
@@ -109,12 +160,16 @@ trait FieldWrapper
                 .'</label>';
         }
         $extra = '';
-        $feedback = (array) ($this->get('feedback') ?? []);
-        if (isset($feedback['valid'])) {
+        $feedback = $this->get('feedback');
+        if (is_array($feedback) && isset($feedback['valid'])) {
             $extra .= '<div class="valid-feedback" id="'.$this->escape($forId).'-valid">'.$this->escape($feedback['valid']).'</div>';
         }
-        if (isset($feedback['invalid'])) {
-            $extra .= '<div class="invalid-feedback" id="'.$this->escape($forId).'-invalid">'.$this->escape($feedback['invalid']).'</div>';
+        $error = $this->resolveFieldError();
+        if ($error['text'] !== '') {
+            // 服务端错误（explicit / resolver）需要立即可见：追加 d-block，
+            // 否则 Bootstrap 的 .invalid-feedback 会因缺少触发态而长期隐藏（历史 bug）
+            $visible = $error['source'] === 'feedback' ? '' : ' d-block';
+            $extra .= '<div class="invalid-feedback'.$visible.'" id="'.$this->escape($forId).'-invalid">'.$this->escape($error['text']).'</div>';
         }
         if ($this->get('help') !== null) {
             // help 是「说明文本」槽位（与 feedback 同为纯文本语义），必须转义：

@@ -154,12 +154,25 @@ XfAdmin::page([
 
 ```php
 'footer' => [
-    'text'  => '© 2026 我的公司',        // 纯文本语义，e() 转义
-    'right' => '<a href="/help">帮助</a>', // HTML 语义，raw() 输出
+    'text'      => '© 2026 我的公司',          // 纯文本语义，e() 转义
+    'right'     => '<a href="/help">帮助</a>',  // HTML 语义，raw() 输出
+    'align'     => 'start',                    // start | center | end
+    'container' => 'fluid',                    // fluid | boxed | false
+    'icp'       => '粤ICP备2026000000号',       // ICP 备案号（安全外链）
+    'police'    => '粤公网安备 44030000000000号', // 网安备案号
+    'support'   => '技术支持：XX 团队',
+    'links'     => [['label' => '帮助中心', 'url' => '/help']],
+    'groups'    => [['title' => '产品', 'items' => [['label' => '仪表盘', 'url' => '/']]]],
+    'divider'   => true,                       // 链接组与版权行之间显示分隔线
 ],
 ```
 
 默认值：`text` → `setting('footer.text')` → `© {年} {brand.name}`。
+
+- `groups` 使用 CSS Grid `.xf-footer-groups` 按可用宽度自适应列数，不再固定 4 列；
+- `links`、`right` 与 Schema 子组件在所有断点可见，移动端换行展示而非隐藏；
+- 支持 Schema 组合：`XfAdmin::footer([...])->add(XfAdmin::badge(['text' => 'Powered']))->slot('links', ...)`；
+- 全部链接经 `safeUrl()` 协议白名单 + `escape()` 属性转义。
 
 ## 7. Customizer（主题定制面板）
 
@@ -189,18 +202,28 @@ XfAdmin::page([
 
 ```php
 echo XfAdmin::landing([
-    'brand'   => 'XfAdmin',
-    'nav'     => [['text' => '特性', 'url' => '#features'], ['text' => '价格', 'url' => '#pricing']],
-    'hero'    => ['title' => '企业级后台解决方案', 'subtitle' => '226 个组件', 'image' => 'hero.png'],
-    'stats'   => [['value' => '226+', 'label' => '可用组件']],
-    'features'=> [['icon' => 'ti ti-bolt', 'title' => '零构建', 'text' => '无需 Node']],
-    'pricing' => [['title' => '专业版', 'price' => '￥199', 'features' => ['全部组件'], 'highlight' => true]],
+    'brand'      => 'XfAdmin',
+    'brand_url'  => '/',
+    'nav'        => [['text' => '特性', 'url' => '#features'], ['text' => '价格', 'url' => '#pricing']],
+    'cta_text'   => '免费开始',
+    'cta_url'    => '/register',
+    'search'     => true,                     // 页头搜索框（支持 Ctrl+K 与 xf:topbar-search）
+    'search_action' => '/search',
+    'user'       => ['name' => '张三', 'role' => '管理员', 'avatar' => 'users/user-2.jpg',
+                     'items' => [['text' => '退出', 'url' => '/logout']]],
+    'hero'       => ['title' => '企业级后台解决方案', 'subtitle' => '247 个组件别名', 'image' => 'hero.png'],
+    'stats'      => [['value' => '247+', 'label' => '可用组件别名']],
+    'features'   => [['icon' => 'ti ti-bolt', 'title' => '零构建', 'text' => '无需 Node']],
+    'pricing'    => [['title' => '专业版', 'price' => '￥199', 'features' => ['全部组件'], 'highlight' => true]],
     'testimonials' => [['name' => '张三', 'role' => 'CTO', 'text' => '很好用']],
-    'footer'  => ['text' => '© 2026 XfAdmin', 'links' => [['url' => '#', 'text' => '隐私']]],
+    'footer'     => ['text' => '© 2026 XfAdmin', 'links' => [['url' => '#', 'label' => '隐私']]],
 ]);
 ```
 
 固定顺序：`header` → `hero` → `stats` → `features` → `pricing` → `testimonials` → `cta` → `footer`。
+
+- 页头内置 Bootstrap 折叠导航（`navbar-toggler`），移动端完整可用；
+- `search`、`user` 与后台 `Topbar` / `TopNav` 共享 `data-xf-topbar-search` 与用户卡片语义。
 
 ## 9. 同请求渲染多个完整页面
 

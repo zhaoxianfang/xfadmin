@@ -85,7 +85,7 @@ echo XfAdmin::dataTable([
 | `defer_render` | bool\|null | `null` | `null` 且本地行数 ≥100 自动开启 |
 | `select` | bool\|string\|array | `false` | `true`→`{style:'multi'}` |
 | `state_save` | bool\|null | `null` | 保存分页/排序/搜索状态 |
-| `density` | string\|null | `null` | `'compact'` → `xf-dt-compact` |
+| `density` | string\|null | `null` | 行间距密度：`'comfortable'` / `'default'`（默认）/ `'compact'`，对应 `xf-dt-comfortable` / 无类 / `xf-dt-compact` |
 | `options` | array | `[]` | **最高优先级**，透传任意 DataTables 原生配置 |
 
 ### 2.3 增强功能
@@ -252,12 +252,12 @@ echo XfAdmin::dataTable([
 | `rich` | 复合信息单元格 | `title` `sub` `meta` `icon` `avatar` `status` |
 | `page` | 弹窗页链接（复用 `data-xf-page-dialog`） | `url` `title` `size` `frame` |
 
-✅ 自 v1.0.3 起，PHP 快捷渲染器白名单（`DataTable::RENDER_SHORTCUTS`）已与前端
+PHP 快捷渲染器白名单（`DataTable::RENDER_SHORTCUTS`）与前端
 `XFAdmin.cellRenderers` **双向对齐**——上表所有渲染器均可直接用快捷写法
 （如 `'money' => true` 等价 `'render' => 'money'`），无需记忆两套清单：
-- `enum` 前端有实现（基于 `cfg.map`），`avatarStack` 已补齐（与 `avatarGroup` 等价）；
-- `ip` / `qr` / `money` / `filesize` 等已加入快捷白名单；
-- 仅 `actions`/`buttons`（由 `actions` 键处理）与 `text`（兜底渲染器）不作为快捷写法。
+- `enum` 基于 `cfg.map`，`avatarStack` 与 `avatarGroup` 等价；
+- `ip` / `qr` / `money` / `filesize` 均在快捷白名单内；
+- `actions`/`buttons`（由 `actions` 键处理）与 `text`（兜底渲染器）不作为快捷写法。
 
 交互型渲染器（`actions`/`buttons`/`dropdown`/`input`/`select`/`switch`/`toggle`/
 `sparkline`/`timeline`）在列未显式指定时自动关闭排序与搜索。
@@ -419,7 +419,7 @@ if ($fixed_columns !== false) {
 | `colvis` | 列显隐（前端自注册兜底实现） |
 | `refresh` | `xfButton:'refresh'` |
 | `fullscreen` | `xfButton:'fullscreen'` |
-| `density` | `xfButton:'density'`（切换紧凑模式） |
+| `density` | `xfButton:'density'`（在 舒适 / 标准 / 紧凑 三档间循环切换） |
 | 其它 | `{extend:'collection', text:值}` |
 
 ```php
@@ -596,7 +596,7 @@ XfAdmin::dataTable([
 | 列筛选 | `column_filters => true` | thead 追加输入行，300ms 防抖 `column(idx).search(v).draw()` |
 | 状态保存 | `state_save => true` | `stateSave`（⚠️ 赋值顺序敏感，见 §15） |
 | 行选择 | `select => true` / `['style' => 'os']` | 需 select 扩展（已含在 datatables 资源） |
-| 紧凑模式 | `density => 'compact'` 或 `buttons` 含 `density` | 切换 `xf-dt-compact` |
+| 行密度 | `density => 'comfortable'\|'default'\|'compact'` 或 `buttons` 含 `density` | 切换 `xf-dt-comfortable` / `xf-dt-compact`，内边距由 `--xf-cell-pad-*` 变量驱动 |
 | 自定义搜索 | `show_custom_search => true` | 绑定 `.custom-datatable-search` / `.xf-dt-search-form` |
 | 行回调 | `created_row => 'globalFn'` | `window[名称]` |
 | 绘制回调 | `draw_callback => 'globalFn'` | 与 rowGroup 的 drawCallback 组合执行 |

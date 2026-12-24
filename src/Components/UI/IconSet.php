@@ -50,11 +50,11 @@ class IconSet extends Component
         $html = '';
 
         if ($searchable) {
-            $html .= '<div class="mb-4"><div class="input-group" style="max-width:400px"><span class="input-group-text"><i class="ti ti-search"></i></span>';
-            $html .= '<input type="text" class="form-control" id="'.$this->escape($prefixId.'-search').'" placeholder="搜索图标..." oninput="';
-            $html .= 'var q=this.value.toLowerCase(),cards=document.querySelectorAll(\'#'.$this->escape($prefixId).' .xf-icon-card\');';
-            $html .= 'cards.forEach(function(c){c.style.display=q===\'\'||c.querySelector(\'.xf-icon-name\').textContent.toLowerCase().indexOf(q)>-1?\'\':\'none\'})';
-            $html .= '"></div></div>';
+            // 搜索交互统一由 xfadmin.js 的 XFAdmin.bindIconSet 事件委派接管，
+            // 不输出内联 oninput，保证严格 CSP 下可用且不污染 HTML 标签配平
+            $html .= '<div class="mb-4"><div class="input-group" style="max-width:400px"><span class="input-group-text"><i class="ti ti-search" aria-hidden="true"></i></span>';
+            $html .= '<input type="search" class="form-control" id="'.$this->escape($prefixId.'-search').'"'
+                .' placeholder="搜索图标..." aria-label="搜索图标" data-xf-icon-search="'.$this->escape($prefixId).'"></div></div>';
         }
         $colClass = 'row-cols-sm-'.min(12, max(2, (int) (12 / max(1, min(6, $columns)))));
         $html .= '<div id="'.$this->escape($prefixId).'" class="row row-cols-2 '.$colClass.' row-cols-xl-'.(12 / max(1, min(4, (int) ($columns / 2)))).' g-2">';
@@ -72,8 +72,8 @@ class IconSet extends Component
                 };
             } else {
                 $icon = (array) $icon;
-                $name = (string) ($icon['name'] ?? '');
-                $cls = (string) ($icon['class'] ?? 'ti ti-'.$name);
+                $name = $this->scalarText($icon['name'] ?? '');
+                $cls = $this->scalarText($icon['class'] ?? ('ti ti-'.$name));
             }
             $html .= '<div class="col"><div class="card xf-icon-card border"><div class="card-body text-center py-3">';
             $html .= '<i class="'.$this->escape($cls).' fs-24 mb-2 d-block"></i>';

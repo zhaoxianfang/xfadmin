@@ -375,7 +375,7 @@ XFAdmin.onCell('onNameClick', function (ctx) {
 
 ## 12. 陷阱清单
 
-1. 自 v1.0.3 起，快捷白名单与前端渲染器已双向对齐：`enum`（`cfg.map`）、`avatarStack`（等价 `avatarGroup`）、
+1. 快捷白名单与前端渲染器已双向对齐：`enum`（`cfg.map`）、`avatarStack`（等价 `avatarGroup`）、
    `ip`/`qr`/`money`/`filesize` 均可直接用快捷写法 `'money' => true`；仅 `actions`/`buttons`/`text` 不提供快捷写法；
 2. 渲染器在前端执行，快捷写法的值若非 `false` 即视为启用（字符串会作为 `cfg.url`，数组会合并为 `cfg`）；
 3. `qr` 会自动注入 `qrcode` 资源（每个单元格生成二维码，大数据量慎用）；

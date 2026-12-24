@@ -1,7 +1,7 @@
 # 组件索引（按别名排序）
 
 > 本文件由 `php tools/gen_component_docs.php` 自动生成。
-> 共 **230** 个组件条目（注册表别名 **242** 个，12 个为指向同一组件类的重复别名）。
+> 共 **234** 个组件条目（注册表别名 **247** 个，13 个为指向同一组件类的重复别名）。
 > 按分类浏览见 [组件总览](../03-component-reference/00-overview.md)。
 
 | 别名 | 一句话说明 | 组件类 | 源文件 | 分类文档 |
@@ -84,6 +84,7 @@
 | `emailCompose` | 邮件撰写 | `Data\EmailCompose` | `src/Components/Data/EmailCompose.php` | [业务组件（四）沟通 · 邮件](../03-component-reference/09-data-comm.md) |
 | `empty` | 空状态组件 | `UI\EmptyState` | `src/Components/UI/EmptyState.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `emptyState` | 空状态页 | `Layout\EmptyState` | `src/Components/Layout/EmptyState.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
+| `entityHeader` | 实体详情头 | `UI\EntityHeader` | `src/Components/UI/EntityHeader.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `errorPage` | 错误页 | `Layout\ErrorPage` | `src/Components/Layout/ErrorPage.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
 | `faq` | 常见问题 | `Data\Faq` | `src/Components/Data/Faq.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
 | `faqAccordion` | FAQ 手风琴 | `Data\FaqAccordion` | `src/Components/Data/FaqAccordion.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
@@ -194,6 +195,8 @@
 | `slider` | 滑块/范围选择器 | `Form\Slider` | `src/Components/Form/Slider.php` | [表单组件](../03-component-reference/03-form.md) |
 | `socialFeed` | 社交动态流 | `Data\SocialFeed` | `src/Components/Data/SocialFeed.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
 | `spinner` | 加载旋转指示器 | `UI\Spinner` | `src/Components/UI/Spinner.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
+| `splitButton` | 分体动作按钮 | `UI\SplitButton` | `src/Components/UI/SplitButton.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
+| `stack` | 组合容器 | `UI\Stack` | `src/Components/UI/Stack.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `statCard` | 指标卡 | `UI\StatCard` | `src/Components/UI/StatCard.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `statMiniSparkline` | 迷你指标+火花线 | `Data\StatMiniSparkline` | `src/Components/Data/StatMiniSparkline.php` | [业务组件（五）仪表盘 · 模块 · 通用](../03-component-reference/10-data-dashboard.md) |
 | `statRow` | 指标卡横排 | `UI\StatRow` | `src/Components/UI/StatRow.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
@@ -221,6 +224,7 @@
 | `topbar` | 顶部导航栏 | `Layout\Topbar` | `src/Components/Layout/Topbar.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
 | `topNav` | 水平顶部导航 | `Layout\TopNav` | `src/Components/Layout/TopNav.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
 | `tour` | 新手指引漫游 | `Misc\Tour` | `src/Components/Misc/Tour.php` | [杂项与交互增强](../03-component-reference/11-misc.md) |
+| `treeList` | 原生树形列表 | `UI\TreeList` | `src/Components/UI/TreeList.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `treeView` | 树形视图 | `Misc\TreeView` | `src/Components/Misc/TreeView.php` | [杂项与交互增强](../03-component-reference/11-misc.md) |
 | `trendBadge` | 涨跌趋势徽标 | `UI\TrendBadge` | `src/Components/UI/TrendBadge.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `twoFactorInput` | 两步验证 / OTP 验证码输入框 6 格独立输入，自动跳格、退格回退、粘贴自动填充， 复刻 inspinia auth-two-factor.html 的验证码交互 | `Form\TwoFactorInput` | `src/Components/Form/TwoFactorInput.php` | [表单组件](../03-component-reference/03-form.md) |

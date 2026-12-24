@@ -1,6 +1,6 @@
 # 15. 后台声明式开发（零内联 JS/HTML）
 
-> 版本：v1.0.3+　适用场景：基于 `zxf/xfadmin` 的后台管理系统（如本项目 `Modules/Admin`）。
+> 适用场景：基于 `zxf/xfadmin` 的后台管理系统（如本项目 `Modules/Admin`）。
 >
 > 本文给出一套**强制 MVC 边界**的后台开发范式：控制器/服务层只传配置、不写大段 JS/HTML，
 > 由 xfadmin 组件 + 内置 JS widget 声明式地渲染页面、接管交互。读完本文，你应能：

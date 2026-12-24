@@ -218,7 +218,8 @@ class Page extends Component
         // 与 attr()/addClass() 等方法级覆盖互补）。
         $bodyAttrs = [];
         if (($bc = $this->get('body_class'))) {
-            $bodyAttrs['class'] = $bc;
+            // 数组/字符串统一归一为类名列表，避免数组误传触发 "Array to string conversion"
+            $bodyAttrs['class'] = Html::cls($bc);
         }
         foreach ((array) $this->get('body_attrs', []) as $k => $v) {
             if (is_string($k) && $k !== '' && $v !== null && $v !== false) {

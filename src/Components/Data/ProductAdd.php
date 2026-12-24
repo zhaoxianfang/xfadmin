@@ -131,8 +131,9 @@ class ProductAdd extends Component
             .'<select id="'.$id.'" name="'.$this->escape($name).'" class="form-select">'
             .'<option value="">请选择</option>';
         foreach ($options as $opt) {
-            $sel = ((string) $opt === $current) ? ' selected' : '';
-            $html .= '<option value="'.$this->escape((string) $opt).'"'.$sel.'>'.$this->escape((string) $opt).'</option>';
+            $text = $this->scalarText($opt);
+            $sel = ($text === $current) ? ' selected' : '';
+            $html .= '<option value="'.$this->escape($text).'"'.$sel.'>'.$this->escape($text).'</option>';
         }
 
         return $html.'</select></div>';

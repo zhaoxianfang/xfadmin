@@ -1,6 +1,6 @@
 {
     "name": "zxf/xfadmin",
-    "description": "XfAdmin - 基于 INSPINIA v4.1.0 的 PHP 管理后台组件化扩展包（230 个组件类 / 242 个注册别名）。将后台模板拆分为可独立调用的布局/表格/表单/图表/UI 组件，支持数据渲染与按需去重加载资源，纯原生 JS（不依赖 Node.js）、离线可用，支持 Laravel 11/12/13 与 ThinkPHP 8+。",
+    "description": "XfAdmin - 基于 INSPINIA v4.1.0 的 PHP 管理后台组件化扩展包（250+ 组件类 / 全量注册别名）。将后台模板拆分为可独立调用的布局/表格/表单/图表/UI 组件，支持数据渲染与按需去重加载资源，纯原生 JS（不依赖 Node.js）、离线可用，支持 PHP 8.2 ~ 8.6 与 Laravel 11/12/13 及 ThinkPHP 8+。",
     "type": "library",
     "license": "MIT",
     "keywords": [
@@ -14,7 +14,9 @@
         "ui-components",
         "admin-template",
         "offline",
-        "vanilla-js"
+        "vanilla-js",
+        "php8.6",
+        "fluent"
     ],
     "authors": [
         {
@@ -27,7 +29,7 @@
         "ext-mbstring": "*"
     },
     "require-dev": {
-        "phpunit/phpunit": "^10.0"
+        "phpunit/phpunit": "^10.5|^11.0|^12.0"
     },
     "suggest": {
         "laravel/framework": "^11.0|^12.0|^13.0 - 在 Laravel 11+ 中自动注册服务提供者、Blade 指令与资源发布",

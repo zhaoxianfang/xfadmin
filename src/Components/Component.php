@@ -155,6 +155,150 @@ abstract class Component implements Stringable
     }
 
     // ------------------------------------------------------------------
+    // 通用 Fluent API（对标 Filament 链式语义）
+    // ------------------------------------------------------------------
+
+    /**
+     * 条件隐藏（等价 hidden 选项；不带参数 = 隐藏）
+     *
+     * 之所以提供真实方法而非依赖 __call：`->hidden()` 这种零参调用在
+     * 「setter / getter」二义性下必须显式定义为 setter，否则会被当成读取。
+     */
+    public function hidden(bool $hidden = true): static
+    {
+        $this->options['hidden'] = $hidden;
+
+        return $this;
+    }
+
+    /** 可见性（支持闭包惰性求值，入参为组件自身） */
+    public function visible(bool|Closure $visible = true): static
+    {
+        $this->options['visible'] = $visible;
+
+        return $this;
+    }
+
+    /** 条件渲染（布尔或闭包；闭包入参为组件自身，false 时不渲染） */
+    public function when(bool|Closure $when): static
+    {
+        $this->options['when'] = $when;
+
+        return $this;
+    }
+
+    /** 响应式栅格列宽（int 或 ['md'=>6,'xl'=>3]），非空时自动包裹 col-* 容器 */
+    public function col(mixed $col): static
+    {
+        $this->options['col'] = $col;
+
+        return $this;
+    }
+
+    /**
+     * 所有组件共通的可链式键（与各组件 defaults() 合并后生效）
+     *
+     * 这些键由 bootCommonOptions()/renderWithWrapper() 统一消费，
+     * 故不写入各组件的 defaults()，但必须支持 ->hidden() / ->col(6) 这类链式写法。
+     */
+    protected const COMMON_FLUENT_KEYS = ['id', 'class', 'style', 'attrs', 'hidden', 'when', 'visible', 'col'];
+
+    /** @var array<string,array<int,string>> 每个组件类的可链式键缓存（避免重复执行 defaults()） */
+    private static array $fluentKeyCache = [];
+
+    /**
+     * 取当前组件的可链式键集合（defaults() 键 + 通用键）
+     *
+     * @return array<int,string>
+     */
+    protected function fluentKeys(): array
+    {
+        $class = static::class;
+
+        return self::$fluentKeyCache[$class] ??= array_values(array_unique(array_merge(
+            array_keys($this->defaults()),
+            self::COMMON_FLUENT_KEYS
+        )));
+    }
+
+    /**
+     * 链式属性调用（Fluid Setter / Getter）
+     *
+     * 让全部组件零改动获得 Filament 风格的链式写法：
+     *   XfAdmin::card()->title('标题')->body('内容')          // setter
+     *   $card->title                                          // getter（__get）
+     *   XfAdmin::card()->col(6)->hidden()                     // 通用键
+     *
+     * 安全性约定：仅放行「已声明的配置键」，拼写错误立即以 BadMethodCallException
+     * 抛出并列出可用键，避免静默失效（这是与「万能 __call」相比最关键的区别）。
+     * class/style/attrs 三个与根元素属性强相关的键，转交已有的 addClass/attr 处理，
+     * 保证链式调用与构造期参数行为完全一致。
+     *
+     * @param  string  $method  方法名（即配置键）
+     * @param  array  $arguments  无参 = 读取；首个参数 = 写入
+     * @return mixed 读取返回配置值；写入返回 $this
+     *
+     * @throws \BadMethodCallException 配置键不存在时抛出
+     */
+    public function __call(string $method, array $arguments): mixed
+    {
+        if (! in_array($method, $this->fluentKeys(), true)) {
+            throw new \BadMethodCallException(sprintf(
+                'XfAdmin 组件 %s 不存在配置键 [%s]，可用链式键：%s',
+                static::class,
+                $method,
+                implode(', ', $this->fluentKeys())
+            ));
+        }
+        // 读取
+        if ($arguments === []) {
+            return $this->get($method);
+        }
+        $value = $arguments[0];
+        // 与根元素属性强相关的键：复用既有链式方法，避免绕过 bootCommonOptions 的净化逻辑
+        if ($method === 'class') {
+            $classes = is_array($value)
+                ? $value
+                : (preg_split('/\s+/', trim($this->scalarText($value)) ?: '') ?: []);
+
+            return $this->addClass(...array_values(array_filter($classes, static fn ($name): bool => is_string($name) && $name !== '')));
+        }
+        if ($method === 'style') {
+            $style = $this->safeStyle($value);
+
+            return $style === '' ? $this : $this->attr('style', $style);
+        }
+        if ($method === 'attrs') {
+            return $this->attr(is_array($value) ? $value : []);
+        }
+        if ($method === 'id') {
+            return $this->id($this->scalarText($value));
+        }
+
+        return $this->set($method, $value);
+    }
+
+    /**
+     * 属性式读取（$component->title），未声明的键返回 null 而不触发 PHP 告警
+     *
+     * @param  string  $name  配置键
+     */
+    public function __get(string $name): mixed
+    {
+        return in_array($name, $this->fluentKeys(), true) ? $this->get($name) : null;
+    }
+
+    /**
+     * isset($component->title) 语义：键存在且值不为 null
+     *
+     * @param  string  $name  配置键
+     */
+    public function __isset(string $name): bool
+    {
+        return in_array($name, $this->fluentKeys(), true) && $this->get($name) !== null;
+    }
+
+    // ------------------------------------------------------------------
     // 属性 / class
     // ------------------------------------------------------------------
 
@@ -597,32 +741,15 @@ abstract class Component implements Stringable
     }
 
     /**
-     * 解析图片地址：http(s)://、// 与 data: 开头的原样返回，
+     * 解析图片地址：http(s)://、// 与 data:image/* 开头的原样返回，
      * 其余按包内 images/ 相对路径经 XfAdmin::asset() 解析
+     *
+     * 说明：本方法仅为「实例上下文」的便捷入口，解析规则统一委托 XfAdmin::img()，
+     * 避免基类与门面各维护一份白名单导致规则漂移（单点维护，全包一致）。
      */
     protected function img(mixed $path): string
     {
-        $normalizedPath = $this->scalarText($path);
-        if ($normalizedPath === '') {
-            // 空路径返回透明 1x1 GIF，避免组件输出 src="" 触发破图请求
-            return 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-        }
-        // 放行：协议相对 // 与 http(s):// 原样返回（外链图片）
-        if (preg_match('#^(?:https?:)?//#i', $normalizedPath)) {
-            return $normalizedPath;
-        }
-        // 放行：仅 data:image/*（拒绝 data:text/html 等可承载脚本的 XSS 载体）
-        if (preg_match('#^data:image/#i', $normalizedPath)) {
-            return $normalizedPath;
-        }
-        // 拦截：javascript:/vbscript:/data: 非图片 等显式伪协议。
-        // 必须在 asset() 拼接基址之前拦截，否则 javascript:alert(1) 经 asset 变为
-        // /base/javascript:alert(1) 后会因「以 / 开头」绕过 safeUrl 检测。
-        if (preg_match('#^[a-zA-Z][a-zA-Z0-9+.\-]*:#', $normalizedPath)) {
-            return 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-        }
-
-        return XfAdmin::asset('images/'.ltrim($normalizedPath, '/'));
+        return XfAdmin::img($this->scalarText($path));
     }
 
     /**

@@ -105,7 +105,7 @@ class Calendar extends Component
         }
         $side .= '</div></div>';
 
-        return '<div class="card" data-calendar-root><div class="row g-0"><'.$side
+        return '<div class="card" data-calendar-root><div class="row g-0">'.$side
             .'<div class="col-xl-9 col-lg-8"><div class="card-body p-3">'.$calendarDiv.'</div></div>'
             .'</div></div>';
     }

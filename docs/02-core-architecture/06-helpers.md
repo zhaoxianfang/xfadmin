@@ -182,7 +182,7 @@ protected static function getFacadeAccessor() { return 'xfadmin'; }
 ```php
 use zxf\XfAdmin\Support\Html;
 
-Html::escape($value);                   // HTML 转义（旧名 e() 保留为 @deprecated 别名，建议新代码改用语义化 escape）
+Html::escape($value);                   // HTML 转义（语义化入口）
 Html::tag('span', ['class' => 'x'], '<b>');   // 安全单标签：<span class="x">&lt;b&gt;</span>（自闭合自动 />，非法名回退 span）
 Html::style(['color' => 'red', 'x' => 'y;z']);// 安全内联样式：'color:red'（拦截 ;{}url(expression(<script 注入）
 Html::attrs(['class' => 'a', 'id' => 'b', 'disabled' => true]);

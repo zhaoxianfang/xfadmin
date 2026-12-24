@@ -304,6 +304,14 @@ foreach ($rii as $f) {
     if ($cls === 'zxf\\XfAdmin\\Components\\Component') {
         continue;
     } // 抽象基类不可实例化
+    // 仅统计「组件」：src/Components 下还包含列抽象（Table\Column 等）与动作抽象
+    // （Actions\Action），它们不是 Component 子类，不参与「组件渲染健壮性」断言
+    if (! is_subclass_of($cls, Component::class)) {
+        continue;
+    }
+    if (class_exists($cls) && (new ReflectionClass($cls))->isAbstract()) {
+        continue;
+    } // 其它抽象基类同样跳过
     $compClasses[] = $cls;
 }
 $bad = 0;

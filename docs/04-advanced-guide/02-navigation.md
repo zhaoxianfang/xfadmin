@@ -152,7 +152,11 @@ XfAdmin::page([
 | `brand` | `true` | 顶栏 logo；数组时与 `setting('brand')` 合并 |
 | `search` | `true` | 内联搜索框 |
 | `search_placeholder` | `'Search...'` | |
-| `search_modal` | `false` | 改为「搜索图标 + 全屏模态 `#xfTopbarSearchModal`」 |
+| `search_action` | `null` | 搜索提交地址；`null` 时派发 `xf:topbar-search` 事件并可联动页面 DataTable |
+| `search_name` | `'search'` | 搜索参数名 |
+| `search_method` | `'get'` | `get` \| `post` |
+| `search_hotkey` | `'Ctrl+K'` | 快捷键提示，前端绑定 `Ctrl/Cmd+K` 唤起模态或聚焦内联搜索 |
+| `search_modal` | `false` | 改为「搜索图标 + 全屏模态（唯一派生 id）」 |
 | `search_hint` | — | 模态提示语（默认「输入关键字后回车进行搜索」） |
 | `left` | `null` | 左侧附加插槽（`raw`） |
 | `theme_toggle` | `true` | 明暗切换 `#light-dark-mode` |
@@ -221,9 +225,23 @@ header.app-topbar > div.container-fluid.topbar-menu
       → customizer → fullscreen → theme_toggle → user
 ```
 
+### 4.4 搜索交互契约
+
+所有布局模式的顶栏搜索（Topbar / TopNav / Landing）统一输出
+`<form role="search" data-xf-topbar-search>`，由 `XFAdmin.bindTopbarSearch()` 事件委派接管：
+
+| 场景 | 行为 |
+|---|---|
+| 已配置 `search_action` | 按 `search_method` 原生提交到 `safeUrl()` 校验后的地址 |
+| 未配置 `search_action` | 派发可取消事件 `xf:topbar-search`（`detail: {keyword, name, form, input}`）；业务 `preventDefault()` 可完全接管 |
+| 未配置 `search_action` 且业务未接管 | 自动同步到页面首个 DataTable 统一搜索面板并提交，避免多通道重复请求 |
+| `Ctrl+K` / `Cmd+K` | 优先唤起带 `data-xf-search-hotkey` 的搜索模态，否则聚焦当前可见的内联搜索框 |
+
+下拉菜单按钮统一 `aria-haspopup="menu"`；通知/消息头像与用户头像均走 `XfAdmin::img()` 协议白名单。
+
 ## 5. TopNav（水平导航）
 
-> 源码：`src/Components/Layout/TopNav.php`（654 行）
+> 源码：`src/Components/Layout/TopNav.php`
 > 来源：INSPINIA `layouts-horizontal.html` 的 `app-topbar` + `topnav` 合并为一个 `<header>`。
 
 ### 5.1 参数

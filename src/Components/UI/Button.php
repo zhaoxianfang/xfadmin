@@ -41,6 +41,7 @@ class Button extends Component
             'ladda' => false,
             'toggle' => null,       // modal | offcanvas | collapse | dropdown
             'target' => null,
+            'title' => null,       // 原生 title（悬停提示 + 无可见文案时的可访问名回退）
             'onclick' => null,
         ];
     }
@@ -82,13 +83,24 @@ class Button extends Component
         ]);
 
         $attrs = ['class' => $class];
-        // 无障碍：图标按钮必须提供可访问名称（aria-label）。
-        // icon_only 或仅含图标时，优先用显式 label，其次回退 text。
-        if ($this->get('icon_only') || $this->get('text') === '') {
-            $a11y = $this->get('label') ?? $this->get('text');
-            if ($a11y !== null && $a11y !== '') {
-                $attrs['aria-label'] = $this->scalarOpt('label', $this->scalarOpt('text'));
+        // 无障碍：图标按钮必须有可访问名称（aria-label），优先级 label > text > title。
+        // 若三者皆为空（纯图标且未给 label/title），退化为「用图标语义作兜底名」而非输出无名按钮，
+        // 保证任何按钮在屏幕阅读器中至少有可读名称（a11y 基线，见 tests/audit.php 断言）。
+        $accessibleName = trim($this->scalarOpt('label', $this->scalarOpt('text', $this->scalarOpt('title'))));
+        if ($accessibleName === '') {
+            $iconName = $this->scalarText($this->get('icon'));
+            if ($iconName !== '') {
+                $segments = preg_split('/\s+/', trim($iconName)) ?: [];
+                $accessibleName = (string) preg_replace('/^ti-(?:ti-)?/', '', (string) end($segments));
             }
+        }
+        if ($this->get('icon_only') || $this->scalarOpt('text') === '') {
+            if ($accessibleName !== '') {
+                $attrs['aria-label'] = $accessibleName;
+            }
+        }
+        if ($this->get('title') !== null) {
+            $attrs['title'] = $this->scalarOpt('title');
         }
         if ($this->get('ladda')) {
             $attrs['data-xf'] = 'ladda';
@@ -103,7 +115,9 @@ class Button extends Component
         if ($this->get('onclick')) {
             $attrs['onclick'] = $this->get('onclick');
         }
-        $icon = $this->get('icon') ? '<i class="'.$this->iconClass($this->get('icon')).($this->get('icon_only') || $this->get('text') === '' ? '"' : ' me-1"').'></i>' : '';
+        // 图标默认为装饰性（aria-hidden），可访问名由按钮自身的 aria-label/label 承载，
+        // 避免屏幕阅读器把「ti ti-trash」这类字体图标类名念出来
+        $icon = $this->get('icon') ? '<i class="'.$this->iconClass($this->get('icon')).($this->get('icon_only') || $this->get('text') === '' ? '"' : ' me-1"').' aria-hidden="true"></i>' : '';
         $label = $this->get('ladda') ? '<span class="ladda-label">'.$icon.$this->escape($this->get('text')).'</span>' : $icon.$this->escape($this->get('text'));
 
         if ($this->get('href') !== null) {

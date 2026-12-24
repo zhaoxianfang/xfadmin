@@ -71,9 +71,12 @@ class Slider extends Component
         ], $id);
         $control = '<div'.Html::attrs($sliderAttrs).'></div>';
 
-        if ($this->get('name')) {
-            $control .= '<input type="hidden" name="'.$this->escape($this->get('name')).'" value="'
-                .$this->escape(is_array($value) ? implode(',', $value) : $value).'">';
+        $name = $this->scalarOpt('name');
+        if ($name !== '') {
+            $hiddenValue = is_array($value)
+                ? implode(',', array_map(fn ($part): string => $this->scalarText($part), $value))
+                : $this->scalarText($value);
+            $control .= '<input type="hidden" name="'.$this->escape($name).'" value="'.$this->escape($hiddenValue).'">';
         }
 
         return $this->wrapField($control, $id);

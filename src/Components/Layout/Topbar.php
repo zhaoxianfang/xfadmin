@@ -22,6 +22,10 @@ use zxf\XfAdmin\XfAdmin;
  *     'messages'      => ['count' => 7, 'title'=>'消息', 'items' => [['from'=>..,'avatar'=>..,'text'=>..,'time'=>..,'url'=>..,'unread'=>true]], 'all_url'=>'#'],
  *     'apps'          => ['items' => [['icon'=>'ti ti-mail','text'=>'邮件','url'=>'#','variant'=>'primary'], ...]],
  *     'search_modal'  => true,              // 点击搜索图标弹出全屏搜索模态（需 search=true）
+ *     'search_action' => '/search',         // 搜索提交地址（null=派发 xf:topbar-search 事件或联动页面表格）
+ *     'search_name'   => 'search',          // 搜索参数名
+ *     'search_method' => 'get',             // get | post
+ *     'search_hotkey' => 'Ctrl+K',          // 唤起搜索快捷键（前端绑定）
  *     'user'          => ['name'=>'张三','role'=>'管理员','avatar'=>'/a.jpg','items'=>[['text'=>'退出','icon'=>'ti ti-logout-2','url'=>'/logout']]],
  *     'right'         => '自定义HTML',     // 右侧附加插槽
  *     'container_fluid' => true,           // true=全宽容器 / false=居中容器
@@ -41,6 +45,10 @@ class Topbar extends Component
             'brand' => true,
             'search' => true,
             'search_placeholder' => 'Search...',
+            'search_action' => null,           // 搜索提交地址（null=仅派发 xf:topbar-search 事件，不整页跳转）
+            'search_name' => 'search',         // 搜索参数名
+            'search_method' => 'get',          // get | post
+            'search_hotkey' => 'Ctrl+K',       // 唤起搜索的快捷键提示（前端绑定）
             'search_modal' => false,           // 点击搜索图标弹出全屏模态（替代内联搜索框）
             'left' => null,
             'theme_toggle' => true,
@@ -72,15 +80,7 @@ class Topbar extends Component
         $html .= $this->renderBrand();
         $html .= '<button class="sidenav-toggle-button btn btn-primary btn-icon" type="button" aria-label="切换侧边栏菜单"><i class="ti ti-menu-4 fs-22"></i></button>';
         if ($this->get('search')) {
-            if ($this->get('search_modal')) {
-                // 点击弹出全屏搜索模态
-                $html .= '<div class="topbar-item d-none d-xl-flex"><button class="topbar-link" type="button" aria-label="搜索" data-bs-toggle="modal" data-bs-target="#xfTopbarSearchModal"><i class="ti ti-search fs-xxl"></i></button></div>';
-                $html .= $this->renderSearchModal();
-            } else {
-                $html .= '<div class="app-search d-none d-xl-flex">'
-                    .'<input type="search" class="form-control topbar-search" name="search" placeholder="'.$this->escape($this->get('search_placeholder')).'">'
-                    .'<i class="ti ti-search app-search-icon text-muted"></i></div>';
-            }
+            $html .= $this->renderSearch();
         }
         $html .= $this->raw($this->get('left'));
         $html .= '</div>';
@@ -160,7 +160,7 @@ class Topbar extends Component
         $current ??= array_values($languages)[0] ?? null;
 
         $html = '<div class="topbar-item"><div class="dropdown">'
-            .'<button class="topbar-link dropdown-toggle drop-arrow-none" data-bs-toggle="dropdown" data-bs-offset="0,25" type="button" aria-haspopup="false" aria-expanded="false" aria-label="选择语言">';
+            .'<button class="topbar-link dropdown-toggle drop-arrow-none" data-bs-toggle="dropdown" data-bs-offset="0,25" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="选择语言">';
         $html .= isset($current['flag'])
             ? '<img src="'.$this->escape($this->img($current['flag'])).'" alt="language" class="w-100 rounded" height="18" style="height:18px;">'
             : '<span class="fw-semibold">'.$this->escape($current['name'] ?? '').'</span>';
@@ -193,7 +193,7 @@ class Topbar extends Component
         $count = $conf['count'] ?? count($items);
 
         $html = '<div class="topbar-item"><div class="dropdown">'
-            .'<button class="topbar-link dropdown-toggle drop-arrow-none position-relative" data-bs-toggle="dropdown" data-bs-offset="0,25" type="button" data-bs-auto-close="outside" aria-haspopup="false" aria-expanded="false" aria-label="通知中心">'
+            .'<button class="topbar-link dropdown-toggle drop-arrow-none position-relative" data-bs-toggle="dropdown" data-bs-offset="0,25" type="button" data-bs-auto-close="outside" aria-haspopup="menu" aria-expanded="false" aria-label="通知中心">'
             .'<i class="ti ti-bell fs-xxl"></i>';
         if ($count > 0) {
             $html .= '<span class="position-absolute topbar-badge fs-xxs translate-middle badge bg-danger rounded-pill">'.$this->escape($count).'</span>';
@@ -203,11 +203,13 @@ class Topbar extends Component
             .'<h6 class="m-0 fs-md fw-semibold">'.$this->escape($conf['title'] ?? '通知').'</h6></div></div></div>';
         $html .= '<div style="max-height: 300px;" data-simplebar>';
         foreach ($items as $item) {
+            $item = (array) $item;
             $media = '';
             if (isset($item['avatar'])) {
-                $media = '<img src="'.$this->escape($item['avatar']).'" class="avatar-md rounded-circle" alt="">';
+                $media = '<img src="'.$this->escape($this->img($item['avatar'])).'" class="avatar-md rounded-circle" alt="">';
             } elseif (isset($item['icon'])) {
-                $media = '<div class="avatar-md"><span class="avatar-title bg-'.$this->escape($item['variant'] ?? 'primary').'-subtle text-'.$this->escape($item['variant'] ?? 'primary').' rounded-circle"><i class="'.$this->escape($item['icon']).' fs-22"></i></span></div>';
+                $variant = $this->enum($this->scalarText($item['variant'] ?? 'primary'), ['primary', 'secondary', 'success', 'info', 'warning', 'danger', 'dark'], 'primary');
+                $media = '<div class="avatar-md"><span class="avatar-title bg-'.$variant.'-subtle text-'.$variant.' rounded-circle"><i class="'.$this->escape($this->iconClass($item['icon'])).' fs-22"></i></span></div>';
             }
             $html .= '<div class="dropdown-item notification-item py-2 text-wrap">'
                 .'<a href="'.$this->escape($this->safeUrl($item['url'] ?? 'javascript:void(0);')).'" class="d-flex align-items-center gap-2 text-reset">'
@@ -243,7 +245,7 @@ class Topbar extends Component
         $count = $conf['count'] ?? count($items);
 
         $html = '<div class="topbar-item"><div class="dropdown">'
-            .'<button class="topbar-link dropdown-toggle drop-arrow-none position-relative" data-bs-toggle="dropdown" data-bs-offset="0,25" type="button" data-bs-auto-close="outside" aria-haspopup="false" aria-expanded="false" aria-label="站内消息">'
+            .'<button class="topbar-link dropdown-toggle drop-arrow-none position-relative" data-bs-toggle="dropdown" data-bs-offset="0,25" type="button" data-bs-auto-close="outside" aria-haspopup="menu" aria-expanded="false" aria-label="站内消息">'
             .'<i class="ti ti-message-2 fs-xxl"></i>';
         if ($count > 0) {
             $html .= '<span class="position-absolute topbar-badge fs-xxs translate-middle badge bg-danger rounded-pill">'.$this->escape($count).'</span>';
@@ -254,8 +256,9 @@ class Topbar extends Component
         $html .= '<div style="max-height: 300px;" data-simplebar>';
         foreach ($items as $item) {
             $item = (array) $item;
-            $avatar = isset($item['avatar']) ? '<img src="'.$this->escape($item['avatar']).'" class="avatar-md rounded-circle" alt="">'
-                : '<div class="avatar-md"><span class="avatar-title bg-'.$this->escape($item['variant'] ?? 'info').'-subtle text-'.$this->escape($item['variant'] ?? 'info').' rounded-circle"><i class="ti ti-user fs-22"></i></span></div>';
+            $variant = $this->enum($this->scalarText($item['variant'] ?? 'info'), ['primary', 'secondary', 'success', 'info', 'warning', 'danger', 'dark'], 'info');
+            $avatar = isset($item['avatar']) ? '<img src="'.$this->escape($this->img($item['avatar'])).'" class="avatar-md rounded-circle" alt="">'
+                : '<div class="avatar-md"><span class="avatar-title bg-'.$variant.'-subtle text-'.$variant.' rounded-circle"><i class="ti ti-user fs-22"></i></span></div>';
             $html .= '<div class="dropdown-item py-2 text-wrap'.(! empty($item['unread']) ? ' unread' : '').'">'
                 .'<a href="'.$this->escape($this->safeUrl($item['url'] ?? 'javascript:void(0);')).'" class="d-flex align-items-center gap-2 text-reset">'
                 .'<span class="flex-shrink-0">'.$avatar.'</span>'
@@ -302,7 +305,7 @@ class Topbar extends Component
         $rounded = $variant === 'rounded';
 
         $html = '<div class="topbar-item"><div class="dropdown">'
-            .'<button class="topbar-link dropdown-toggle drop-arrow-none" data-bs-toggle="dropdown" data-bs-offset="0,25" type="button" aria-haspopup="false" aria-expanded="false">'
+            .'<button class="topbar-link dropdown-toggle drop-arrow-none" data-bs-toggle="dropdown" data-bs-offset="0,25" type="button" aria-haspopup="menu" aria-expanded="false">'
             .'<i class="ti ti-layout-grid fs-xxl"></i></button>';
         $menuCls = 'dropdown-menu dropdown-menu-start p-2'.($rounded ? ' apps-dropdown-rounded-menu' : '');
         $html .= '<div class="'.$menuCls.'"'.($rounded ? ' id="apps-dropdown-rounded"' : '').' style="min-width: 280px;">';
@@ -312,11 +315,11 @@ class Topbar extends Component
         $html .= '<div class="row g-1 app-launcher-grid'.($rounded ? ' app-launcher-rounded' : '').'">';
         foreach ($items as $item) {
             $item = (array) $item;
-            $iv = $item['variant'] ?? 'primary';
+            $iv = $this->enum($this->scalarText($item['variant'] ?? 'primary'), ['primary', 'secondary', 'success', 'info', 'warning', 'danger', 'dark'], 'primary');
             $shape = $rounded ? 'rounded-circle' : 'rounded';
             $html .= '<div class="col-4">'
                 .'<a href="'.$this->escape($this->safeUrl($item['url'] ?? 'javascript:void(0);')).'" class="d-flex flex-column align-items-center text-reset text-decoration-none rounded p-2 app-launcher-item">'
-                .'<span class="avatar-md mb-1"><span class="avatar-title bg-'.$this->escape($iv).'-subtle text-'.$this->escape($iv).' '.$shape.'"><i class="'.$this->escape($item['icon'] ?? 'ti ti-apps').' fs-22"></i></span></span>'
+                .'<span class="avatar-md mb-1"><span class="avatar-title bg-'.$iv.'-subtle text-'.$iv.' '.$shape.'"><i class="'.$this->escape($this->iconClass($item['icon'] ?? 'ti ti-apps', 'ti ti-apps')).' fs-22"></i></span></span>'
                 .'<small class="text-truncate">'.$this->escape($item['text'] ?? '').'</small>'
                 .'</a></div>';
         }
@@ -340,23 +343,61 @@ class Topbar extends Component
     }
 
     /**
-     * 全屏搜索模态（点击搜索图标弹出）。
-     * 配置：search_modal => true（需同时 search=true）
+     * 顶部搜索区（内联 / 全屏模态两种模式）
+     *
+     * 统一使用 resolveId() 生成唯一 id，避免同页多个 Topbar 实例 DOM id 冲突；
+     * 内联与模态均输出 <form role="search">，回车即可提交；
+     * 未配置 search_action 时由前端派发 `xf:topbar-search` 事件供业务接管。
      */
-    protected function renderSearchModal(): string
+    protected function renderSearch(): string
     {
+        // resolveId() 对同一实例只缓存一个 id，故先取唯一基址再派生多个 DOM id，
+        // 避免 input id 与 modal id 相同造成冲突
+        $baseId = $this->resolveId('xf-topbar');
+        $searchId = $baseId.'-search';
+        $modalId = $baseId.'-search-modal';
         $ph = $this->escape($this->get('search_placeholder'));
+        $name = $this->escape(is_scalar($this->get('search_name')) ? (string) $this->get('search_name') : 'search');
+        $action = $this->get('search_action');
+        $method = strtolower($this->stringOpt('search_method', 'get')) === 'post' ? 'post' : 'get';
+        $actionAttr = is_scalar($action) && $action !== ''
+            ? ' action="'.$this->escape($this->safeUrl((string) $action)).'" method="'.$method.'"'
+            : '';
+        $hotkey = is_scalar($this->get('search_hotkey')) ? (string) $this->get('search_hotkey') : '';
 
-        return '<div class="modal fade" id="xfTopbarSearchModal" tabindex="-1" aria-hidden="true">'
-            .'<div class="modal-dialog modal-dialog-centered modal-lg">'
-            .'<div class="modal-content border-0 shadow">'
-            .'<div class="modal-body p-3">'
-            .'<div class="position-relative">'
-            .'<input type="search" class="form-control form-control-lg ps-5" placeholder="'.$ph.'" autocomplete="off">'
-            .'<i class="ti ti-search position-absolute top-50 translate-middle-y ms-3 text-muted fs-18"></i>'
-            .'</div>'
-            .'<div class="mt-3 text-muted small"><i class="ti ti-info-circle me-1"></i>'.$this->escape($this->get('search_hint') ?? '输入关键字后回车进行搜索').'</div>'
-            .'</div></div></div></div>';
+        if ($this->get('search_modal')) {
+            $html = '<div class="topbar-item d-none d-xl-flex">'
+                .'<button class="topbar-link" type="button" aria-label="打开搜索" data-bs-toggle="modal"'
+                .' data-bs-target="#'.$this->escape($modalId).'" data-xf-search-hotkey="'.$this->escape($hotkey).'">'
+                .'<i class="ti ti-search fs-xxl"></i></button></div>';
+            $html .= '<div class="modal fade" id="'.$this->escape($modalId).'" tabindex="-1" aria-labelledby="'.$this->escape($modalId).'-title" aria-hidden="true">'
+                .'<div class="modal-dialog modal-dialog-centered modal-lg">'
+                .'<div class="modal-content border-0 shadow">'
+                .'<div class="modal-body p-3">'
+                .'<form role="search"'.$actionAttr.' data-xf-topbar-search>'
+                .'<h2 class="visually-hidden" id="'.$this->escape($modalId).'-title">全局搜索</h2>'
+                .'<div class="position-relative">'
+                .'<input type="search" id="'.$this->escape($searchId).'" class="form-control form-control-lg ps-5"'
+                .' name="'.$name.'" placeholder="'.$ph.'" aria-label="'.$ph.'" autocomplete="off">'
+                .'<button type="submit" class="btn btn-link position-absolute top-50 translate-middle-y ms-2 p-0 border-0 bg-transparent text-muted" aria-label="提交搜索">'
+                .'<i class="ti ti-search fs-18"></i></button>'
+                .'</div>'
+                .'<div class="mt-3 text-muted small d-flex justify-content-between align-items-center">'
+                .'<span><i class="ti ti-info-circle me-1"></i>'.$this->escape(is_scalar($this->get('search_hint')) ? (string) $this->get('search_hint') : '输入关键字后回车进行搜索').'</span>'
+                .($hotkey !== '' ? '<kbd class="fw-normal">'.$this->escape($hotkey).'</kbd>' : '')
+                .'</div></form>'
+                .'</div></div></div></div>';
+
+            return $html;
+        }
+
+        return '<form class="app-search d-none d-xl-flex" role="search"'.$actionAttr.' data-xf-topbar-search>'
+            .'<input type="search" id="'.$this->escape($searchId).'" class="form-control topbar-search"'
+            .' name="'.$name.'" placeholder="'.$ph.'" aria-label="'.$ph.'" autocomplete="off"'
+            .($hotkey !== '' ? ' data-xf-search-hotkey="'.$this->escape($hotkey).'"' : '') .'>'
+            .'<button type="submit" class="btn btn-link app-search-icon text-muted p-0 border-0 bg-transparent" aria-label="提交搜索">'
+            .'<i class="ti ti-search"></i></button>'
+            .'</form>';
     }
 
     /**
@@ -367,31 +408,58 @@ class Topbar extends Component
     protected function renderUser(): string
     {
         $user = $this->get('user');
-        if (! $user) {
+        if (! $user || ! is_array($user) && ! is_object($user)) {
             return '';
         }
         $user = (array) $user;
-        $avatar = $user['avatar'] ?? XfAdmin::assets()->url('images/users/user-2.jpg');
+        // 头像地址统一走 img()：拦截 javascript:/vbscript: 等危险伪协议，
+        // 与 TopNav 保持同一套安全策略（此前直接透传 $user['avatar'] 存在 XSS 载体风险）
+        $avatar = $this->img($user['avatar'] ?? 'users/user-2.jpg');
+        $name = is_scalar($user['name'] ?? null) ? (string) $user['name'] : '';
+        $role = is_scalar($user['role'] ?? ($user['subtitle'] ?? null)) ? (string) ($user['role'] ?? $user['subtitle']) : '';
+        $signature = is_scalar($user['signature'] ?? null) ? (string) $user['signature'] : '';
 
         $html = '<div class="topbar-item nav-user"><div class="dropdown">'
-            .'<a class="topbar-link dropdown-toggle drop-arrow-none px-2" data-bs-toggle="dropdown" data-bs-offset="0,16" href="#!" aria-haspopup="false" aria-expanded="false">'
-            .'<img src="'.$this->escape($avatar).'" class="rounded-circle avatar-md me-lg-2" alt="user-image">'
+            .'<a class="topbar-link dropdown-toggle drop-arrow-none px-2" data-bs-toggle="dropdown" data-bs-offset="0,16" href="#!"'
+            .' aria-haspopup="menu" aria-expanded="false" aria-label="'.($name !== '' ? $this->escape('用户菜单：'.$name) : '用户菜单').'">'
+            .'<img src="'.$this->escape($avatar).'" class="rounded-circle avatar-md me-lg-2" alt="'.($name !== '' ? $this->escape($name) : 'user-image').'">'
             .'<div class="d-lg-flex align-items-center gap-1 d-none">'
-            .'<h5 class="my-0">'.$this->escape($user['name'] ?? '').'</h5>'
+            .'<h5 class="my-0">'.$this->escape($name).'</h5>'
             .'<i class="ti ti-chevron-down align-middle"></i></div></a>'
             .'<div class="dropdown-menu dropdown-menu-end">';
-        if (! empty($user['header'])) {
-            $html .= '<div class="dropdown-header noti-title"><h6 class="text-overflow m-0">'.$this->escape($user['header']).'</h6></div>';
+        // 用户卡片：头像 / 昵称 / 角色 / 签名（与 TopNav 统一，缺省时不产生空块）
+        if ($name !== '' || $role !== '' || $signature !== '') {
+            $html .= '<div class="dropdown-header noti-title bg-primary-subtle rounded-top">'
+                .'<div class="d-flex align-items-center">'
+                .'<img src="'.$this->escape($avatar).'" class="rounded-circle avatar-md me-2" alt="'.($name !== '' ? $this->escape($name) : 'user-image').'">'
+                .'<div class="flex-grow-1 overflow-hidden">'
+                .'<h6 class="mb-0 text-truncate">'.$this->escape($name).'</h6>';
+            if ($role !== '') {
+                $html .= '<span class="fs-xs text-muted text-truncate d-block">'.$this->escape($role).'</span>';
+            }
+            $html .= '</div></div>';
+            if ($signature !== '') {
+                $html .= '<p class="mt-2 mb-0 fs-xs text-muted text-truncate-2">'.$this->escape($signature).'</p>';
+            }
+            $html .= '</div>';
         }
-        foreach ($user['items'] ?? [] as $item) {
+        if (! empty($user['header']) && is_scalar($user['header'])) {
+            $html .= '<div class="dropdown-header noti-title"><h6 class="text-overflow m-0">'.$this->escape((string) $user['header']).'</h6></div>';
+        }
+        foreach ((array) ($user['items'] ?? []) as $item) {
+            if (! is_array($item) && ! is_object($item)) {
+                continue;
+            }
+            $item = (array) $item;
             if (($item['divider'] ?? false) === true) {
                 $html .= '<div class="dropdown-divider"></div>';
 
                 continue;
             }
-            $icon = isset($item['icon']) ? '<i class="'.$this->escape($item['icon']).' me-2 fs-17 align-middle"></i>' : '';
-            $html .= '<a href="'.$this->escape($this->safeUrl($item['url'] ?? '#!')).'" class="dropdown-item '.$this->escape($item['class'] ?? '').'">'
-                .$icon.'<span class="align-middle">'.$this->escape($item['text'] ?? '').'</span></a>';
+            $icon = isset($item['icon']) && is_scalar($item['icon'])
+                ? '<i class="'.$this->escape((string) $item['icon']).' me-2 fs-17 align-middle"></i>' : '';
+            $html .= '<a href="'.$this->escape($this->safeUrl($item['url'] ?? '#!')).'" class="dropdown-item '.$this->escape(is_scalar($item['class'] ?? null) ? (string) $item['class'] : '').'">'
+                .$icon.'<span class="align-middle">'.$this->escape(is_scalar($item['text'] ?? null) ? (string) $item['text'] : '').'</span></a>';
         }
         $html .= '</div></div></div>';
 

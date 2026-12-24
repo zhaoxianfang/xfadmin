@@ -1,8 +1,8 @@
 # XfAdmin
 
 > 基于 **INSPINIA v4.1.0** 后台模板拆分的 PHP 组件化后台 UI 扩展包 ·
-> **230 个组件（242 个注册别名）** · 纯原生 JS（不依赖 Node 构建）· 离线可用 ·
-> 支持 **Laravel 11/12/13** 与 **ThinkPHP 8+** · 要求 **PHP ≥ 8.2**（已兼容 PHP 8.6）
+> **234 个组件（247 个注册别名）** · 纯原生 JS（不依赖 Node 构建）· 离线可用 ·
+> 支持 **Laravel 11/12/13** 与 **ThinkPHP 8+** · 要求 **PHP ≥ 8.2**（已验证兼容 PHP 8.6）
 
 `XfAdmin` 把 INSPINIA 后台模板的布局、导航、表格、表单、图表、UI 与业务组件全部拆分为
 可独立调用的 PHP 类。每个组件 `XfAdmin::card([...])` 即渲染一段语义化、可嵌套、资源自管理的 HTML，
@@ -20,9 +20,9 @@ echo XfAdmin::page([
 ## ✨ 特性
 
 - **纯 PHP 组件化**：每个 UI 元素都是一个 PHP 类，返回 `(string)` 即 HTML，无模板引擎强绑定。
-- **230 个组件全覆盖**：布局 / 导航 / 栅格 / UI 基础 / 表单 / 图表地图 / 表格 / 数据业务 / 杂项 九大分类，
-  并完整覆盖 INSPINIA 后台约 220 个页面（见 [页面映射](docs/pages.md)）。
-- **按需加载 + 自动去重**：组件声明自身依赖的 CSS/JS，同一资源在一个页面内**最多加载一次**（见 [资源与去重](docs/assets.md)）。
+- **234 个组件全覆盖**：布局 / 导航 / 栅格 / UI 基础 / 表单 / 图表地图 / 表格 / 数据业务 / 杂项 九大分类，
+  并完整覆盖 INSPINIA 后台约 220 个页面（见 [页面映射](docs/04-advanced-guide/09-templates-pages.md)）。
+- **按需加载 + 自动去重**：组件声明自身依赖的 CSS/JS，同一资源在一个页面内**最多加载一次**（见 [资源与去重](docs/02-core-architecture/03-assets.md)）。
 - **离线可用**：所有第三方插件（jQuery、Bootstrap 5、DataTables、ApexCharts、Tagify、FullCalendar…）均随包内置，不请求外网。
 - **任意嵌套互不干扰**：组件通过唯一 ID / 作用域隔离，可无限层级混用。
 - **数据驱动**：所有组件接受标准 PHP 数组，自动渲染、填充、绑定事件。
@@ -30,14 +30,21 @@ echo XfAdmin::page([
   业务侧零配置；同时支持冻结表头 / 首列 / 尾列 / 任意中间列与自定义搜索面板（见 [DataTable 高级用法](docs/04-advanced-guide/03-datatable.md)）。
 - **主题可定制**：外观由 `config.js` 在浏览器端持久化，无需重新编译；亦可在后端覆盖 `theme` / `brand` 配置。
 - **安全优先**：所有动态文本默认经 `Html::e()` 转义；内联 JSON 经 `Html::scriptJson()` 转义，
-  从源头杜绝 XSS（见 [安全与转义规范](docs/security.md)）。
+  从源头杜绝 XSS（见 [安全与转义规范](docs/02-core-architecture/04-security.md)）。
 - **框架无关核心**：渲染核心不依赖任何框架，Laravel / ThinkPHP 仅做服务注册与资源发布。
+- **链式 API（Fluent）**：任意组件都可 `XfAdmin::card()->title('x')->body('y')->col(6)`，
+  拼写错误的键会立即抛出异常并列出可用键（不静默失效），见 [链式 API 与组合](docs/04-advanced-guide/16-fluent-schema.md)。
+- **组合容器（Schema）**：`XfAdmin::stack()` + `HasSchema`（`schema/add/slot`）支持组件实例、闭包、
+  `['component'=>别名]` 与 HTML 字符串任意混排嵌套，实现最小化拆分 / 最大化组装。
+- **列与动作抽象（Column / Action）**：`TextColumn`/`BadgeColumn`/`MoneyColumn`/`DateColumn`/`ImageColumn`/
+  `ToggleColumn`/`ActionColumn` 与 `Action`，与既有数组写法可混排；渲染统一复用 `Button`，样式 100% 同源。
+- **CSP 友好**：`XfAdmin::setCspNonce($nonce)` 后所有 `<script>/<style>` 自动携带 nonce（默认关闭，零行为变化）。
 
 ---
 
-## 📦 组件一览（共 230 个组件 / 242 个注册别名）
+## 📦 组件一览（共 234 个组件 / 247 个注册别名）
 
-完整参数与示例见 [组件总览](docs/components.md)。
+完整参数与示例见 [组件总览](docs/03-component-reference/00-overview.md)。
 
 | 分类 | 数量 | 组件 |
 |------|------|------|
@@ -121,7 +128,7 @@ php -S 127.0.0.1:8900 demo/index.php     # 直接运行
 ```
 
 若浏览器中 CSS/JS 全部 404，请检查资源前缀是否为 `/zxf/xfadmin`，以及资源是否发布/自托管（见
-[资源与去重机制 · 排错](docs/assets.md)）。
+[资源与去重机制 · 排错](docs/02-core-architecture/03-assets.md)）。
 
 ---
 
@@ -195,17 +202,17 @@ Blade 指令（Laravel，Provider 自动注册）：`@xfHead` `@xfScripts` `@xf(
 ## 🎨 主题与资源
 
 外观（`skin` / `mode` / `layout`）由 `config.js` 在浏览器端持久化；资源路径 `assets_url` 可在配置中
-改为 CDN 前缀，所有资源 URL 自动附加 `?v={version}` 做缓存刷新。详见 [资源与去重机制](docs/assets.md)。
+改为 CDN 前缀，所有资源 URL 自动附加 `?v={version}` 做缓存刷新。详见 [资源与去重机制](docs/02-core-architecture/03-assets.md)。
 
 ## 🔒 安全模型
 
 所有动态文本默认转义，内联脚本数据经 HEX 转义，前端对用户输入再做二次转义，形成纵深防御。
-暴露给 JS 的 API 仅接受可信数据。详见 [安全与转义规范](docs/security.md)。
+暴露给 JS 的 API 仅接受可信数据。详见 [安全与转义规范](docs/02-core-architecture/04-security.md)。
 
 ## 🧩 扩展自定义组件
 
 继承 `zxf\XfAdmin\Component` 实现 `render()`，调用 `XfAdmin::extend('myWidget', MyWidget::class)` 即可像内置组件一样使用。
-Laravel 用户可注册 Blade 指令与服务提供者。详见 [自定义与扩展](docs/extending.md) 与 [ThinkPHP 集成](docs/thinkphp.md)。
+Laravel 用户可注册 Blade 指令与服务提供者。详见 [自定义与扩展](docs/02-core-architecture/07-extending.md) 与 [ThinkPHP 集成](docs/04-advanced-guide/11-thinkphp.md)。
 
 ---
 
@@ -213,26 +220,25 @@ Laravel 用户可注册 Blade 指令与服务提供者。详见 [自定义与扩
 
 | 文档 | 说明 |
 |------|------|
-| [组件总览](docs/components.md) | 全部 230 个组件的参数、事件与门面全局方法 |
-| [组件详细参考](docs/components-reference.md) | 每个组件的数据输入/输出、前端控件（data-xf）与可复制用法示例 |
-| [布局与页面](docs/layout.md) | `page` / `authPage` / `errorPage` 等整页骨架与布局变体 |
-| [表格](docs/tables.md) | 静态 `table` 与全功能 `dataTable` |
-| [表单](docs/forms.md) | 字段、富文本、上传、向导、密码强度等 |
-| [图表](docs/charts.md) | ApexCharts / ECharts / 矢量地图 / Leaflet / 组织树 / 谷歌地图 |
-| [多语言 i18n](docs/i18n.md) | data-lang 翻译、语言切换与 Topbar 联动 |
-| [资源与去重机制](docs/assets.md) | 资源加载、去重、版本号与 CDN |
-| [安全与转义规范](docs/security.md) | XSS 防护与转义助手 |
-| [自定义与扩展](docs/extending.md) | 编写并注册自定义组件、Laravel 集成 |
-| [组件开发指南](docs/DEVELOPMENT.md) | 生命周期、基类方法、资源/事件、自测、文档生成、wsf 同步 |
-| [主题与外观定制](docs/THEMING.md) | 后端配置 / 前端持久化 / 明暗原理 / 配色 / 布局方向 |
-| [DataTables 服务端协议](docs/DATATABLES_PROTOCOL.md) | 标准响应 / DataSet / 紧凑协议 / 单元格渲染 / 批量 |
-| [DataTable 高级用法](docs/datatable-advanced.md) | 富单元格渲染器 / 单元格事件系统 / 自定义搜索组件类型 / 固定列 |
-| [ThinkPHP 集成](docs/thinkphp.md) | ThinkPHP 8 安装、发布与用法 |
-| [部署与发布](docs/DEPLOY.md) | 安装、资源托管、版本管理、CI、wsf 同步 |
-| [常见问题与排错](docs/FAQ.md) | JS 报错 / 破图 / 下拉 / XSS / 样式冲突 / 403 |
-| [版本升级指南](docs/UPGRADE.md) | 升级流程与破坏性变更声明 |
-| [页面映射](docs/pages.md) | INSPINIA 页面 → 组件覆盖矩阵 |
-| [更新日志](docs/CHANGELOG.md) | 版本迭代记录 |
+| [组件总览](docs/03-component-reference/00-overview.md) | 全部 234 个组件的参数、事件与门面全局方法 |
+| [链式 API 与组合](docs/04-advanced-guide/16-fluent-schema.md) | Fluent / Schema / Column / 单元格表单元素 / 表格密度 / Action / 校验联动 / CSP nonce |
+| [组件详细参考](docs/06-appendix/07-components-reference.md) | 每个组件的数据输入/输出、前端控件（data-xf）与可复制用法示例 |
+| [布局与页面](docs/04-advanced-guide/01-page-layout.md) | `page` / `authPage` / `errorPage` 等整页骨架与布局变体 |
+| [表格](docs/03-component-reference/04-table.md) | 静态 `table` 与全功能 `dataTable` |
+| [表单](docs/03-component-reference/03-form.md) | 字段、富文本、上传、向导、密码强度等 |
+| [图表](docs/03-component-reference/05-chart.md) | ApexCharts / ECharts / 矢量地图 / Leaflet / 组织树 / 谷歌地图 |
+| [多语言 i18n](docs/04-advanced-guide/06-javascript-api.md) | data-lang 翻译、语言切换与 Topbar 联动 |
+| [资源与去重机制](docs/02-core-architecture/03-assets.md) | 资源加载、去重、版本号与 CDN |
+| [安全与转义规范](docs/02-core-architecture/04-security.md) | XSS 防护与转义助手 |
+| [自定义与扩展](docs/02-core-architecture/07-extending.md) | 编写并注册自定义组件、Laravel 集成 |
+| [组件开发指南](docs/02-core-architecture/07-extending.md) | 生命周期、基类方法、资源/事件、自测、文档生成、wsf 同步 |
+| [主题与外观定制](docs/04-advanced-guide/07-css-theming.md) | 后端配置 / 前端持久化 / 明暗原理 / 配色 / 布局方向 |
+| [DataTables 服务端协议](docs/02-core-architecture/05-data-protocol.md) | 标准响应 / DataSet / 紧凑协议 / 单元格渲染 / 批量 |
+| [DataTable 高级用法](docs/04-advanced-guide/03-datatable.md) | 富单元格渲染器 / 单元格事件系统 / 自定义搜索组件类型 / 固定列 |
+| [ThinkPHP 集成](docs/04-advanced-guide/11-thinkphp.md) | ThinkPHP 8 安装、发布与用法 |
+| [部署与发布](docs/05-operations/02-deploy.md) | 安装、资源托管、版本管理、CI、wsf 同步 |
+| [常见问题与排错](docs/06-appendix/04-faq.md) | JS 报错 / 破图 / 下拉 / XSS / 样式冲突 / 403 |
+| [页面映射](docs/04-advanced-guide/09-templates-pages.md) | INSPINIA 页面 → 组件覆盖矩阵 |
 
 ---
 
@@ -241,10 +247,6 @@ Laravel 用户可注册 Blade 指令与服务提供者。详见 [自定义与扩
 支持 Chrome / Edge / Firefox / Safari 的最新 2 个稳定版本。不兼容 IE（依赖 Bootstrap 5 与现代 DOM API）。
 
 ---
-
-## 🆕 更新日志
-
-见 [CHANGELOG.md](docs/CHANGELOG.md)。
 
 ## 📄 许可
 

@@ -1,7 +1,7 @@
 # XfAdmin 文档中心
 
 > **XfAdmin** —— 基于 INSPINIA v4.1.0 拆分的 PHP 组件化后台 UI 扩展包
-> **226 个组件别名 / 215 个组件类** · 纯原生 JS（不依赖 Node 构建）· 离线可用 ·
+> **247 个组件别名 / 234 个组件类** · 纯原生 JS（不依赖 Node 构建）· 离线可用 ·
 > 支持 **Laravel 11/12** 与 **ThinkPHP 8+** · 要求 **PHP ≥ 8.2** · 当前版本 `1.0.2`
 
 `XfAdmin` 把后台模板的布局、导航、栅格、UI 基础、表单、图表地图、表格、业务组件与杂项
@@ -26,7 +26,7 @@ echo XfAdmin::page([
 |---|---|
 | 按场景（"我要做列表页/表单/看板…"） | [INDEX.md §2](INDEX.md#2-按场景速查) |
 | 按关键词（"上传/图表/权限…"） | [INDEX.md §3](INDEX.md#3-按关键词速查) |
-| 按分类（226 组件分类浏览） | [03-component-reference/00-overview.md](03-component-reference/00-overview.md) |
+| 按分类（247 别名分类浏览） | [03-component-reference/00-overview.md](03-component-reference/00-overview.md) |
 | 按字母（A-Z 全表，Ctrl+F） | [06-appendix/01-component-index.md](06-appendix/01-component-index.md) |
 | 按模板（整页配方） | [03-component-reference/12-page-templates.md](03-component-reference/12-page-templates.md) |
 
@@ -55,11 +55,11 @@ echo XfAdmin::page([
 | [06-门面与助手](02-core-architecture/06-helpers.md) | `XfAdmin` 静态 API 全表、全局助手函数、Facade、Blade 指令 |
 | [07-扩展机制](02-core-architecture/07-extending.md) | 自定义组件、覆盖内置组件、自定义单元格渲染器、自定义 JS widget |
 
-### 三、组件参考（226 个，100% 覆盖）
+### 三、组件参考（247 个别名，100% 覆盖）
 
 | 文档 | 组件数 | 内容 |
 |---|---|---|
-| [00-组件总览](03-component-reference/00-overview.md) | 226 | 全组件速查表与命名约定 |
+| [00-组件总览](03-component-reference/00-overview.md) | 247 | 全组件速查表与命名约定 |
 | [01-布局·导航·栅格](03-component-reference/01-layout.md) | 27 | page / sidenav / topbar / topNav / authPage / errorPage / menu / row / col |
 | [02-UI 基础组件](03-component-reference/02-ui.md) | 55 | card / button / modal / tabs / avatar / timeline / stepper … |
 | [03-表单组件](03-component-reference/03-form.md) | 23 | form / input / select / editor / upload / wizard / captcha … |
@@ -109,13 +109,11 @@ echo XfAdmin::page([
 
 | 文档 | 内容 |
 |---|---|
-| [01-组件索引](06-appendix/01-component-index.md) | 226 个别名 → 类 → 分类 → 文档锚点速查 |
+| [01-组件索引](06-appendix/01-component-index.md) | 247 个别名 → 类 → 分类 → 文档锚点速查 |
 | [02-参数字典](06-appendix/02-option-index.md) | 跨组件高频参数统一说明 |
 | [03-插件资源索引](06-appendix/03-plugin-index.md) | 内置 40+ 第三方插件清单与引用名 |
 | [04-常见问题](06-appendix/04-faq.md) | FAQ |
-| [05-升级指南](06-appendix/05-upgrade.md) | 版本升级注意事项 |
-| [06-更新日志](06-appendix/06-changelog.md) | CHANGELOG |
-| [07-组件参考（自动生成）](06-appendix/07-components-reference.md) | 单文件全组件参考（自动生成，便于检索） |
+| [05-组件参考（自动生成）](06-appendix/07-components-reference.md) | 单文件全组件参考（自动生成，便于检索） |
 
 ---
 
@@ -171,12 +169,12 @@ php tools/check_docs_links.php       # 文档内部链接检查（667 个链接�
 覆盖审计输出（当前基线）：
 
 ```
-注册别名总数: 226
-文档章节总数: 226
+注册别名总数: 247
+文档章节总数: 247
 无文档条目: 0
 无参数表: 0
 无示例: 0
-唯一组件类: 215
+唯一组件类: 234
 ```
 
 生成内容**均取自源码事实**：
@@ -193,9 +191,9 @@ php tools/check_docs_links.php       # 文档内部链接检查（667 个链接�
 
 ## 🧹 目录说明
 
-- `docs/` 下仅保留本套文档体系（6 个编号目录 + `README.md` + `INDEX.md`），
-  旧版零散文档与自检产物已清理；
-- `06-appendix/06-changelog.md`（更新日志）与 `06-appendix/07-components-reference.md`
-  （单文件全组件检索表）由旧文档提升保留；
+- `docs/` 下仅保留本套文档体系（6 个编号目录 + `README.md` + `INDEX.md`）；
+- 文档**只描述当前版本的最终形态**：不保留历史变更记录、不保留旧版本兼容说明、
+  不保留废弃标记。任何功能改动都直接改写对应文档，使其始终等于「现状」；
+- `06-appendix/07-components-reference.md` 为单文件全组件检索表（自动生成）；
 - `tools/selftest/.build/` 为浏览器自检产物，已加入 `.gitignore`，
   运行 `bash tools/selftest/run.sh` 会重新生成。

@@ -217,8 +217,26 @@ XfAdmin 拆分自 **INSPINIA v4.1.0** 后台模板。本文给出模板页面与
 5. 需要交互的部分优先用组件内置能力（`data-xf`），不要复制模板的页面专用 JS；
 6. 模板的 `pages/*.js` 演示脚本**不使用**（本包用 `xfadmin.js` 统一初始化）。
 
-## 14. 覆盖率说明
+## 14. 组合模板：实体详情页（`/entity`）
 
-- 组件数：**226 个别名 / 215 个类**；
+`demo/pages/entity.php` 给出 Backpack Show / Filament View 风格的完整实体详情模板：
+
+```php
+echo XfAdmin::page([
+    'topbar' => ['search' => true, 'search_action' => '/entity', 'search_hotkey' => 'Ctrl+K', ...],
+    'footer' => ['divider' => true, 'links' => [...], 'groups' => [...]],
+    'content' => [
+        XfAdmin::entityHeader([...]),   // 返回/面包屑/状态/元信息/Action 动作
+        XfAdmin::row(['cols' => [
+            ['width' => ['lg' => 5], 'content' => XfAdmin::treeList([...])],
+            ['width' => ['lg' => 7], 'content' => XfAdmin::splitButton([...])],
+        ]]),
+    ],
+]);
+```
+
+## 15. 覆盖率说明
+
+- 组件数：**247 个别名 / 234 个组件类**；
 - 模板页面：约 220 个页面，绝大多数可由组件组合还原；
 - 少量高度定制的营销页（如极复杂的单页）建议用 `XfAdmin::raw()` 直接嵌入 HTML。

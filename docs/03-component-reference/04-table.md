@@ -23,8 +23,35 @@
 
 ### 完整能力见
 
-- [03-数据表格全指南](../04-advanced-guide/03-datatable.md) —— 列定义、52 种渲染器、行操作、过滤栏、批量、导出、服务端对接、陷阱清单
+- [03-数据表格全指南](../04-advanced-guide/03-datatable.md) —— 列定义、56 种渲染器、行操作、过滤栏、批量、导出、服务端对接、陷阱清单
 - [05-服务端数据协议](../02-core-architecture/05-data-protocol.md) —— `XfAdmin::dataResponse()` 的请求/响应与 `filters` 语法
+- [16-链式 API 与组合](../04-advanced-guide/16-fluent-schema.md) —— `Column` 列抽象、单元格表单元素、密度与内边距
+
+### 列类型（Column 抽象，与数组写法可任意混排）
+
+| 列类 | 用途 |
+|---|---|
+| `TextColumn` | 文本（省略/加粗/链接化） |
+| `BadgeColumn` | 徽章（值→配色/文案映射） |
+| `MoneyColumn` | 金额（千分位/负数标红） |
+| `DateColumn` | 日期（格式化/相对时间） |
+| `ImageColumn` | 图片（尺寸/圆形/占位） |
+| `ToggleColumn` | 布尔（√ / × 或开关） |
+| `ActionColumn` | 行操作按钮组 |
+| `InputColumn` | 单元格输入框 |
+| `SelectColumn` | 单元格下拉 |
+| `SwitchColumn` | 单元格状态开关 |
+| `TextareaColumn` | 单元格多行文本 |
+| `LinkColumn` | 单元格 URL 链接 |
+| `TagsColumn` | 单元格标签组 |
+| `ProgressColumn` | 单元格进度条 |
+| `AvatarColumn` | 单元格头像 + 主副文案 |
+
+### 密度与内边距
+
+`density` 三档：`comfortable`（宽松）/ `default`（标准，默认）/ `compact`（紧凑），
+内边距由 CSS 变量 `--xf-cell-pad-y` / `--xf-cell-pad-x` 统一驱动，
+静态表追加 `xf-table-comfortable` / `xf-table-compact`，数据表追加 `xf-dt-comfortable` / `xf-dt-compact`。
 
 ### 组合范式
 
@@ -61,7 +88,7 @@ echo XfAdmin::dataTable([
 静态表格（基础 HTML 表格封装）。
 
 > **类**：`zxf\XfAdmin\Components\Table\Table`
-> **文件**：`src/Components/Table/Table.php`（155 行）
+> **文件**：`src/Components/Table/Table.php`（193 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -97,6 +124,7 @@ echo XfAdmin::table([
     'align_middle' => false,
     'centered' => false,
     'nowrap' => false,
+    'density' => null,    // 行间距密度：comfortable | default（默认）| compact
     'variant' => null,
     'head_variant' => null,    // light|dark => table-*
     'responsive' => true,
@@ -110,7 +138,7 @@ echo XfAdmin::table([
 
 **数据结构**（数组元素可用键，由源码 `foreach` 解析）
 
-- `columns[]` 元素键：`key`、`data`、`title`、`label`、`orderable`、`sortable`、`xfBadges`、`badges`、`xfTemplate`、`template`；补充：`键名 => 标题` 或 `[['key'=>..,'label'=>..,'class'=>..,'format'=>闭包,'raw'=>bool]]`
+- `columns[]` 元素键：`visible`、`key`、`data`、`title`、`label`、`orderable`、`sortable`、`xfBadges`、`badges`、`xfTemplate`、`template`、`toArray`；补充：`键名 => 标题` 或 `[['key'=>..,'label'=>..,'class'=>..,'format'=>闭包,'raw'=>bool]]`
 - `data[]`：行数据数组（数组或对象均可）
 
 > **渲染骨架**：主要 class `table-responsive`
@@ -130,6 +158,7 @@ echo XfAdmin::table([
 | `align_middle` | bool | `false` | 单元格垂直居中；源码用法：`'align-middle' => $this->get('align_middle'),` |
 | `centered` | bool | `false` | 是否垂直居中；源码用法：`'table-centered' => $this->get('centered'),` |
 | `nowrap` | bool | `false` | 源码用法：`'table-nowrap' => $this->get('nowrap'),` |
+| `density` | mixed | `null` | 行间距密度：comfortable \| default（默认）\| compact |
 | `variant` | mixed | `null` | 源码用法：`], $this->get('variant') ? 'table-'.$this->enum($this->get('variant'), ['light', 'dar…`；可选值：`primary` / `secondary` / `success` / `danger` / `warning` / `info` / `light` / `dark` / `link` |
 | `head_variant` | mixed | `null` | 枚举白名单 `'light', 'dark', 'primary', 'secondary', 'success', 'danger', 'warning', 'info', 'striped', 'striped-dark'` |
 | `responsive` | bool | `true` | 是否响应式（横向滚动 / 响应式表格）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
@@ -146,7 +175,7 @@ echo XfAdmin::table([
 数据表格（DataTables：服务端/客户端、导出、固定列等）。
 
 > **类**：`zxf\XfAdmin\Components\Table\DataTable`
-> **文件**：`src/Components/Table/DataTable.php`（1212 行）
+> **文件**：`src/Components/Table/DataTable.php`（1509 行）
 > **依赖插件**：`datatables`、`datatables-pdf`、`select2`、`qrcode`
 
 **用法示例**
@@ -204,6 +233,7 @@ echo XfAdmin::dataTable([
     'align_middle' => true,
     'centered' => false,    // 是否垂直居中
     'nowrap' => false,
+    'density' => null,    // 行间距密度：comfortable（宽松）| default（标准，默认）| compact（紧凑）
     'variant' => null,    // 语义变体：primary/secondary/success/danger/warning/info/light/dark（受白名单约束）
     'head_variant' => null,    // 保留 table-light/dark 语义；模板风格表头见 head_class
     'responsive' => false,    // 默认关闭响应式折叠（避免列被收进 child 子行），依赖 scrollX 水平滚动处理溢出列；row_detail 启用时仍互斥
@@ -228,8 +258,12 @@ echo XfAdmin::dataTable([
         25,
         50,
     ],
-    'show_custom_search' => true,    // 启用自定义搜索表单（true=按列自动生成；数组=自定义字段；false=关闭）
-    'search_fields' => [],    // 自定义搜索字段：[['data'=>'字段名','label'=>'标题','type'=>'text|select|date|daterange','options'=>[],'placeholder'=>'']]，留空则按 searchable 业务列自动生成
+    'show_custom_search' => true,    // 兼容项：等价 search=true（true=按列自动生成；数组=自定义字段；false=关闭）
+    'search' => null,    // 统一搜索开关：true=按列自动生成；数组=自定义字段列表；false=完全关闭搜索面板
+    'search_fields' => [],    // 自定义搜索字段：[['data'=>'字段名','label'=>'标题','type'=>'text|select|number|date|daterange','options'=>[],'placeholder'=>'','operate'=>'like']]，留空则按 searchable 业务列自动生成
+    'search_expand' => false,    // 搜索面板是否默认展开（false=折叠，点击「搜索」按钮展开）
+    'search_panel_position' => null,    // 内置搜索框位置（null=不输出；'topEnd'=与按钮同排右侧）
+    'quick_filters' => [],    // 快捷筛选标签（参照 FastAdmin 状态切换）：
     'row_detail' => null,    // 行详情展开 callback / 列名（null=不启用）
     'show_header_btn' => null,    // 表头按钮区域 ['create'=>'/url','refresh'=>true,'search'=>true]
     'created_row' => null,    // createdRow 回调（JS 函数名/全局函数引用）
@@ -250,7 +284,6 @@ echo XfAdmin::dataTable([
     'filter_auto' => false,    // 过滤工具栏是否即改即查（默认点击“搜索”按钮才发起请求）
     'filter_all' => false,    // 是否依据 columns 自动生成「全部列」筛选控件（按字段类型推断：文本/下拉/日期区间）
     'create' => null,    // 「新增」弹窗按钮：'/xx/create' 或 ['page'=>..,'label'=>..,'title'=>..,'size'=>..,'frame'=>..,'icon'=>..,'class'=>..]
-    'density' => null,    // 'compact' | 'comfortable'（行间距密度；默认舒适）
     'options' => [],
 ]);
 ```
@@ -261,10 +294,9 @@ echo XfAdmin::dataTable([
 
 - `columns[]` 元素键：`actions`、`render`；补充：`key`/`data`（字段名）、`label`/`title`（表头）、`width`、`minWidth`、`class`、`sortable`、`searchable`、`visible`、`render`、`badges`、`template`、`actions`
 - `data[]`：本地行数据（每行字段与列 `key` 对应）
-- `search_fields[]` 元素键：`html`、`data`、`name`、`label`、`type`（默认 `text`）、`width`（默认 `col-12 col-md-6 col-xl-4`）、`placeholder`、`options`
 - `buttons[]`：`copy`/`csv`/`excel`/`pdf`/`print`/`colvis`/`refresh`/`fullscreen`/`density`，或原生按钮配置数组
 - `order[]`：`[[列索引, 'asc'|'desc']]`（启用 bulk/row_detail 后索引会被辅助列顶偏）
-- `filter_bar[]` 元素键：`multiple`、`type`；补充：`name`、`label`、`type`、`options`、`width`、`placeholder`、`min`/`max`/`step`、`html`
+- `filter_bar[]` 元素键：`multiple`、`type`、`name`；补充：`name`、`label`、`type`、`options`、`width`、`placeholder`、`min`/`max`/`step`、`html`
 - `options[]` 元素键：`order`、`ajax`、`serverSide`、`data`、`fixedHeader`、`responsive`、`scrollX`、`autoWidth`、`scrollCollapse`、`scrollY`、`deferRender`、`rowId`、`select`、`buttons`、`layout`、`language`、`stateSave`；补充：透传 DataTables 原生配置（递归合并，优先级最高）
 
 > **渲染骨架**：主要 class `table-responsive`
@@ -284,6 +316,7 @@ echo XfAdmin::dataTable([
 | `align_middle` | bool | `true` | 单元格垂直居中 |
 | `centered` | bool | `false` | 是否垂直居中 |
 | `nowrap` | bool | `false` |  |
+| `density` | mixed | `null` | 行间距密度：comfortable（宽松）\| default（标准，默认）\| compact（紧凑） |
 | `variant` | mixed | `null` | 可选值：`primary` / `secondary` / `success` / `danger` / `warning` / `info` / `light` / `dark` / `link` |
 | `head_variant` | mixed | `null` | 枚举白名单 `'light', 'dark', 'primary', 'secondary', 'success', 'danger', 'warning', 'info', 'striped', 'striped-dark'` |
 | `responsive` | bool | `false` | 默认关闭响应式折叠（避免列被收进 child 子行），依赖 scrollX 水平滚动处理溢出列；row_detail 启用时仍互斥；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
@@ -301,8 +334,12 @@ echo XfAdmin::dataTable([
 | `processing` | bool | `true` | 默认显示加载处理提示 |
 | `page_length` | int | `10` | 每页条数 |
 | `length_menu` | array | `[10, 15, 20, 25, 50]` | 标准每页条数菜单 |
-| `show_custom_search` | bool | `true` | 启用自定义搜索表单（true=按列自动生成；数组=自定义字段；false=关闭）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
-| `search_fields` | array | `[]` | 自定义搜索字段：[['data'=>'字段名','label'=>'标题','type'=>'text\|select\|date\|daterange','options'=>[],'placeholder'=>'']]，留空则按 searchable 业务列自动生成 |
+| `show_custom_search` | bool | `true` | 兼容项：等价 search=true（true=按列自动生成；数组=自定义字段；false=关闭） |
+| `search` | mixed | `null` | 统一搜索开关：true=按列自动生成；数组=自定义字段列表；false=完全关闭搜索面板 |
+| `search_fields` | array | `[]` | 自定义搜索字段：[['data'=>'字段名','label'=>'标题','type'=>'text\|select\|number\|date\|daterange','options'=>[],'placeholder'=>'','operate'=>'like']]，留空则按 searchable 业务列自动生成 |
+| `search_expand` | bool | `false` | 搜索面板是否默认展开（false=折叠，点击「搜索」按钮展开） |
+| `search_panel_position` | mixed | `null` | 内置搜索框位置（null=不输出；'topEnd'=与按钮同排右侧） |
+| `quick_filters` | array | `[]` | 快捷筛选标签（参照 FastAdmin 状态切换）： |
 | `row_detail` | mixed | `null` | 行详情展开 callback / 列名（null=不启用）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `show_header_btn` | mixed | `null` | 表头按钮区域 ['create'=>'/url','refresh'=>true,'search'=>true] |
 | `created_row` | mixed | `null` | createdRow 回调（JS 函数名/全局函数引用） |
@@ -321,9 +358,8 @@ echo XfAdmin::dataTable([
 | `auto_fix_actions` | bool | `true` | 自动把「操作列」固定到表格最右侧（精确定位索引，显式 fixed_columns 声明优先）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；为 `null` 时不渲染该区块 |
 | `filter_bar` | array | `[]` | 过滤工具栏（服务端模式自动拼接查询参数并重载） |
 | `filter_auto` | bool | `false` | 过滤工具栏是否即改即查（默认点击“搜索”按钮才发起请求） |
-| `filter_all` | bool | `false` | 是否依据 columns 自动生成「全部列」筛选控件（按字段类型推断：文本/下拉/日期区间）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
+| `filter_all` | bool | `false` | 是否依据 columns 自动生成「全部列」筛选控件（按字段类型推断：文本/下拉/日期区间） |
 | `create` | mixed | `null` | 「新增」弹窗按钮：'/xx/create' 或 ['page'=>..,'label'=>..,'title'=>..,'size'=>..,'frame'=>..,'icon'=>..,'class'=>..] |
-| `density` | mixed | `null` | 'compact' \| 'comfortable'（行间距密度；默认舒适） |
 | `options` | array | `[]` | 透传给底层插件的原生配置（递归合并，优先级最高） |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。

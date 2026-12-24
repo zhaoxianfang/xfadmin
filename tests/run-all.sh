@@ -53,6 +53,7 @@ fi
 run "静态审计（资源/注入/健壮性/前端契约）" "${PHP_BIN}" -d error_reporting="E_ALL & ~E_DEPRECATED" tests/audit.php
 run "冒烟测试"   "${PHP_BIN}" tests/smoke.php
 run "回归测试"   "${PHP_BIN}" tests/regression.php
+run "兼容性与架构验证（PHP 8.2~8.6 / Fluent / Schema / Column / Action / CSP）" "${PHP_BIN}" -d error_reporting=E_ALL tests/compat.php
 
 echo ""
 if [ "${RC}" -eq 0 ]; then

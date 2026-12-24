@@ -1,14 +1,14 @@
 # 组件总览
 
 > 本文件由 `php tools/gen_component_docs.php` 自动生成。
-> 组件别名共 **242** 个（对应 **230** 个组件类，部分类别名重复指向同一类）。
+> 组件别名共 **247** 个（对应 **234** 个组件类，部分类别名重复指向同一类）。
 
 ## 分类统计
 
 | 分类文档 | 组件数 |
 |---|---|
 | [布局 · 导航 · 栅格](01-layout.md) | 32 |
-| [UI 基础组件](02-ui.md) | 65 |
+| [UI 基础组件](02-ui.md) | 70 |
 | [表单组件](03-form.md) | 23 |
 | [表格组件](04-table.md) | 4 |
 | [图表与地图](05-chart.md) | 7 |
@@ -128,9 +128,13 @@
 | [`filterBar`](02-ui.md#filterbar) | 列表筛选条 | `UI\FilterBar` | — |
 | [`dataSourceSwitcher`](02-ui.md#datasourceswitcher) | 数据源切换器 | `UI\DataSourceSwitcher` | — |
 | [`rowActions`](02-ui.md#rowactions) | 行操作 AJAX 声明 | `UI\RowActions` | — |
+| [`stack`](02-ui.md#stack) | 组合容器 | `UI\Stack` | — |
 | [`formErrorSummary`](02-ui.md#formerrorsummary) | 表单校验错误汇总 | `UI\FormErrorSummary` | — |
 | [`trendBadge`](02-ui.md#trendbadge) | 涨跌趋势徽标 | `UI\TrendBadge` | — |
 | [`keyValueList`](02-ui.md#keyvaluelist) | 键值对列表 | `UI\KeyValueList` | — |
+| [`splitButton`](02-ui.md#splitbutton) | 分体动作按钮 | `UI\SplitButton` | — |
+| [`treeList`](02-ui.md#treelist) | 原生树形列表 | `UI\TreeList` | — |
+| [`entityHeader`](02-ui.md#entityheader) | 实体详情头 | `UI\EntityHeader` | — |
 
 ---
 

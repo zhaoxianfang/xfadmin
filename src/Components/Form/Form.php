@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace zxf\XfAdmin\Components\Form;
 
 use zxf\XfAdmin\Components\Component;
+use zxf\XfAdmin\Components\Concerns\HasSchema;
 use zxf\XfAdmin\Support\Html;
 use zxf\XfAdmin\XfAdmin;
 
@@ -25,6 +26,24 @@ use zxf\XfAdmin\XfAdmin;
  */
 class Form extends Component
 {
+    // 组合能力：->schema([...]) / ->add($field) 与 fields 数组等价，二者按顺序合并
+    use HasSchema;
+
+    /**
+     * 汇总字段集合（fields 数组 + ->schema()/->add() 累积，保持声明顺序）
+     *
+     * @return array<int,mixed>
+     */
+    protected function collectFields(): array
+    {
+        $fields = (array) $this->get('fields', []);
+        foreach ($this->children() as $child) {
+            $fields[] = $child;
+        }
+
+        return $fields;
+    }
+
     /**
      * defaults（protected实例方法）
      *
@@ -96,7 +115,7 @@ class Form extends Component
             // 含文件上传时（或显式声明 file=true），自动切换为 multipart 编码，让前端用 FormData 收集文件
             $hasFile = $this->get('file') || $this->get('enctype') === 'multipart/form-data';
             if (! $hasFile) {
-                foreach ((array) $this->get('fields', []) as $field) {
+                foreach ($this->collectFields() as $field) {
                     // 兼容单引号/无引号/多余空格的写法：<input type=file>、type='file'、type = "file"
                     if (is_string($field) && preg_match('/type\s*=\s*["\']?file/i', $field) === 1) {
                         $hasFile = true;
@@ -125,10 +144,12 @@ class Form extends Component
         if (! in_array($method, ['GET', 'POST'], true)) {
             $html .= '<input type="hidden" name="_method" value="'.$this->escape($method).'">';
         }
-        foreach ((array) $this->get('fields', []) as $field) {
-            $html .= $this->raw($field);
+        // 字段渲染：统一走 HasSchema 的递归解析（组件实例 / 闭包 / 数组配置 / HTML 字符串混排），
+        // 不额外包裹容器（字段自身已带 wrapper 间距），避免出现双重间距
+        foreach ($this->collectFields() as $field) {
+            $html .= $this->resolveSchemaChild($field);
         }
-        $html .= $this->raw($this->get('content'));
+        $html .= $this->resolveSchemaChild($this->get('content'));
 
         if ($this->get('buttons') !== null) {
             $html .= '<div class="d-flex gap-2">'.$this->raw($this->get('buttons')).'</div>';

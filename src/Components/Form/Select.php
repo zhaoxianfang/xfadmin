@@ -65,8 +65,12 @@ class Select extends Component
      */
     protected function renderOptions(array $options): string
     {
-        $selected = (array) ($this->get('value') ?? []);
-        $selected = array_map('strval', $selected);
+        $selected = $this->arrayOpt('value');
+        // 误传嵌套数组时 strval(array) 会触发 PHP 告警，统一经 scalarText 归一
+        $selected = array_values(array_filter(
+            array_map(fn ($item): string => $this->scalarText($item), $selected),
+            static fn (string $item): bool => $item !== ''
+        ));
         $html = '';
 
         foreach ($options as $value => $label) {

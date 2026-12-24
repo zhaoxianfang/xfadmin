@@ -46,6 +46,7 @@ class Table extends Component
             'align_middle' => false,
             'centered' => false,
             'nowrap' => false,
+            'density' => null,   // 行间距密度：comfortable | default（默认）| compact
             'variant' => null,
             'head_variant' => null,   // light|dark => table-*
             'responsive' => true,
@@ -55,11 +56,20 @@ class Table extends Component
         ];
     }
 
-    /** 规范化列定义（兼容 DataTables 原生风格：title/data/orderable/xfBadges/xfTemplate 别名） */
+    /** 规范化列定义（兼容 DataTables 原生风格与 Column 对象，统一产出数组配置） */
     protected function columns(): array
     {
         $columns = [];
         foreach ((array) $this->get('columns', []) as $key => $col) {
+            // 列对象（Column 抽象，含各 Columns\* 子类）：统一转为数组配置，
+            // 后续渲染路径完全不变，因此数组写法与对象写法可任意混用
+            if ($col instanceof Column) {
+                $col = $col->toArray();
+                if (($col['visible'] ?? null) === false) {
+                    continue;
+                }
+                $key = is_int($key) ? ($col['key'] ?? '') : $key;
+            }
             if (is_int($key)) {
                 $col = is_array($col) ? $col : ['key' => $col, 'label' => $col];
                 $key = $col['key'] ?? $col['data'] ?? '';
@@ -99,6 +109,14 @@ class Table extends Component
      */
     protected function cell(array $col, mixed $row): string
     {
+        // 1. 单元格渲染器（最高优先级）：可直接返回组件实例 / HTML 串 / 任意值，
+        //    使单元格能承载输入框、下拉、开关、链接等表单元素（见 Columns\FieldColumn 族）
+        if (array_key_exists('cell', $col)) {
+            $renderer = $col['cell'];
+
+            return $this->raw($renderer instanceof Closure ? $renderer($row) : $renderer);
+        }
+        // 2. 值格式化
         $format = $col['format'] ?? null;
         if ($format instanceof Closure) {
             $value = $format($row);
@@ -127,7 +145,26 @@ class Table extends Component
             'align-middle' => $this->get('align_middle'),
             'table-centered' => $this->get('centered'),
             'table-nowrap' => $this->get('nowrap'),
-        ], $this->get('variant') ? 'table-'.$this->enum($this->get('variant'), ['light', 'dark', 'primary', 'secondary', 'success', 'danger', 'warning', 'info', 'striped', 'striped-dark'], 'light') : '');
+        ], $this->get('variant') ? 'table-'.$this->enum($this->get('variant'), ['light', 'dark', 'primary', 'secondary', 'success', 'danger', 'warning', 'info', 'striped', 'striped-dark'], 'light') : '')
+            .$this->densityClass();
+    }
+
+    /**
+     * 密度类（内边距由 xfadmin.css 的 --xf-cell-pad-* 变量驱动）
+     *
+     * @return string result 形如 " xf-table-compact"；标准密度返回空串
+     */
+    protected function densityClass(): string
+    {
+        $density = $this->get('density');
+        if ($density === 'compact') {
+            return ' xf-table-compact';
+        }
+        if ($density === 'comfortable') {
+            return ' xf-table-comfortable';
+        }
+
+        return '';
     }
 
     /**
@@ -146,7 +183,7 @@ class Table extends Component
         }
         $html .= '<thead'.($this->get('head_variant') ? ' class="table-'.$this->enum($this->get('head_variant'), ['light', 'dark', 'primary', 'secondary', 'success', 'danger', 'warning', 'info', 'striped', 'striped-dark'], 'light').'"' : '').'><tr>';
         foreach ($columns as $col) {
-            $attrs = ['class' => $col['class'] ?? null];
+            $attrs = ['class' => $col['class'] ?? null, 'scope' => 'col'];
             if (isset($col['width'])) {
                 // 列宽走 cssLen 白名单校验（防 "10px;position:fixed" 分号注入），非法/空则不输出 width
                 $width = $this->cssLen($col['width'], '');
@@ -154,7 +191,8 @@ class Table extends Component
                     $attrs['style'] = 'width:'.$width.';';
                 }
             }
-            $html .= '<th'.Html::attrs($attrs).'>'.$this->escape($col['label']).'</th>';
+            // 表头文案允许传组件实例 / 闭包（与正文 text() 槽位语义一致），字符串一律转义
+            $html .= '<th'.Html::attrs($attrs).'>'.$this->text($col['label'] ?? '').'</th>';
         }
         $html .= '</tr></thead><tbody>';
 

@@ -153,7 +153,10 @@ class Check extends Component
             );
             $html .= $helpHtml;
         } else {
-            $selected = array_map('strval', $this->arrayOpt('value'));
+            $selected = array_values(array_filter(
+                array_map(fn ($item): string => $this->scalarText($item), $this->arrayOpt('value')),
+                static fn (string $item): bool => $item !== ''
+            ));
             $html = $this->get('label') !== null ? '<label class="form-label d-block">'.$this->escape($this->get('label')).'</label>' : '';
             // 组模式：复选框/开关自动补 [] 后缀，保证多选值可被后端按数组接收
             $groupName = $this->groupFieldName();

@@ -18,7 +18,12 @@ use zxf\XfAdmin\XfAdmin;
  *     'features'=> [['icon'=>'ti ti-bolt','title'=>'…','text'=>'…']],
  *     'pricing' => [['title'=>'专业版','price'=>'$99','features'=>[...],'highlight'=>true,'button'=>'选择']],
  *     'testimonials' => [['name'=>'张三','role'=>'CTO','avatar'=>'users/user-1.jpg','text'=>'…']],
- *     'footer'  => ['text'=>'© 2026 …','links'=>[['text'=>'关于','url'=>'#']]],
+ *     'brand_url' => '/',                   // 品牌跳转地址
+ *     'cta_text' => '免费开始', 'cta_url' => '/register',
+ *     'search' => false,                    // 页头搜索框（复用 xf:topbar-search 契约）
+ *     'search_action' => null, 'search_name' => 'search',
+ *     'user' => ['name'=>'张三','role'=>'管理员','avatar'=>'users/user-2.jpg','items'=>[['text'=>'退出','url'=>'/logout']]],
+ *     'footer'  => ['text'=>'© 2026 …','links'=>[['label'=>'关于','url'=>'#']]],
  * ])
  */
 class Landing extends Component
@@ -32,7 +37,17 @@ class Landing extends Component
     {
         return [
             'brand' => 'XfAdmin',
+            'brand_url' => null,
             'nav' => [],
+            'cta_text' => '免费开始',
+            'cta_url' => null,
+            'search' => false,
+            'search_action' => null,
+            'search_name' => 'search',
+            'search_method' => 'get',
+            'search_placeholder' => '搜索...',
+            'search_hotkey' => 'Ctrl+K',
+            'user' => false,
             'hero' => [],
             'stats' => [],
             'features' => [],
@@ -50,21 +65,9 @@ class Landing extends Component
     protected function html(): string
     {
         $brand = $this->get('brand');
-        $nav = (array) $this->get('nav', []);
         $hero = (array) $this->get('hero', []);
 
-        $navHtml = '';
-        foreach ($nav as $n) {
-            $n = (array) $n;
-            $navHtml .= '<a href="'.$this->escape($this->safeUrl($n['url'] ?? '#')).'" class="nav-link">'.$this->escape($n['text'] ?? '').'</a>';
-        }
-        $header = '<header class="landing-header"><nav class="container d-flex align-items-center py-3">'
-            .'<a href="#" class="navbar-brand fw-bold fs-4 text-primary"><i class="ti ti-layout-dashboard me-1"></i>'.$this->escape($brand).'</a>'
-            .'<div class="d-none d-md-flex gap-3 ms-4">'.$navHtml.'</div>'
-            .'<div class="ms-auto"><a href="#" class="btn btn-primary btn-sm">免费开始</a></div>'
-            .'</nav></header>';
-
-        $html = $header;
+        $html = $this->renderHeader();
         $html .= $this->hero();
         $html .= $this->stats();
         $html .= $this->features();
@@ -87,6 +90,103 @@ class Landing extends Component
     }
 
     /**
+     * 落地页顶栏：品牌、响应式导航、可选搜索与用户卡片、CTA 按钮
+     */
+    private function renderHeader(): string
+    {
+        $brandUrl = $this->get('brand_url');
+        $brandHref = $this->escape($this->safeUrl(is_scalar($brandUrl) && $brandUrl !== '' ? $brandUrl : '/'));
+        $navId = $this->resolveId('xf-landing-nav').'-collapse';
+        $navHtml = '';
+        foreach ($this->arrayOpt('nav') as $item) {
+            $item = (array) $item;
+            $label = $item['label'] ?? $item['text'] ?? '';
+            $navHtml .= '<li class="nav-item"><a href="'.$this->escape($this->safeUrl($item['url'] ?? '#')).'" class="nav-link">'.$this->text($label).'</a></li>';
+        }
+        $ctaUrl = $this->get('cta_url');
+        $ctaHref = $this->escape($this->safeUrl(is_scalar($ctaUrl) && $ctaUrl !== '' ? $ctaUrl : '#'));
+        $ctaText = $this->text($this->stringOpt('cta_text', '免费开始'));
+
+        $html = '<header class="landing-header"><nav class="container navbar navbar-expand-md py-3" aria-label="主导航">'
+            .'<a href="'.$brandHref.'" class="navbar-brand fw-bold fs-4 text-primary">'
+            .'<i class="ti ti-layout-dashboard me-1" aria-hidden="true"></i>'.$this->text($this->get('brand')).'</a>'
+            .'<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#'.$this->escape($navId).'"'
+            .' aria-controls="'.$this->escape($navId).'" aria-expanded="false" aria-label="切换导航菜单">'
+            .'<span class="navbar-toggler-icon"></span></button>'
+            .'<div class="collapse navbar-collapse" id="'.$this->escape($navId).'">';
+        if ($navHtml !== '') {
+            $html .= '<ul class="navbar-nav ms-md-4">'.$navHtml.'</ul>';
+        }
+        $html .= '<div class="d-flex align-items-center gap-2 ms-md-auto">'
+            .$this->renderUserCard()
+            .$this->renderSearchBox()
+            .'<a href="'.$ctaHref.'" class="btn btn-primary btn-sm">'.$ctaText.'</a>'
+            .'</div></div></nav></header>';
+
+        return $html;
+    }
+
+    /**
+     * 落地页顶栏搜索（复用 data-xf-topbar-search 与 Ctrl+K 全局契约）
+     */
+    private function renderSearchBox(): string
+    {
+        if (! $this->get('search')) {
+            return '';
+        }
+        $baseId = $this->resolveId('xf-landing').'-search';
+        $action = $this->get('search_action');
+        $actionAttr = is_scalar($action) && $action !== ''
+            ? ' action="'.$this->escape($this->safeUrl((string) $action)).'" method="'.($this->stringOpt('search_method', 'get') === 'post' ? 'post' : 'get').'"'
+            : '';
+        $name = $this->escape($this->stringOpt('search_name', 'search'));
+        $ph = $this->escape($this->stringOpt('search_placeholder', '搜索...'));
+        $hotkey = $this->stringOpt('search_hotkey');
+
+        return '<form class="app-search" role="search"'.$actionAttr.' data-xf-topbar-search>'
+            .'<input type="search" id="'.$this->escape($baseId).'" class="form-control form-control-sm topbar-search"'
+            .' name="'.$name.'" placeholder="'.$ph.'" aria-label="'.$ph.'" autocomplete="off"'
+            .($hotkey !== '' ? ' data-xf-search-hotkey="'.$this->escape($hotkey).'"' : '').'>'
+            .'<button type="submit" class="btn btn-link app-search-icon text-muted p-0 border-0 bg-transparent" aria-label="提交搜索">'
+            .'<i class="ti ti-search" aria-hidden="true"></i></button></form>';
+    }
+
+    /**
+     * 落地页用户卡片（与 Topbar / TopNav 用户菜单样式与交互同源）
+     */
+    private function renderUserCard(): string
+    {
+        $user = $this->get('user');
+        if (! $user) {
+            return '';
+        }
+        $user = (array) $user;
+        $name = $this->scalarText($user['name'] ?? '');
+        $avatar = $this->escape($this->img($user['avatar'] ?? 'users/user-2.jpg'));
+        $menuId = $this->resolveId('xf-landing').'-user-menu';
+
+        $html = '<div class="dropdown"><button class="btn btn-sm p-0 border-0 bg-transparent dropdown-toggle" type="button"'
+            .' data-bs-toggle="dropdown" data-bs-offset="0,12" aria-haspopup="menu" aria-expanded="false"'
+            .' aria-label="'.($name !== '' ? $this->escape('用户菜单：'.$name) : '用户菜单').'">'
+            .'<img src="'.$avatar.'" width="32" class="rounded-circle" alt="'.($name !== '' ? $this->escape($name) : '用户头像').'"></button>'
+            .'<div class="dropdown-menu dropdown-menu-end" id="'.$this->escape($menuId).'">'
+            .'<div class="dropdown-header bg-primary-subtle rounded-top"><div class="d-flex align-items-center">'
+            .'<img src="'.$avatar.'" class="rounded-circle avatar-md me-2" alt="">'
+            .'<div class="flex-grow-1 overflow-hidden"><h6 class="mb-0 text-truncate">'.$this->text($name).'</h6>'
+            .'<span class="fs-xs text-muted text-truncate d-block">'.$this->text($user['role'] ?? '').'</span></div></div></div>';
+        foreach ($this->arrayOpt('user')['items'] ?? [] as $item) {
+            $item = (array) $item;
+            $icon = $this->iconClass($item['icon'] ?? '');
+            $html .= '<a href="'.$this->escape($this->safeUrl($item['url'] ?? '#')).'" class="dropdown-item">'
+                .($icon !== '' ? '<i class="'.$this->escape($icon).' me-2" aria-hidden="true"></i>' : '')
+                .$this->text($item['text'] ?? $item['label'] ?? '').'</a>';
+        }
+        $html .= '</div></div>';
+
+        return $html;
+    }
+
+    /**
      * hero（private实例方法）
      *
      * @return string result
@@ -97,7 +197,7 @@ class Landing extends Component
         if (empty($h)) {
             return '';
         }
-        $img = ! empty($h['image']) ? XfAdmin::img((string) $h['image']) : '';
+        $img = ! empty($h['image']) ? $this->img($h['image']) : '';
 
         return '<section class="landing-hero"><div class="container"><div class="row align-items-center g-4">'
             .'<div class="col-lg-6"><h1 class="display-4 fw-bold mb-3">'.$this->escape($h['title'] ?? '').'</h1>'
@@ -143,7 +243,7 @@ class Landing extends Component
         foreach ($feats as $f) {
             $f = (array) $f;
             $html .= '<div class="col-md-4"><div class="card h-100 border-0 shadow-sm"><div class="card-body text-center p-4">'
-                .'<div class="avatar avatar-lg bg-primary-subtle text-primary mx-auto mb-3"><i class="'.$this->escape($f['icon'] ?? 'ti ti-bolt').' fs-3"></i></div>'
+                .'<div class="avatar avatar-lg bg-primary-subtle text-primary mx-auto mb-3"><i class="'.$this->escape($this->iconClass($f['icon'] ?? 'ti ti-bolt', 'ti ti-bolt')).' fs-3"></i></div>'
                 .'<h5>'.$this->escape($f['title'] ?? '').'</h5><p class="text-muted mb-0">'.$this->escape($f['text'] ?? '').'</p></div></div></div>';
         }
 
@@ -198,7 +298,7 @@ class Landing extends Component
         $html = '<section class="py-5"><div class="container"><div class="text-center mb-5"><h2 class="fw-bold">用户评价</h2></div><div class="row g-4">';
         foreach ($ts as $t) {
             $t = (array) $t;
-            $av = ! empty($t['avatar']) ? XfAdmin::img((string) $t['avatar']) : '';
+            $av = ! empty($t['avatar']) ? $this->img($t['avatar']) : '';
             $html .= '<div class="col-md-4"><div class="card h-100"><div class="card-body p-4">'
                 .'<div class="text-warning mb-2"><i class="ti ti-star-filled"></i><i class="ti ti-star-filled"></i><i class="ti ti-star-filled"></i><i class="ti ti-star-filled"></i><i class="ti ti-star-filled"></i></div>'
                 .'<p class="text-muted">“'.$this->escape($t['text'] ?? '').'”</p>'
@@ -226,15 +326,19 @@ class Landing extends Component
      */
     private function footer(): string
     {
-        $f = (array) $this->get('footer', []);
+        $f = $this->arrayOpt('footer');
         $links = '';
-        foreach ((array) ($f['links'] ?? []) as $l) {
-            $l = (array) $l;
-            $links .= '<a href="'.$this->escape($this->safeUrl($l['url'] ?? '#')).'" class="text-white-50 me-3">'.$this->escape($l['text'] ?? '').'</a>';
+        foreach ($this->arrayOpt('footer')['links'] ?? [] as $item) {
+            $item = (array) $item;
+            $links .= '<a href="'.$this->escape($this->safeUrl($item['url'] ?? '#')).'" class="text-white-50 text-decoration-none">'
+                .$this->text($item['label'] ?? $item['text'] ?? '').'</a>';
         }
+        $brand = $this->stringOpt('brand') !== '' ? $this->stringOpt('brand') : (string) XfAdmin::setting('brand.name', 'XfAdmin');
+        $text = $f['text'] ?? ('© '.date('Y').' '.$brand);
 
-        return '<footer class="landing-footer py-4"><div class="container d-flex flex-wrap justify-content-between align-items-center">'
-            .'<span class="text-white-50">'.$this->escape($f['text'] ?? '© 2026 '.$this->stringOpt('brand')).'</span>'
-            .'<div>'.$links.'</div></div></footer>';
+        return '<footer class="landing-footer py-4"><div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">'
+            .'<span class="text-white-50">'.$this->text($text).'</span>'
+            .($links !== '' ? '<nav class="d-flex flex-wrap gap-3" aria-label="页脚导航">'.$links.'</nav>' : '')
+            .'</div></footer>';
     }
 }

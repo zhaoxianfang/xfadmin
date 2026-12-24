@@ -40,6 +40,8 @@ class Toggle extends Component
             'size' => '',
             'id' => null,
             'class' => '',
+            'input_class' => '',   // 追加到内部 input 的 class（单元格内标记 .xf-cell-switch 等）
+            'input_attrs' => [],   // 追加到内部 input 的属性（data-xf-url / data-xf-field 等）
         ];
     }
 
@@ -59,7 +61,11 @@ class Toggle extends Component
             $wrapClass .= ' form-switch-'.$size;
         }
         $wrapClass = Html::cls($wrapClass, $this->get('class'));
-        $input = '<input id="'.$this->escape($id).'" class="form-check-input xf-switch-input" type="checkbox" role="switch"'
+        // 内部 input 的可选 class / 属性：单元格等「宿主需要按类名接管交互」的场景使用
+        $inputClass = Html::cls('form-check-input xf-switch-input', $this->get('input_class'));
+        $inputAttrs = $this->get('input_attrs');
+        $inputExtra = is_array($inputAttrs) ? Html::attrs($inputAttrs) : '';
+        $input = '<input'.$inputExtra.' id="'.$this->escape($id).'" class="'.$this->escape($inputClass).'" type="checkbox" role="switch"'
             .($this->get('name') !== '' ? ' name="'.$this->escape($this->get('name')).'"' : '')
             .' value="'.$this->escape($this->scalarOpt('value')).'"'
             .($this->get('checked') ? ' checked' : '')

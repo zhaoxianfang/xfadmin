@@ -583,9 +583,12 @@ foreach ($faviconSources as $rel => $needle) {
     }
 }
 $configSrc = (string) @file_get_contents(__DIR__.'/../config/xfadmin.php');
+// 版本一致性改为「常量 ↔ 配置文件」双向比对（避免每次发版都要改断言，且比写死版本号更严格）
+preg_match("/'version'\s*=>\s*'([^']+)'/", $configSrc, $versionMatch);
+$versionOk = isset($versionMatch[1]) && $versionMatch[1] === XfAdmin::VERSION;
 check('站点图标统一走 faviconUrl() 且配置默认 /favicon.ico', $faviconOk
     && str_contains($configSrc, "'favicon' => '/favicon.ico'")
-    && XfAdmin::VERSION === '1.0.4');
+    && $versionOk, 'version: '.($versionMatch[1] ?? '未找到').' vs '.XfAdmin::VERSION);
 
 /* ------------------------------------------------------------------ */
 echo PHP_EOL.($fail === 0

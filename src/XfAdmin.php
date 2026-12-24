@@ -267,13 +267,16 @@ use zxf\XfAdmin\Support\Builder\GridBuilder;
  * @method static Components\UI\FormErrorSummary formErrorSummary(array $options = []) // 表单校验错误汇总（显式 errors 或自动读校验解析器）
  * @method static Components\UI\TrendBadge trendBadge(array $options = []) // 涨跌趋势徽标（箭头+百分比+语义色）
  * @method static Components\UI\KeyValueList keyValueList(array $options = []) // 键值对列表（紧凑 dl 详情展示）
+ * @method static Components\UI\SplitButton splitButton(array $options = []) // 分体动作按钮（主操作 + 下拉 Action 菜单，权限与确认语义同源）
+ * @method static Components\UI\TreeList treeList(array $options = []) // 原生树形列表（任意层级/URL/图标/复选框级联，完整 ARIA 树语义，零依赖）
+ * @method static Components\UI\EntityHeader entityHeader(array $options = []) // 实体详情头（返回/面包屑/标题状态/元信息/动作，Backpack CRUD 页头）
  * @method static Components\Data\StatTile statTile(array $options = []) // 迷你统计块（图标+数值+标签）
  * @method static Components\Layout\ResultPage resultPage(array $options = []) // 结果反馈页块（成功/失败/警告/信息+详情+操作）
  */
 final class XfAdmin
 {
-    /** 扩展包版本号（与 config/xfadmin.php 的 version 及 docs 更新日志保持同步，用于运行时自检） */
-    public const VERSION = '1.0.4';
+    /** 扩展包版本号（与 config/xfadmin.php 的 version 保持同步，用于运行时自检） */
+    public const VERSION = '1.0.6';
 
     /** auth 语义别名 → 默认 type 映射（便捷方法自动注入） */
     private const AUTH_TYPE_ALIASES = [
@@ -425,6 +428,9 @@ final class XfAdmin
         'commandPalette' => Components\UI\CommandPalette::class,
         'notificationCenter' => Components\UI\NotificationCenter::class,
         'dropzoneUpload' => Components\UI\DropzoneUpload::class,
+        // 组合容器（最小化拆分 + 最大化组装的统一入口，children 走 HasSchema 语义）
+        'stack' => Components\UI\Stack::class,
+        'group' => Components\UI\Stack::class,
         // 数据 / 业务
         'pricingCard' => Components\Data\PricingCard::class,
         'faq' => Components\Data\Faq::class,
@@ -551,6 +557,9 @@ final class XfAdmin
         'formErrorSummary' => Components\UI\FormErrorSummary::class,
         'trendBadge' => Components\UI\TrendBadge::class,
         'keyValueList' => Components\UI\KeyValueList::class,
+        'splitButton' => Components\UI\SplitButton::class,
+        'treeList' => Components\UI\TreeList::class,
+        'entityHeader' => Components\UI\EntityHeader::class,
         'statTile' => Components\Data\StatTile::class,
         'resultPage' => Components\Layout\ResultPage::class,
     ];
@@ -696,6 +705,39 @@ final class XfAdmin
     public static function validationError(string $field): string
     {
         return self::validationErrors($field)[0] ?? '';
+    }
+
+    /**
+     * 创建统一动作对象（对标 Filament Action / Backpack Button）
+     *
+     * 动作对象与组件工厂互补：组件描述「一个界面单元」，动作描述「一次可执行操作」，
+     * 渲染时统一走 Button 组件，因此主题/尺寸/交互与全包按钮完全一致。
+     *
+     * 示例：
+     *   echo XfAdmin::action('编辑')->icon('ti ti-edit')->url('/users/1/edit');
+     *   echo XfAdmin::action('删除')->variant('soft-danger')->post('/users/1', '确认删除？')
+     *       ->authorize(fn () => $user->can('delete'));
+     *
+     * @param  string  $label  按钮文案
+     * @param  array  $options  动作配置（见 Components\Actions\Action 构造默认值）
+     * @return Components\Actions\Action 动作对象（Stringable，可直接 echo）
+     */
+    public static function action(string $label = '', array $options = []): Components\Actions\Action
+    {
+        return Components\Actions\Action::make($label, $options);
+    }
+
+    /**
+     * 设置 CSP nonce（严格内容安全策略环境下，为包内 script/style 统一附带 nonce）
+     *
+     * 典型接线（Laravel 中间件生成 nonce 后）：
+     *   XfAdmin::setCspNonce($request->attributes->get('csp_nonce'));
+     *
+     * @param  string|null  $nonce  nonce 值（null 关闭，输出与未启用 CSP 时完全一致）
+     */
+    public static function setCspNonce(?string $nonce): void
+    {
+        Assets::instance()->setNonce($nonce);
     }
 
     /**
@@ -1216,6 +1258,9 @@ final class XfAdmin
     public static function __callStatic(string $name, array $arguments): Component
     {
         $options = $arguments[0] ?? [];
+        if (! is_array($options)) {
+            throw new InvalidArgumentException('XfAdmin: 组件 ['.$name.'] 配置必须为 array，实际传入 '.get_debug_type($options));
+        }
         // auth 语义便捷别名：未显式指定 type 时自动注入默认 type
         if (isset(self::AUTH_TYPE_ALIASES[$name]) && ! isset($options['type'])) {
             $options['type'] = self::AUTH_TYPE_ALIASES[$name];

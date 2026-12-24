@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace zxf\XfAdmin\Components\UI;
 
+use zxf\XfAdmin\Components\Actions\Action;
 use zxf\XfAdmin\Components\Component;
 use zxf\XfAdmin\Support\Html;
 use zxf\XfAdmin\XfAdmin;
@@ -59,7 +60,7 @@ class ActionBar extends Component
     }
 
     /**
-     * 渲染按钮列表（数组按钮配置 / HTML 字符串 / 组件实例混排）
+     * 渲染按钮列表（数组按钮配置 / Action 对象 / HTML 字符串 / 组件实例混排）
      *
      * @param  array  $items  按钮列表
      * @return string result
@@ -68,7 +69,13 @@ class ActionBar extends Component
     {
         $out = [];
         foreach ($items as $item) {
-            if (is_array($item)) {
+            if ($item instanceof Action) {
+                // 统一动作抽象：权限/可见性在 Action 内部判定，不通过时返回空串
+                $out[] = $item->render();
+            } elseif ($item instanceof Component) {
+                $out[] = $item->render();
+            } elseif (is_array($item)) {
+                // 数组写法继续走 button 组件（默认 sm 尺寸，与工具条视觉一致）
                 $out[] = XfAdmin::button(array_merge(['size' => 'sm'], $item));
             } elseif (is_string($item) || $item instanceof \Stringable) {
                 $out[] = (string) $item;

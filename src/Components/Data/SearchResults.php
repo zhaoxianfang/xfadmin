@@ -66,8 +66,8 @@ class SearchResults extends Component
         if (! empty($this->get('filters'))) {
             $html .= '<div class="mb-3 d-flex flex-wrap gap-2">';
             foreach ((array) $this->get('filters') as $label => $n) {
-                $html .= '<a href="#" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 text-decoration-none">'.$this->escape((string) $label).' <span class="ms-1">'
-                    .$this->escape((string) $n).'</span></a>';
+                $html .= '<a href="#" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 text-decoration-none">'.$this->escape($this->scalarText($label)).' <span class="ms-1">'
+                    .$this->escape($this->scalarText($n)).'</span></a>';
             }
             $html .= '</div>';
         }

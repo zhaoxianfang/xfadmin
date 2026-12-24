@@ -1471,8 +1471,18 @@ body { background-color: var(--xf-bg-app); color: var(--bs-body-color); }
 .btn-check:checked + .btn { box-shadow: var(--xf-shadow); }
 
 /* 20.4 表格：精致表头（小号大写、次级底色）+ 悬浮行 */
-.table { --bs-table-bg: transparent; margin-bottom: 0; }
-.table > :not(caption) > * > * { padding: .72rem 1rem; vertical-align: middle; }
+.table {
+  --bs-table-bg: transparent;
+  margin-bottom: 0;
+  /* 单元格内边距统一走 CSS 变量：三档密度只改变量值，不改规则本身，
+   * 保证「改一处即可全局调密度」且不会与各表格类互相打架。 */
+  --xf-cell-pad-y: .5rem;
+  --xf-cell-pad-x: .75rem;
+}
+.table > :not(caption) > * > * { padding: var(--xf-cell-pad-y) var(--xf-cell-pad-x); vertical-align: middle; }
+/* 密度档位：舒适（宽松）/ 标准（默认，即上面的变量初值）/ 紧凑（信息密度最高） */
+.table.xf-table-comfortable { --xf-cell-pad-y: .7rem; --xf-cell-pad-x: 1rem; }
+.table.xf-table-compact { --xf-cell-pad-y: .28rem; --xf-cell-pad-x: .4rem; }
 .table thead th {
   font-weight: 600; font-size: .75rem; letter-spacing: .04em; text-transform: uppercase;
   color: var(--bs-secondary-color); background: rgba(var(--bs-secondary-rgb), .05);
@@ -1658,11 +1668,10 @@ a, .nav-link, .dropdown-item, .list-group-item, .btn { transition-timing-functio
 /* --------------------------------------------------------------------------
    X. DataTable 进阶（密度切换 / 列筛选 / 过滤栏）
    -------------------------------------------------------------------------- */
-/* 紧凑密度：收紧单元格内边距、缩小字号 */
+/* 紧凑密度：缩小字号（内边距交由 --xf-cell-pad-* 变量统一控制，此处不再重复设置，
+ * 避免出现「变量与硬编码 padding 互相覆盖」的双源问题） */
 .xf-dt-compact thead th,
 .xf-dt-compact tbody td {
-    padding-top: .3rem;
-    padding-bottom: .3rem;
     font-size: .8125rem;
     line-height: 1.35;
 }
@@ -2019,6 +2028,91 @@ div.dt-scroll-body {
 div.dt-scroll {
     width: 100%;
 }
+
+/* 单元格内边距：与 .table 的 --xf-cell-pad-* 变量体系同源，按密度档位只改变量值。
+ * 选择器与模板原生规则（table.xf-datatable > :not(caption) > * > *）保持同一特异性，
+ * 依靠 xfadmin.css 后加载覆盖，避免出现 ^ 变量与硬编码 padding 双源。 */
+table.xf-datatable { --xf-cell-pad-y: .45rem; --xf-cell-pad-x: .55rem; }
+table.xf-datatable.xf-dt-comfortable { --xf-cell-pad-y: .65rem; --xf-cell-pad-x: .85rem; }
+table.xf-datatable.xf-dt-compact { --xf-cell-pad-y: .28rem; --xf-cell-pad-x: .4rem; }
+table.xf-datatable > :not(caption) > * > * { padding: var(--xf-cell-pad-y) var(--xf-cell-pad-x); }
+
+/* 统一搜索 / 过滤面板
+ * 默认折叠（display:none），由 .is-expanded 控制展开；
+ * 用语义变量着色，深浅主题自动适配，不硬编码颜色。 */
+.xf-dt-search-panel {
+    display: none;
+    margin-bottom: .75rem;
+    padding: .75rem .85rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+    background-color: var(--bs-tertiary-bg);
+}
+.xf-dt-search-panel.is-expanded { display: block; }
+.xf-dt-search-panel form { margin: 0; }
+
+/* 搜索面板内的标签与控件：比表单页更紧凑，保持整块高度可控 */
+.xf-dt-search-panel .form-label {
+    font-size: .8125rem;
+    color: var(--bs-secondary-color);
+    margin-bottom: .25rem;
+}
+
+/* 生效中的筛选控件：外圈主色描边，让用户一眼看出当前有哪些条件在起作用 */
+.xf-dt-search-panel .is-filtering {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 .15rem rgba(var(--bs-primary-rgb), .15);
+}
+
+/* 快捷筛选标签组（参照 FastAdmin 状态切换） */
+.xf-dt-quick-filters .xf-dt-quick {
+    transition: transform .12s ease, box-shadow .12s ease;
+}
+.xf-dt-quick-filters .xf-dt-quick:hover { transform: translateY(-1px); }
+.xf-dt-quick-filters .xf-dt-quick.active {
+    box-shadow: 0 0 0 .15rem rgba(var(--bs-primary-rgb), .12);
+    font-weight: 600;
+}
+.xf-dt-quick-filters .xf-dt-quick:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+}
+
+/* 多列排序序号徽标（单列排序不显示，避免视觉噪音） */
+.xf-datatable thead th[data-xf-sort-rank] { position: relative; }
+.xf-sort-rank {
+    font-size: .65rem;
+    line-height: 1;
+    padding: .2rem .3rem;
+    vertical-align: middle;
+    font-weight: 600;
+}
+
+/* 可排序表头：鼠标手势提示 */
+.xf-datatable thead th.dt-orderable-asc,
+.xf-datatable thead th.dt-orderable-desc { cursor: pointer; }
+
+/* 响应式：窄屏下面板控件单列铺满，避免多列挤压导致标签换行错乱 */
+@media (max-width: 575.98px) {
+    .xf-dt-search-panel .form-label { font-size: .75rem; }
+    .xf-dt-search-panel .row > [class*="col-"] { flex: 0 0 100%; max-width: 100%; }
+}
+
+/* 表头右内边距：DataTables 2.x 原生规则同时给 .dt-column-header 与 .dt-column-title
+ * 各 30px，叠加后每个表头右侧浪费 60px，是「内容展示面积小、白空一大片」的主因。
+ * 此处收敛为单层 22px（足够容纳排序/筛选图标），标题层归零。 */
+.xf-datatable .dt-column-title { padding-right: 0; }
+.xf-datatable .dt-column-header { padding-right: 22px; }
+
+/* 单元格内表单元素：统一收紧，保证「含控件的行」与纯文本行视觉等高 */
+.xf-datatable tbody td .form-control,
+.xf-datatable tbody td .form-select,
+.xf-datatable tbody td .form-check-input { margin-bottom: 0; }
+.xf-datatable tbody td .form-control:not(.form-control-sm):not(textarea),
+.xf-datatable tbody td .form-select:not(.form-select-sm) { padding-top: .3rem; padding-bottom: .3rem; }
+.xf-datatable tbody td .form-check.form-switch { min-height: auto; margin-bottom: 0; }
+.xf-datatable tbody td .xf-cell-progress { min-width: 80px; }
+.xf-datatable tbody td .xf-cell-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
 /* 选择列与明细列：固定窄宽、内容居中 */
 .xf-datatable .xf-dt-select-col,
@@ -4214,4 +4308,109 @@ table.dataTable td .btn-icon,
 }
 .form-check .form-check-input:disabled {
     cursor: not-allowed;
+}
+
+/* =====================================================================
+ * Footer 响应式链接组（自适应列数，替代固定 col-md-3 四列）
+ * 与 .footer / .landing-footer 设计变量保持同源
+ * ===================================================================== */
+.xf-footer-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1.5rem 1rem;
+}
+.xf-footer-groups + .xf-footer-divider {
+    border-top: 1px solid var(--bs-border-color);
+}
+.xf-footer-links,
+.footer-links a {
+    text-decoration: none;
+}
+.footer-links a:hover,
+.xf-footer-groups a:hover {
+    color: var(--bs-primary) !important;
+    text-decoration: underline;
+}
+
+/* =====================================================================
+ * 新增组合组件：SplitButton / TreeView / EntityHeader
+ * 仅定义自身结构样式，按钮/状态标签颜色沿用 Bootstrap 设计变量
+ * ===================================================================== */
+.xf-split-button > .btn:not(:last-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+.xf-split-button > .btn + .btn {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-left: 0;
+}
+.xf-split-button .dropdown-menu {
+    min-width: 11rem;
+}
+
+.xf-tree {
+    --xf-tree-indent: 1.25rem;
+    font-size: .9rem;
+}
+.xf-tree-node > .xf-tree-row {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .3rem .5rem;
+    border-radius: .375rem;
+    outline: none;
+}
+.xf-tree-node > .xf-tree-row:hover {
+    background-color: var(--bs-tertiary-bg);
+}
+.xf-tree-node > .xf-tree-row:focus-visible {
+    box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), .35);
+    background-color: var(--bs-primary-bg-subtle);
+}
+.xf-tree-toggle,
+.xf-tree-spacer {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    cursor: pointer;
+}
+.xf-tree-toggle:hover {
+    color: var(--bs-primary);
+}
+.xf-tree-children {
+    margin-left: var(--xf-tree-indent);
+    padding-left: .5rem;
+    border-left: 1px dashed var(--bs-border-color);
+}
+.xf-tree-node.is-disabled > .xf-tree-row {
+    opacity: .55;
+    cursor: not-allowed;
+}
+.xf-tree-empty {
+    text-align: center;
+}
+
+.xf-entity-header {
+    padding-bottom: .25rem;
+}
+.xf-entity-title {
+    line-height: 1.25;
+    word-break: break-word;
+}
+.xf-entity-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+.xf-entity-meta-item {
+    color: var(--bs-body-color);
 }

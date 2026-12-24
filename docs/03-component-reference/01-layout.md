@@ -76,7 +76,7 @@ echo XfAdmin::page([
 整页布局容器：组装 head/body/scripts，所有后台页面入口。
 
 > **类**：`zxf\XfAdmin\Components\Layout\Page`
-> **文件**：`src/Components/Layout/Page.php`（215 行）
+> **文件**：`src/Components/Layout/Page.php`（216 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -230,7 +230,7 @@ echo XfAdmin::sidenav([
 顶部导航栏（搜索/通知/用户菜单等）。
 
 > **类**：`zxf\XfAdmin\Components\Layout\Topbar`
-> **文件**：`src/Components/Layout/Topbar.php`（370 行）
+> **文件**：`src/Components/Layout/Topbar.php`（434 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -248,6 +248,10 @@ XfAdmin::topbar([
     'messages'      => ['count' => 7, 'title'=>'消息', 'items' => [['from'=>..,'avatar'=>..,'text'=>..,'time'=>..,'url'=>..,'unread'=>true]], 'all_url'=>'#'],
     'apps'          => ['items' => [['icon'=>'ti ti-mail','text'=>'邮件','url'=>'#','variant'=>'primary'], ...]],
     'search_modal'  => true,              // 点击搜索图标弹出全屏搜索模态（需 search=true）
+    'search_action' => '/search',         // 搜索提交地址（null=派发 xf:topbar-search 事件或联动页面表格）
+    'search_name'   => 'search',          // 搜索参数名
+    'search_method' => 'get',             // get | post
+    'search_hotkey' => 'Ctrl+K',          // 唤起搜索快捷键（前端绑定）
     'user'          => ['name'=>'张三','role'=>'管理员','avatar'=>'/a.jpg','items'=>[['text'=>'退出','icon'=>'ti ti-logout-2','url'=>'/logout']]],
     'right'         => '自定义HTML',     // 右侧附加插槽
     'container_fluid' => true,           // true=全宽容器 / false=居中容器
@@ -262,6 +266,10 @@ echo XfAdmin::topbar([
     'brand' => true,
     'search' => true,
     'search_placeholder' => 'Search...',
+    'search_action' => null,    // 搜索提交地址（null=仅派发 xf:topbar-search 事件，不整页跳转）
+    'search_name' => 'search',    // 搜索参数名
+    'search_method' => 'get',    // get | post
+    'search_hotkey' => 'Ctrl+K',    // 唤起搜索的快捷键提示（前端绑定）
     'search_modal' => false,    // 点击搜索图标弹出全屏模态（替代内联搜索框）
     'left' => null,
     'theme_toggle' => true,
@@ -284,7 +292,7 @@ echo XfAdmin::topbar([
 
 - `languages[]` 元素键：`active`
 
-> **渲染骨架**：主要 class `d-flex` `align-items-center` `gap-2` `topbar-item` `d-none` `d-xl-flex` `app-search` `d-sm-flex`
+> **渲染骨架**：主要 class `d-flex` `align-items-center` `gap-2` `topbar-item` `d-none` `d-sm-flex`
 
 **配置参数**
 
@@ -292,8 +300,12 @@ echo XfAdmin::topbar([
 |---|---|---|---|
 | `brand` | bool | `true` | 品牌信息（name/logo/url）；源码用法：`if (! $this->get('brand')) {` |
 | `search` | bool | `true` | 是否启用搜索；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
-| `search_placeholder` | string | `'Search...'` | 源码用法：`.'<input type="search" class="form-control topbar-search" name="search" placeholder="…` |
-| `search_modal` | bool | `false` | 点击搜索图标弹出全屏模态（替代内联搜索框）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
+| `search_placeholder` | string | `'Search...'` | 源码用法：`$ph = $this->escape($this->get('search_placeholder'));` |
+| `search_action` | mixed | `null` | 搜索提交地址（null=仅派发 xf:topbar-search 事件，不整页跳转） |
+| `search_name` | string | `'search'` | 搜索参数名 |
+| `search_method` | string | `'get'` | get \| post |
+| `search_hotkey` | string | `'Ctrl+K'` | 唤起搜索的快捷键提示（前端绑定） |
+| `search_modal` | bool | `false` | 点击搜索图标弹出全屏模态（替代内联搜索框） |
 | `left` | mixed | `null` | **内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组） |
 | `theme_toggle` | bool | `true` | 可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `fullscreen` | bool | `true` | 可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
@@ -316,7 +328,7 @@ echo XfAdmin::topbar([
 水平顶部导航（无限级子菜单 + Mega 面板）。
 
 > **类**：`zxf\XfAdmin\Components\Layout\TopNav` 等 `topNav` / `topnav`
-> **文件**：`src/Components/Layout/TopNav.php`（630 行）
+> **文件**：`src/Components/Layout/TopNav.php`（668 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -348,6 +360,10 @@ echo XfAdmin::topNav([
     'current_url' => null,
     'search' => false,
     'search_placeholder' => 'Search for something...',
+    'search_action' => null,    // 搜索提交地址（null=仅派发 xf:topbar-search 事件）
+    'search_name' => 'search',    // 搜索参数名
+    'search_method' => 'get',    // get | post
+    'search_hotkey' => 'Ctrl+K',    // 唤起搜索的快捷键提示
     'mega' => false,
     'left' => null,
     'languages' => [],
@@ -369,7 +385,7 @@ echo XfAdmin::topNav([
 - `menu[]` 元素键：`children`、`mega`、`icon`、`text`、`url`、`divider`、`title`、`disabled`、`badge`、`active`
 - `languages[]` 元素键：`active`
 
-> **渲染骨架**：主要 class `container-fluid` `topbar-menu` `d-flex` `align-items-center` `gap-2` `app-search` `topnav-search` `d-none`
+> **渲染骨架**：主要 class `container-fluid` `topbar-menu` `d-flex` `align-items-center` `gap-2` `topbar-item` `d-none` `d-sm-flex`
 
 **配置参数**
 
@@ -380,7 +396,11 @@ echo XfAdmin::topNav([
 | `menu` | array | `[]` | 菜单数据数组 |
 | `current_url` | mixed | `null` | 当前 URL（用于菜单自动高亮） |
 | `search` | bool | `false` | 是否启用搜索；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
-| `search_placeholder` | string | `'Search for something...'` | 源码用法：`.$this->escape($this->get('search_placeholder')).'">'` |
+| `search_placeholder` | string | `'Search for something...'` | 源码用法：`$ph = $this->escape($this->get('search_placeholder'));` |
+| `search_action` | mixed | `null` | 搜索提交地址（null=仅派发 xf:topbar-search 事件） |
+| `search_name` | string | `'search'` | 搜索参数名 |
+| `search_method` | string | `'get'` | get \| post |
+| `search_hotkey` | string | `'Ctrl+K'` | 唤起搜索的快捷键提示 |
 | `mega` | bool | `false` | 源码用法：`$mega = $this->get('mega');` |
 | `left` | mixed | `null` | **内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组） |
 | `languages` | array | `[]` |  |
@@ -477,7 +497,7 @@ echo XfAdmin::pageTitle([
 页面底部版权/链接区。
 
 > **类**：`zxf\XfAdmin\Components\Layout\Footer`
-> **文件**：`src/Components/Layout/Footer.php`（129 行）
+> **文件**：`src/Components/Layout/Footer.php`（140 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -499,6 +519,7 @@ XfAdmin::footer([
           ['title' => '产品', 'items' => [['label'=>'A','url'=>'/a'], ...]],
       ],
   ]);
+XfAdmin::badge('Powered by XfAdmin');
 ```
 
 <details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
@@ -518,6 +539,7 @@ echo XfAdmin::footer([
     'support' => null,    // 技术支持文案
     'brand_url' => null,    // 版权品牌跳转链接
     'groups' => [],    // 多列链接组 [{title, items:[{label,url}]}]
+    'divider' => false,    // 是否在链接组与版权行之间显示分隔线
 ]);
 ```
 
@@ -525,10 +547,10 @@ echo XfAdmin::footer([
 
 **数据结构**（数组元素可用键，由源码 `foreach` 解析）
 
-- `links[]` 元素键：`url`（默认 `#`）、`label`
+- `links[]` 元素键：`url`（默认 `#`）、`label`、`text`
 - `groups[]` 元素键：`title`、`items`
 
-> **渲染骨架**：主要 class `row` `footer-groups` `py-4` `col-6` `col-md-3` `fw-semibold` `mb-2` `list-unstyled`
+> **渲染骨架**：主要 class `xf-footer-groups` `footer-groups` `py-4` `xf-footer-group` `fw-semibold` `mb-2` `list-unstyled` `mb-0`
 
 **配置参数**
 
@@ -547,6 +569,7 @@ echo XfAdmin::footer([
 | `support` | mixed | `null` | 技术支持文案 |
 | `brand_url` | mixed | `null` | 版权品牌跳转链接 |
 | `groups` | array | `[]` | 多列链接组 [{title, items:[{label,url}]}] |
+| `divider` | bool | `false` | 是否在链接组与版权行之间显示分隔线；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 
@@ -1447,7 +1470,7 @@ echo XfAdmin::emptyState([
 落地页/营销首页（英雄区+特性+CTA）。
 
 > **类**：`zxf\XfAdmin\Components\Layout\Landing`
-> **文件**：`src/Components/Layout/Landing.php`（217 行）
+> **文件**：`src/Components/Layout/Landing.php`（316 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -1461,7 +1484,12 @@ XfAdmin::landing([
     'features'=> [['icon'=>'ti ti-bolt','title'=>'…','text'=>'…']],
     'pricing' => [['title'=>'专业版','price'=>'$99','features'=>[...],'highlight'=>true,'button'=>'选择']],
     'testimonials' => [['name'=>'张三','role'=>'CTO','avatar'=>'users/user-1.jpg','text'=>'…']],
-    'footer'  => ['text'=>'© 2026 …','links'=>[['text'=>'关于','url'=>'#']]],
+    'brand_url' => '/',                   // 品牌跳转地址
+    'cta_text' => '免费开始', 'cta_url' => '/register',
+    'search' => false,                    // 页头搜索框（复用 xf:topbar-search 契约）
+    'search_action' => null, 'search_name' => 'search',
+    'user' => ['name'=>'张三','role'=>'管理员','avatar'=>'users/user-2.jpg','items'=>[['text'=>'退出','url'=>'/logout']]],
+    'footer'  => ['text'=>'© 2026 …','links'=>[['label'=>'关于','url'=>'#']]],
 ]);
 ```
 
@@ -1470,7 +1498,17 @@ XfAdmin::landing([
 ```php
 echo XfAdmin::landing([
     'brand' => 'XfAdmin',
+    'brand_url' => null,
     'nav' => [],
+    'cta_text' => '免费开始',
+    'cta_url' => null,
+    'search' => false,
+    'search_action' => null,
+    'search_name' => 'search',
+    'search_method' => 'get',
+    'search_placeholder' => '搜索...',
+    'search_hotkey' => 'Ctrl+K',
+    'user' => false,
     'hero' => [],
     'stats' => [],
     'features' => [],
@@ -1484,22 +1522,28 @@ echo XfAdmin::landing([
 
 **数据结构**（数组元素可用键，由源码 `foreach` 解析）
 
-- `nav[]` 元素键：`url`（默认 `#`）、`text`
 - `hero[]` 元素键：`title`、`image`、`subtitle`、`primary`（默认 `立即体验`）、`secondary`（默认 `了解更多`）
 - `stats[]` 元素键：`value`、`label`
 - `features[]` 元素键：`icon`（默认 `ti ti-bolt`）、`title`、`text`
 - `pricing[]` 元素键：`highlight`、`title`、`price`、`features`、`button`（默认 `选择`）
 - `testimonials[]` 元素键：`avatar`、`text`、`name`、`role`
-- `footer[]` 元素键：`icon`（默认 `ti ti-bolt`）、`title`、`text`
-
-> **渲染骨架**：主要 class `landing-header` `navbar-brand` `fw-bold` `fs-4` `text-primary` `d-none` `d-md-flex` `gap-3`
 
 **配置参数**
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `brand` | string | `'XfAdmin'` | 品牌信息（name/logo/url）；源码用法：`$brand = $this->get('brand');` |
+| `brand_url` | mixed | `null` | 源码用法：`$brandUrl = $this->get('brand_url');` |
 | `nav` | array | `[]` | 导航项数组 |
+| `cta_text` | string | `'免费开始'` |  |
+| `cta_url` | mixed | `null` | 源码用法：`$ctaUrl = $this->get('cta_url');` |
+| `search` | bool | `false` | 是否启用搜索；源码用法：`if (! $this->get('search')) {` |
+| `search_action` | mixed | `null` | 源码用法：`$action = $this->get('search_action');` |
+| `search_name` | string | `'search'` |  |
+| `search_method` | string | `'get'` |  |
+| `search_placeholder` | string | `'搜索...'` |  |
+| `search_hotkey` | string | `'Ctrl+K'` |  |
+| `user` | bool | `false` | 用户信息（name/avatar/email/role 等）；源码用法：`$user = $this->get('user');` |
 | `hero` | array | `[]` |  |
 | `stats` | array | `[]` | 统计指标数组（如 `[['value'=>..,'label'=>..]]`） |
 | `features` | array | `[]` | 特性 / 功能列表 |
@@ -1669,7 +1713,7 @@ echo XfAdmin::adminBehaviors([
 后台主题提前应用脚本（置于 head 防首屏闪烁）。
 
 > **类**：`zxf\XfAdmin\Components\Layout\AdminThemeHead`
-> **文件**：`src/Components/Layout/AdminThemeHead.php`（52 行）
+> **文件**：`src/Components/Layout/AdminThemeHead.php`（50 行）
 > **依赖插件**：无
 
 **用法示例**

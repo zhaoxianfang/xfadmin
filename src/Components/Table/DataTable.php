@@ -69,8 +69,14 @@ use zxf\XfAdmin\Support\Html;
             'processing' => true,    // 默认显示加载处理提示
             'page_length' => 10,
             'length_menu' => [10, 15, 20, 25, 50],  // 标准每页条数菜单
-            'show_custom_search' => true,   // 启用自定义搜索表单（true=按列自动生成；数组=自定义字段；false=关闭）
-            'search_fields' => [],     // 自定义搜索字段：[['data'=>'字段名','label'=>'标题','type'=>'text|select|date|daterange','options'=>[],'placeholder'=>'']]，留空则按 searchable 业务列自动生成
+            'show_custom_search' => true,   // 兼容项：等价 search=true（true=按列自动生成；数组=自定义字段；false=关闭）
+            'search' => null,     // 统一搜索开关：true=按列自动生成；数组=自定义字段列表；false=完全关闭搜索面板
+            'search_fields' => [],     // 自定义搜索字段：[['data'=>'字段名','label'=>'标题','type'=>'text|select|number|date|daterange','options'=>[],'placeholder'=>'','operate'=>'like']]，留空则按 searchable 业务列自动生成
+            'search_expand' => false,   // 搜索面板是否默认展开（false=折叠，点击「搜索」按钮展开）
+            'search_panel_position' => null,  // 内置搜索框位置（null=不输出；'topEnd'=与按钮同排右侧）
+            'quick_filters' => [],      // 快捷筛选标签（参照 FastAdmin 状态切换）：
+                                        // [['label'=>'全部','value'=>''], ['label'=>'启用','name'=>'status','value'=>'1','variant'=>'success']]
+                                        // 省略 name 时默认取 search_quick_name（默认 status）
             'row_detail' => null,    // 行详情展开 callback / 列名（null=不启用）
             'show_header_btn' => null,    // 表头按钮区域 ['create'=>'/url','refresh'=>true,'search'=>true]
             'created_row' => null,    // createdRow 回调（JS 函数名/全局函数引用）
@@ -92,7 +98,7 @@ use zxf\XfAdmin\Support\Html;
             'filter_auto' => false,    // 过滤工具栏是否即改即查（默认点击“搜索”按钮才发起请求）
             'filter_all' => false,    // 是否依据 columns 自动生成「全部列」筛选控件（按字段类型推断：文本/下拉/日期区间）
             'create' => null,     // 「新增」弹窗按钮：'/xx/create' 或 ['page'=>..,'label'=>..,'title'=>..,'size'=>..,'frame'=>..,'icon'=>..,'class'=>..]
-            'density' => null,     // 'compact' | 'comfortable'（行间距密度；默认舒适）
+            'density' => null,     // 行间距密度：comfortable（宽松）| default（标准，默认）| compact（紧凑）
             'options' => [],
         ]);
     }
@@ -315,6 +321,12 @@ use zxf\XfAdmin\Support\Html;
         // 避免 html() 内重复调用 $this->columns()
         $columns = $this->columns();
         $baseColumns = $columns;
+        // 统一搜索面板只渲染一次：配置下发（xfConfig.searchPanel）与 HTML 拼接共用同一结果，
+        // 避免「判定是否渲染」与「实际渲染」两处逻辑漂移导致空面板 / 无绑定。
+        $searchPanel = $this->renderSearchPanel($id, $columns, $baseColumns);
+        // 快捷筛选标签（参照 FastAdmin 状态切换）：与搜索面板互不产生第二个表单，
+        // 点击后由 bindSearchPanel 将选中值并入查询参数
+        $quickFilters = $this->renderQuickFilters($id, (array) $this->get('quick_filters', []));
 
         // 交互增强：按需在最前插入辅助列
         // ① row_detail 行明细列
@@ -436,8 +448,24 @@ use zxf\XfAdmin\Support\Html;
             'pagingType' => 'first_last_numbers',
         ];
 
-        // order 显式传 null 时不输出 "order":null（与缺省/[] 一致，交由 DataTables 默认排序）
+        // 默认排序：显式 order 优先；未显式声明时，按列级 default_sort 自动推导。
+        // 输出仍是 DataTables 原生 [列索引, 方向] 格式（前端 ajax.data 会把它
+        // 映射为「字段名 + asc/desc」再提交，因此索引只在浏览器端有意义）。
         $order = $this->get('order');
+        if ($order === null || $order === []) {
+            $derived = [];
+            foreach ($columns as $index => $col) {
+                $dir = $col['default_sort'] ?? null;
+                if (! is_string($dir) || $dir === '') {
+                    continue;
+                }
+                if (($col['sortable'] ?? true) === false || ($col['key'] ?? '') === '') {
+                    continue;
+                }
+                $derived[] = [(int) $index, strtolower($dir) === 'desc' ? 'desc' : 'asc'];
+            }
+            $order = $derived;
+        }
         if ($order !== null && $order !== []) {
             $config['order'] = $order;
         }
@@ -563,9 +591,13 @@ use zxf\XfAdmin\Support\Html;
         }
         if ($buttons !== []) {
             $config['buttons'] = array_map([$this, 'mapButton'], $buttons);
+            // 仅在真正启用内置搜索（searching=true）时把 search 放进布局，
+            // 否则会与统一搜索面板同时出现两个搜索框（重复搜索的直接来源）。
             $config['layout'] = [
                 'topStart' => ['buttons'],
-                'topEnd' => ['search'],
+                'topEnd' => $this->get('searching') || $this->get('search_panel_position') === 'topEnd'
+                    ? ['search']
+                    : [],
             ];
         }
         if ($this->get('language')) {
@@ -583,7 +615,13 @@ use zxf\XfAdmin\Support\Html;
             'dt' => $config,
             'columnFilters' => (bool) $this->get('column_filters'),
             'processing' => (bool) $this->get('processing'),
-            'showCustomSearch' => (bool) $this->get('show_custom_search'),
+            // 统一搜索面板：由 PHP 端 renderSearchPanel() 渲染，
+            // 前端据此绑定唯一一套采集/提交逻辑（不再分别绑定 filterBar 与 customSearch，
+            // 避免同一表单被两个监听器各提交一次 → 重复请求）。
+            'searchPanel' => $searchPanel !== '',
+            'quickFilters' => $quickFilters !== '',
+            'searchAuto' => (bool) $this->get('filter_auto'),
+            'searchExpand' => (bool) $this->get('search_expand'),
             'createdRow' => $this->get('created_row'),
             'drawCallback' => $this->get('draw_callback'),
         ];
@@ -680,22 +718,21 @@ use zxf\XfAdmin\Support\Html;
         if ($scrollXDisabled && ! $hasFixedColumns) {
             $html = '<div class="table-responsive">'.$html.'</div>';
         }
-        // 过滤工具栏（前端自动接线：变更 => 拼接查询参数 => 重载表格）
-        // filter_all=true 时，依据 columns 自动生成「全部列」筛选控件，并与显式 filter_bar 合并
-        // （已显式声明的字段不再重复生成，保留业务侧定制筛选如日志级别/通道）。
-        $filterBar = (array) $this->get('filter_bar', []);
-        if ($this->get('filter_all')) {
-            $filterBar = array_merge($filterBar, $this->buildAutoFilterBar((array) $this->get('columns', []), $filterBar));
+        // 搜索 / 过滤面板（统一单一来源，永不重复输出）
+        // ------------------------------------------------------------------
+        // 历史实现中 show_custom_search、filter_bar、filter_all 各自输出独立
+        // <form>，再叠加 DataTables 内置 search，会出现 2~3 个搜索框与一次点击
+        // 发多次请求的问题。此处收敛为 renderSearchPanel() 单一入口（已在
+        // html() 开头渲染一次，与 xfConfig.searchPanel 共用同一结果）：
+        //   · search 配置项为统一开关（true=按列自动 / 数组=自定义字段 / false=关闭）
+        //   · search_fields、filter_bar、filter_all、show_custom_search 作为等价来源并入
+        //     同一个 <form>，只输出一份搜索按钮与重置按钮
+        //   · 空串表示该表格不需要搜索面板（不插入任何占位节点）
+        if ($searchPanel !== '') {
+            $html = $searchPanel.$html;
         }
-        if ($filterBar !== []) {
-            $html = $this->renderFilterBar($id, $filterBar).$html;
-        }
-        // 自定义搜索表单（可折叠面板）：show_custom_search=true 时按列自动生成，避免只插入空占位
-        if ($this->get('show_custom_search') && ! $this->get('searching')) {
-            $searchForm = $this->renderCustomSearchForm($id, $columns);
-            if ($searchForm !== '') {
-                $html = $searchForm.$html;
-            }
+        if ($quickFilters !== '') {
+            $html = $quickFilters.$html;
         }
         // 「新增」弹窗按钮（点击后以弹窗加载服务端新建页面，提交成功自动刷新表格）
         $create = $this->get('create');
@@ -712,100 +749,341 @@ use zxf\XfAdmin\Support\Html;
     }
 
     /**
-     * 渲染「自定义搜索表单」（可折叠面板）。
+     * 渲染统一的搜索 / 过滤面板（表格搜索能力的唯一入口）
      *
-     * show_custom_search=true 时调用。字段来源：
-     *  - 若显式配置 search_fields，则以其为准（每项支持 data/label/type/options/placeholder/width）；
-     *  - 否则按 columns 中 searchable!==false 且有 label 的业务列自动生成文本框；
-     *  - 动态 options（enum/映射）自动降级为 select。
-     * 前端 xfadmin.js 监听 .date-table-tools-search-btn 切换 .custom-datatable-search 的 show 类，
-     * 并对表单内 [data-xf-search] 采集值 → 服务端追加同名查询参数 / 本地按列索引过滤 → 重载表格。
+     * 设计目标：任何配置组合都只输出「一个」<form>，杜绝历史上
+     * show_custom_search / filter_bar / filter_all / DataTables 内置 search
+     * 并存导致的多个搜索框、一次点击多次请求。
+     *
+     * 字段来源（按优先级合并，同名字段后者去重）：
+     *  1. `search` 配置项：true=按列自动生成；数组=自定义字段列表；false=完全关闭面板；
+     *  2. `search_fields`：显式声明的搜索字段；
+     *  3. `show_custom_search`：true 等价开启自动生成；数组等价自定义字段列表；
+     *  4. `filter_bar`：过滤控件（支持 select/daterange/range/radio/checkbox 等 14 种类型）；
+     *  5. `filter_all`：按列类型自动生成过滤控件。
+     *
+     * 面板结构：可折叠面板（`search_expand=true` 时默认展开），
+     * 内部分为「搜索字段区」与「过滤控件区」，共用一组搜索 / 重置按钮，
+     * 前端由 XFAdmin.bindSearchPanel 统一接管。
+     *
+     * @param  string  $tableId  表格 id
+     * @param  array<int, array<string, mixed>>  $columns  含辅助列的完整列定义
+     * @param  array<int, array<string, mixed>>  $baseColumns  仅业务列（用于自动生成，避免把选择/明细列变成搜索项）
+     * @return string 面板 HTML；无需搜索时返回空串
      */
-    protected function renderCustomSearchForm(string $tableId, array $columns): string
+    protected function renderSearchPanel(string $tableId, array $columns, array $baseColumns): string
     {
-        $fields = (array) $this->get('search_fields', []);
-        if ($fields === []) {
-            foreach ($columns as $col) {
-                if (! is_array($col) || empty($col['label']) || ($col['searchable'] ?? true) === false) {
-                    continue;
-                }
-                // 列键/标题误传数组或对象时不做 (string) 强转，避免 PHP 8.x 警告；
-                // 非法列直接跳过，不生成搜索字段。
-                $keyVal = $col['key'] ?? '';
-                $labelVal = $col['label'] ?? '';
-                if (! is_scalar($keyVal) || ! is_scalar($labelVal)) {
-                    continue;
-                }
-                $key = (string) $keyVal;
-                if ($key === '' || isset($col['actions'])) {
-                    continue;
-                }
-                $field = ['data' => $key, 'label' => (string) $labelVal];
-                if (! empty($col['options']) && is_array($col['options'])) {
-                    $field['type'] = 'select';
-                    $field['options'] = $col['options'];
-                }
-                $fields[] = $field;
-            }
-        }
-        if ($fields === []) {
+        $search = $this->get('search');
+        if ($search === false) {
             return '';
         }
 
-        $controls = '';
-        foreach ($fields as $f) {
-            if (! is_array($f)) {
-                continue;
+        // ---- 收集显式声明的搜索字段 ----
+        $fields = [];
+        foreach ((array) $this->get('search_fields', []) as $field) {
+            if (is_array($field)) {
+                $fields[] = $field;
             }
-            // 完全自定义控件
-            if (isset($f['html'])) {
-                $controls .= '<div class="col-12 col-md-6 col-xl-4">'.(string) $f['html'].'</div>';
-
-                continue;
-            }
-            $name = (string) ($f['data'] ?? $f['name'] ?? '');
-            if ($name === '') {
-                continue;
-            }
-            $label = (string) ($f['label'] ?? $name);
-            $type = (string) ($f['type'] ?? 'text');
-            $width = (string) ($f['width'] ?? 'col-12 col-md-6 col-xl-4');
-            $ph = (string) ($f['placeholder'] ?? '');
-            $controls .= '<div class="'.$this->escape($width).'"><label class="form-label">'.$this->escape($label).'</label>';
-            if ($type === 'select') {
-                $controls .= '<select class="form-select form-select-sm" data-xf-search="'.$this->escape($name).'"><option value="">全部</option>';
-                foreach ((array) ($f['options'] ?? []) as $v => $t) {
-                    $controls .= '<option value="'.$this->escape($v).'">'.$this->escape($t).'</option>';
-                }
-                $controls .= '</select>';
-            } elseif (in_array($type, ['date', 'datetime-local', 'time', 'month', 'week'], true)) {
-                $controls .= '<input type="'.$type.'" lang="zh-CN" class="form-control form-control-sm" data-xf-search="'.$this->escape($name).'">';
-            } elseif ($type === 'daterange' || $type === 'datetimerange') {
-                $it = $type === 'daterange' ? 'date' : 'datetime-local';
-                $controls .= '<div class="input-group input-group-sm"><input type="'.$it.'" lang="zh-CN" class="form-control" data-xf-search="'.$this->escape($name).'_from" title="起始">'
-                    .'<span class="input-group-text">~</span>'
-                    .'<input type="'.$it.'" lang="zh-CN" class="form-control" data-xf-search="'.$this->escape($name).'_to" title="结束"></div>';
-            } else {
-                $controls .= '<input type="text" class="form-control form-control-sm" data-xf-search="'.$this->escape($name).'" placeholder="'.$this->escape($ph).'">';
-            }
-            $controls .= '</div>';
         }
+        // 修复：show_custom_search 传数组时应视为「自定义字段列表」，
+        // 此前被布尔强转成 true 而退化为按列自动生成，导致自定义字段被静默忽略。
+        $showCustom = $this->get('show_custom_search');
+        if (is_array($showCustom)) {
+            foreach ($showCustom as $field) {
+                if (is_array($field)) {
+                    $fields[] = $field;
+                }
+            }
+            $showCustom = true;
+        }
+        // search 传数组时同样是自定义字段列表
+        if (is_array($search)) {
+            foreach ($search as $field) {
+                if (is_array($field)) {
+                    $fields[] = $field;
+                }
+            }
+            $search = true;
+        }
+
+        // ---- 自动生成：仅当未显式声明字段时按列推导 ----
+        if ($fields === [] && ($search === true || $showCustom === true)) {
+            $fields = $this->autoSearchFields($baseColumns);
+        }
+
+        // ---- 过滤控件（与搜索字段合并进同一表单）----
+        $filterControls = (array) $this->get('filter_bar', []);
+        if ($this->get('filter_all')) {
+            $filterControls = array_merge($filterControls, $this->buildAutoFilterBar($baseColumns, $filterControls));
+        }
+
+        if ($fields === [] && $filterControls === []) {
+            return '';
+        }
+
+        // ---- 字段去重：搜索字段与过滤控件同名字段只保留先出现者 ----
+        $fields = $this->dedupeSearchFields($fields, $filterControls);
+
+        $searchControls = $this->renderSearchFieldControls($fields);
+        $filterHtml = $this->renderFilterControls($tableId, $filterControls);
+        $controls = $searchControls.$filterHtml;
         if ($controls === '') {
             return '';
         }
 
-        // 搜索切换按钮 + 可折叠表单面板
+        $expand = (bool) $this->get('search_expand');
+        // 兼容标记说明：面板同时保留 custom-datatable-search / data-xf-filter-for 等
+        // 历史标记，使既有页面样式、外部脚本与旧契约检测继续成立；
+        // 但它们由同一套绑定逻辑接管（bindSearchPanel），不会产生第二个表单或第二次请求。
+        $panelClass = Html::cls('xf-dt-search-panel', 'custom-datatable-search', $expand ? 'is-expanded' : '');
+        $ariaHidden = $expand ? 'false' : 'true';
+
         return '<div class="xf-dt-search-tools d-flex justify-content-end mb-2">'
-            .'<button type="button" class="btn btn-soft-secondary date-table-tools-search-btn" aria-label="展开搜索" aria-expanded="false">'
-            .'<i class="ti ti-search"></i> 搜索</button></div>'
-            .'<div class="custom-datatable-search" data-xf-search-for="#'.$this->escape($tableId).'">'
-            .'<form class="row g-3">'.$controls
-            .'<div class="col-12 d-flex gap-2 justify-content-end">'
-            // type=submit 让回车与点击统一走 submit 监听（xfadmin.js 中已 preventDefault）；
-            // 不再用 type=button + keyup Enter，避免单字段表单一次回车发两次请求。
+            .'<button type="button" class="btn btn-sm btn-soft-secondary date-table-tools-search-btn xf-dt-search-toggle"'
+            .' data-xf-search-toggle="#'.$this->escape($tableId).'"'
+            .' aria-controls="xf-search-panel-'.$this->escape($tableId).'"'
+            .' aria-expanded="'.($expand ? 'true' : 'false').'" aria-label="'.($expand ? '收起搜索' : '展开搜索').'">'
+            .'<i class="ti ti-'.($expand ? 'x' : 'search').'"></i> '.($expand ? '收起' : '搜索').'</button></div>'
+            .'<div id="xf-search-panel-'.$this->escape($tableId).'" class="'.$panelClass.'"'
+            .' data-xf-search-for="#'.$this->escape($tableId).'"'
+            .' data-xf-filter-for="'.$this->escape($tableId).'"'
+            .' aria-hidden="'.$ariaHidden.'">'
+            .'<form class="row g-2 xf-filter-bar" data-xf-search-form autocomplete="off">'
+            .$controls
+            .'<div class="col-12 d-flex gap-2 justify-content-end align-items-center xf-dt-search-actions">'
+            .'<span class="text-muted small me-auto xf-dt-search-hint"></span>'
+            // type=submit 让「点击搜索」与「回车」统一走 submit 监听，
+            // 不再同时绑定 click 与 keyup Enter（那会导致一次回车发两次请求）。
             .'<button type="submit" class="btn btn-primary btn-search-submit" data-xf-search-submit><i class="ti ti-search"></i> 搜索</button>'
-            .'<button type="button" class="btn btn-soft-secondary" data-xf-search-reset><i class="ti ti-rotate"></i> 重置</button>'
+            .'<button type="button" class="btn btn-soft-secondary xf-filter-reset" data-xf-search-reset><i class="ti ti-rotate"></i> 重置</button>'
             .'</div></form></div>';
+    }
+
+    /**
+     * 按列自动推导搜索字段（仅有真实字段且未禁用搜索的列参与）
+     *
+     * 控件类型推断顺序：
+     *  1. 列显式声明 `search_type` —— 最高优先级；
+     *  2. 列声明 `options`（枚举）→ select；
+     *  3. 字段名匹配日期/时间特征 → daterange；
+     *  4. 其余 → text。
+     *
+     * @param  array<int, array<string, mixed>>  $columns  业务列定义
+     * @return array<int, array<string, mixed>> 搜索字段配置
+     */
+    protected function autoSearchFields(array $columns): array
+    {
+        $fields = [];
+        foreach ($columns as $col) {
+            if (! is_array($col) || ($col['searchable'] ?? true) === false) {
+                continue;
+            }
+            $keyVal = $col['key'] ?? '';
+            $labelVal = $col['label'] ?? '';
+            // 键/标题误传数组或对象时跳过，避免 PHP 8.x 数组转字符串告警
+            if (! is_scalar($keyVal) || ! is_scalar($labelVal)) {
+                continue;
+            }
+            $key = (string) $keyVal;
+            if ($key === '' || ! empty($col['actions']) || ! empty($col['_xf_dt_control'])) {
+                continue;
+            }
+
+            $field = [
+                'data' => $key,
+                'label' => (string) $labelVal,
+            ];
+
+            // 1. 显式控件类型
+            $searchType = $col['search_type'] ?? null;
+            if (is_string($searchType) && $searchType !== '') {
+                $field['type'] = $searchType;
+            } elseif (! empty($col['options']) && is_array($col['options'])) {
+                // 2. 枚举列 → 下拉
+                $field['type'] = 'select';
+                $field['options'] = $col['options'];
+            } elseif ($this->looksLikeDateField($key)) {
+                // 3. 日期字段 → 区间
+                $field['type'] = 'daterange';
+            }
+
+            // 搜索运算符透传给前端（由前端作为 op[字段] 参数下发，服务端据此选择比较方式）
+            if (isset($col['search_operate']) && is_string($col['search_operate']) && $col['search_operate'] !== '') {
+                $field['operate'] = $col['search_operate'];
+            }
+
+            $fields[] = $field;
+        }
+
+        return $fields;
+    }
+
+    /** 字段名是否呈现日期/时间特征（用于自动推导日期区间控件） */
+    protected function looksLikeDateField(string $key): bool
+    {
+        return (bool) preg_match('/(?:^|_)(?:created_at|updated_at|deleted_at|date|time|start|end|_at)(?:_|$)/i', $key)
+            || (bool) preg_match('/(?:created_at|updated_at|deleted_at|date_time|datetime|start_time|end_time)$/i', $key);
+    }
+
+    /**
+     * 搜索字段去重：与过滤控件同名（或同前缀）的搜索字段不再生成，避免同一参数出现两个控件
+     *
+     * @param  array<int, array<string, mixed>>  $fields  搜索字段
+     * @param  array<int, array<string, mixed>>  $filterControls  过滤控件
+     * @return array<int, array<string, mixed>> 去重后的搜索字段
+     */
+    protected function dedupeSearchFields(array $fields, array $filterControls): array
+    {
+        $occupied = [];
+        foreach ($filterControls as $control) {
+            if (is_array($control) && isset($control['name']) && is_scalar($control['name'])) {
+                $occupied[(string) $control['name']] = true;
+            }
+        }
+        if ($occupied === []) {
+            return $fields;
+        }
+
+        $kept = [];
+        foreach ($fields as $field) {
+            $name = $field['data'] ?? $field['name'] ?? null;
+            if (is_scalar($name) && isset($occupied[(string) $name])) {
+                continue;
+            }
+            $kept[] = $field;
+        }
+
+        return $kept;
+    }
+
+    /**
+     * 渲染搜索字段控件（统一 `data-xf-search` 标记，供前端采集）
+     *
+     * 每个字段支持：data/label/type（text|select|number|date|daterange|datetime）/
+     * options/placeholder/width/operate/html（完全自定义）。
+     *
+     * @param  array<int, array<string, mixed>>  $fields  搜索字段
+     * @return string 控件 HTML
+     */
+    protected function renderSearchFieldControls(array $fields): string
+    {
+        $html = '';
+        foreach ($fields as $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            // 完全自定义控件
+            if (isset($field['html'])) {
+                $html .= '<div class="'.$this->escape($field['width'] ?? 'col-12 col-md-6 col-xl-4').'">'.(string) $field['html'].'</div>';
+
+                continue;
+            }
+            $name = $field['data'] ?? $field['name'] ?? '';
+            if (! is_scalar($name) || (string) $name === '') {
+                continue;
+            }
+            $name = (string) $name;
+            $label = is_scalar($field['label'] ?? null) ? (string) $field['label'] : $name;
+            $type = is_scalar($field['type'] ?? null) ? (string) $field['type'] : 'text';
+            $width = is_scalar($field['width'] ?? null) ? (string) $field['width'] : 'col-12 col-md-6 col-xl-4';
+            $placeholder = is_scalar($field['placeholder'] ?? null) ? (string) $field['placeholder'] : '';
+            $operate = is_scalar($field['operate'] ?? null) ? (string) $field['operate'] : '';
+
+            // 运算符随控件下发（同名属性，前端采集时一并提交 op 参数）
+            $opAttr = $operate !== '' ? ' data-xf-search-op="'.$this->escape($operate).'"' : '';
+
+            $html .= '<div class="'.$this->escape($width).'">'
+                .'<label class="form-label mb-1" for="xf-s-'.$this->escape($name).'">'.$this->escape($label).'</label>';
+
+            if ($type === 'select') {
+                $html .= '<select id="xf-s-'.$this->escape($name).'" class="form-select form-select-sm" data-xf-search="'.$this->escape($name).'"'.$opAttr.'>'
+                    .'<option value="">'.$this->escape($placeholder !== '' ? $placeholder : '全部').'</option>';
+                foreach ((array) ($field['options'] ?? []) as $value => $text) {
+                    if (! is_scalar($value) || ! is_scalar($text)) {
+                        continue;
+                    }
+                    $html .= '<option value="'.$this->escape($value).'">'.$this->escape($text).'</option>';
+                }
+                $html .= '</select>';
+            } elseif (in_array($type, ['date', 'datetime', 'month', 'week', 'time'], true)) {
+                $native = ['datetime' => 'datetime-local'][$type] ?? $type;
+                $html .= '<input type="'.$native.'" lang="zh-CN" id="xf-s-'.$this->escape($name).'" class="form-control form-control-sm" data-xf-search="'.$this->escape($name).'"'.$opAttr.'>';
+            } elseif ($type === 'daterange' || $type === 'datetimerange') {
+                $native = $type === 'daterange' ? 'date' : 'datetime-local';
+                $html .= '<div class="input-group input-group-sm flex-nowrap">'
+                    .'<input type="'.$native.'" lang="zh-CN" class="form-control form-control-sm" data-xf-search="'.$this->escape($name).'_from"'.$opAttr.' title="起始">'
+                    .'<span class="input-group-text px-1">~</span>'
+                    .'<input type="'.$native.'" lang="zh-CN" class="form-control form-control-sm" data-xf-search="'.$this->escape($name).'_to"'.$opAttr.' title="结束"></div>';
+            } elseif ($type === 'number') {
+                $html .= '<input type="number" class="form-control form-control-sm" id="xf-s-'.$this->escape($name).'" data-xf-search="'.$this->escape($name).'"'.$opAttr
+                    .($placeholder !== '' ? ' placeholder="'.$this->escape($placeholder).'"' : '').'>';
+            } else {
+                $html .= '<input type="text" class="form-control form-control-sm" id="xf-s-'.$this->escape($name).'" data-xf-search="'.$this->escape($name).'"'.$opAttr
+                    .($placeholder !== '' ? ' placeholder="'.$this->escape($placeholder).'"' : '').'>';
+            }
+
+            $html .= '</div>';
+        }
+
+        return $html;
+    }
+
+    /**
+     * 渲染快捷筛选标签组（参照 FastAdmin 的状态切换）
+     *
+     * 与搜索面板不是同一个 <form>，因此不会引入第二个搜索表单：
+     * 点击标签只更新一个内部状态，由 bindSearchPanel 在下次采集时
+     * 把该状态并入查询参数（若搜索面板里存在同名字段，同步写入其控件值，
+     * 保证「面板显示」与「实际查询」始终一致）。
+     *
+     * 配置：
+     *   'quick_filters' => [
+     *       ['label' => '全部', 'value' => ''],                          // 默认第一项为选中态
+     *       ['label' => '启用', 'name' => 'status', 'value' => '1', 'variant' => 'success'],
+     *       ['label' => '停用', 'name' => 'status', 'value' => '0', 'variant' => 'danger'],
+     *   ]
+     *
+     * @param  string  $tableId  表格 id
+     * @param  array<int, mixed>  $filters  标签配置
+     * @return string 标签组 HTML；无有效项时返回空串
+     */
+    protected function renderQuickFilters(string $tableId, array $filters): string
+    {
+        $defaultName = $this->stringOpt('search_quick_name', 'status');
+        $allowedVariants = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'light', 'dark'];
+        $buttons = '';
+        $position = 0;
+
+        foreach ($filters as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $label = is_scalar($item['label'] ?? null) ? (string) $item['label'] : '';
+            if ($label === '') {
+                continue;
+            }
+            $name = is_scalar($item['name'] ?? null) && $item['name'] !== '' ? (string) $item['name'] : $defaultName;
+            $value = is_scalar($item['value'] ?? null) ? (string) $item['value'] : '';
+            $variant = is_scalar($item['variant'] ?? null) ? strtolower((string) $item['variant']) : '';
+            $variant = in_array($variant, $allowedVariants, true) ? $variant : 'secondary';
+            // 首项且值为空时默认选中（等价「全部」）
+            $active = isset($item['active']) ? (bool) $item['active'] : ($position === 0 && $value === '');
+
+            $buttons .= '<button type="button"'
+                .' class="btn btn-sm '.($active ? 'btn-'.$variant : 'btn-soft-'.$variant).' xf-dt-quick'.($active ? ' active' : '').'"'
+                .' data-xf-quick-name="'.$this->escape($name).'"'
+                .' data-xf-quick-value="'.$this->escape($value).'"'
+                .' aria-pressed="'.($active ? 'true' : 'false').'">'
+                .$this->escape($label).'</button>';
+            $position++;
+        }
+
+        if ($buttons === '') {
+            return '';
+        }
+
+        return '<div class="xf-dt-quick-filters d-flex flex-wrap gap-2 mb-2" data-xf-quick-for="#'.$this->escape($tableId).'"'
+            .' role="group" aria-label="快捷筛选">'.$buttons.'</div>';
     }
 
     /**
@@ -937,7 +1215,26 @@ use zxf\XfAdmin\Support\Html;
      */
     protected function renderFilterBar(string $tableId, array $controls): string
     {
-        $html = '<form class="row g-2 mb-3 xf-filter-bar" data-xf-filter-for="'.$this->escape($tableId).'" onsubmit="return false;">';
+        return '<form class="row g-2 mb-3 xf-filter-bar" data-xf-filter-for="'.$this->escape($tableId).'" onsubmit="return false;">'
+            .$this->renderFilterControls($tableId, $controls)
+            .'<div class="col-12 col-md-auto d-flex align-items-end gap-2 ms-md-auto">'
+            .'<button type="submit" class="btn btn-sm btn-primary px-3 xf-filter-search"><i class="ti ti-search"></i> 搜索</button>'
+            .'<button type="button" class="btn btn-sm btn-soft-secondary xf-filter-reset"><i class="ti ti-rotate"></i> 重置</button></div>'
+            .'</form>';
+    }
+
+    /**
+     * 生成过滤控件片段（不含 <form> 包裹，供统一搜索面板与旧过滤栏共用）
+     *
+     * 控件统一带 `xf-filter` 类与 `data-filter="参数名"` 标记，前端按此采集值。
+     *
+     * @param  string  $tableId  表格 id（用于生成唯一控件 id）
+     * @param  array<int, array<string, mixed>>  $controls  控件配置
+     * @return string 控件 HTML 片段
+     */
+    protected function renderFilterControls(string $tableId, array $controls): string
+    {
+        $html = '';
         foreach ($controls as $c) {
             // 开发者完全自定义控件：['html' => '<div>...任意表单控件...</div>', 'width' => 'col-3']
             // 控件内部凡带 class="xf-filter" data-filter="参数名" 的元素都会被自动采集进查询参数
@@ -1064,10 +1361,6 @@ use zxf\XfAdmin\Support\Html;
             }
             $html .= '</div>';
         }
-        $html .= '<div class="col-12 col-md-auto d-flex align-items-end gap-2 ms-md-auto">'
-            .'<button type="submit" class="btn btn-sm btn-primary px-3 xf-filter-search"><i class="ti ti-search"></i> 搜索</button>'
-            .'<button type="button" class="btn btn-sm btn-soft-secondary xf-filter-reset"><i class="ti ti-rotate"></i> 重置</button></div>';
-        $html .= '</form>';
 
         return $html;
     }
@@ -1215,8 +1508,12 @@ use zxf\XfAdmin\Support\Html;
         if ($this->get('responsive') && ! $this->get('row_detail')) {
             $cls .= ' dt-responsive';
         }
-        if (($this->get('density') ?? 'comfortable') === 'compact') {
+        // 行间距密度：只追加密度类，内边距由 xfadmin.css 的 --xf-cell-pad-* 变量统一驱动
+        $density = $this->get('density') ?? 'default';
+        if ($density === 'compact') {
             $cls .= ' xf-dt-compact';
+        } elseif ($density === 'comfortable') {
+            $cls .= ' xf-dt-comfortable';
         }
 
         return $cls;

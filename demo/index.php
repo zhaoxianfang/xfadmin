@@ -62,7 +62,7 @@ use zxf\XfAdmin\XfAdmin;
 
 XfAdmin::config(array_replace(require __DIR__.'/../config/xfadmin.php', [
     'assets_url' => $__xfAssetPrefix,
-    'version' => '1.0.1',
+    'version' => XfAdmin::VERSION,
 ]));
 
 $menu = [
@@ -71,6 +71,7 @@ $menu = [
     ['text' => '组件展示', 'icon' => 'ti ti-components', 'url' => '/widgets'],
     ['text' => '业务应用', 'icon' => 'ti ti-apps', 'url' => '/apps'],
     ['text' => '顶部导航', 'icon' => 'ti ti-layout-navbar', 'url' => '/topnav'],
+    ['text' => '实体详情模板', 'icon' => 'ti ti-file-description', 'url' => '/entity'],
     ['text' => '落地页', 'icon' => 'ti ti-world', 'url' => '/landing'],
     ['text' => '表格与数据', 'icon' => 'ti ti-table', 'url' => '/tables'],
     ['text' => '表单', 'icon' => 'ti ti-forms', 'url' => '/forms'],
@@ -117,6 +118,7 @@ match ($route) {
     'apps' => require __DIR__.'/pages/apps.php',
     'landing' => require __DIR__.'/pages/landing.php',
     'topnav' => require __DIR__.'/pages/topnav.php',
+    'entity' => require __DIR__.'/pages/entity.php',
     'widgets' => require __DIR__.'/pages/widgets.php',
     'tables' => require __DIR__.'/pages/tables.php',
     'forms' => require __DIR__.'/pages/forms.php',

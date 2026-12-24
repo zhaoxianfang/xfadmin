@@ -162,7 +162,7 @@ class I18n extends Component
 
         foreach ($demoKeys as $key => $value) {
             $html .= '<tr><td><code>'.$this->escape($key).'</code></td>'
-                .'<td><input type="text" class="form-control form-control-sm" value="'.$this->escape((string) $value).'"></td>'
+                .'<td><input type="text" class="form-control form-control-sm" value="'.$this->escape($this->scalarText($value)).'"></td>'
                 .'<td><span class="badge text-bg-success">已翻译</span></td></tr>';
         }
         $html .= '</tbody></table></div><div class="card-footer text-end">'

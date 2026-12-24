@@ -22,6 +22,9 @@ final class Assets
 
     private ?string $version = null;
 
+    /** CSP nonce（null 表示不输出 nonce 属性；设置后所有 script/style 标签统一携带） */
+    private ?string $nonce = null;
+
     /** @var array<string,bool> 已加载插件 */
     private array $plugins = [];
 
@@ -265,6 +268,35 @@ final class Assets
         return $this;
     }
 
+    /**
+     * 设置 CSP nonce（用于严格 CSP 环境下的 script-src 'nonce-xxx' 策略）
+     *
+     * 默认 null（不输出 nonce 属性），因此对未启用 CSP 的项目零行为变化；
+     * 设置后 head()/scripts() 输出的每个 <script>/<style> 标签都会携带 nonce。
+     *
+     * @param  ?string  $nonce  nonce 值（null 关闭；非法字符自动忽略以保证属性安全）
+     */
+    public function setNonce(?string $nonce): self
+    {
+        $nonce = $nonce === null ? null : trim($nonce);
+        // nonce 只允许 base64 字符集（含 URL-safe 变体），其余一律忽略，避免属性注入
+        $this->nonce = ($nonce === null || $nonce === '' || preg_match('/^[A-Za-z0-9+\/=_-]+$/', $nonce) !== 1) ? null : $nonce;
+
+        return $this;
+    }
+
+    /** 当前 nonce（未设置返回 null） */
+    public function nonce(): ?string
+    {
+        return $this->nonce;
+    }
+
+    /** nonce 属性片段（未设置时为空串，保证零行为变化） */
+    private function nonceAttr(): string
+    {
+        return $this->nonce === null ? '' : ' nonce="'.Html::escape($this->nonce).'"';
+    }
+
     /** 生成资源完整 URL */
     public function url(string $path): string
     {
@@ -376,7 +408,8 @@ final class Assets
     {
         $this->headRendered = true;
 
-        $html = '<script src="'.Html::escape($this->url('js/config.js')).'"></script>'."\n";
+        $nonce = $this->nonceAttr();
+        $html = '<script src="'.Html::escape($this->url('js/config.js')).'"'.$nonce.'></script>'."\n";
         $html .= '<link href="'.Html::escape($this->url('css/vendors.min.css')).'" rel="stylesheet" type="text/css">'."\n";
 
         foreach (array_keys($this->css) as $css) {
@@ -386,7 +419,7 @@ final class Assets
         $html .= '<link href="'.Html::escape($this->url('css/xfadmin.css')).'" rel="stylesheet" type="text/css">'."\n";
 
         foreach ($this->inlineCss as $css) {
-            $html .= "<style>\n{$css}\n</style>\n";
+            $html .= '<style'.$nonce.'>'."\n{$css}\n</style>\n";
         }
         // 记录 head() 已输出的 CSS，便于 scripts() 兜底补输出渲染期间新注册的 CSS
         $this->headCssEmitted = array_keys($this->css);
@@ -402,15 +435,16 @@ final class Assets
     public function scripts(): string
     {
         $this->scriptsRendered = true;
+        $nonce = $this->nonceAttr();
         $html = '';
 
-        $html .= '<script src="'.Html::escape($this->url('js/vendors.min.js')).'"></script>'."\n";
+        $html .= '<script src="'.Html::escape($this->url('js/vendors.min.js')).'"'.$nonce.'></script>'."\n";
 
         foreach (array_keys($this->js) as $js) {
-            $html .= '<script src="'.Html::escape($this->url($js)).'"></script>'."\n";
+            $html .= '<script src="'.Html::escape($this->url($js)).'"'.$nonce.'></script>'."\n";
         }
-        $html .= '<script src="'.Html::escape($this->url('js/app.js')).'"></script>'."\n";
-        $html .= '<script src="'.Html::escape($this->url('js/xfadmin.js')).'"></script>'."\n";
+        $html .= '<script src="'.Html::escape($this->url('js/app.js')).'"'.$nonce.'></script>'."\n";
+        $html .= '<script src="'.Html::escape($this->url('js/xfadmin.js')).'"'.$nonce.'></script>'."\n";
 
         // 兜底：head() 之后组件渲染期新注册的 CSS / 内联 CSS（避免插件样式丢失）
         foreach (array_keys($this->css) as $css) {
@@ -420,11 +454,11 @@ final class Assets
         }
         foreach ($this->inlineCss as $key => $css) {
             if (! in_array($key, $this->headInlineCssEmitted, true)) {
-                $html .= "<style>\n{$css}\n</style>\n";
+                $html .= '<style'.$nonce.'>'."\n{$css}\n</style>\n";
             }
         }
         foreach ($this->inlineJs as $js) {
-            $html .= "<script>\n{$js}\n</script>\n";
+            $html .= '<script'.$nonce.'>'."\n{$js}\n</script>\n";
         }
 
         return $html;

@@ -134,7 +134,7 @@ class Marketplace extends Component
         $first = true;
         foreach ($filters as $i => $filter) {
             $active = $first ? ' text-primary' : ' text-muted';
-            $html .= '<a href="javascript:void(0)" class="badge badge-default rounded-pill px-3 py-2 fs-6'.$active.'">'.$this->escape((string) $filter).'</a>';
+            $html .= '<a href="javascript:void(0)" class="badge badge-default rounded-pill px-3 py-2 fs-6'.$active.'">'.$this->escape($this->scalarText($filter)).'</a>';
             $first = false;
         }
         $html .= '</div></div></div>';

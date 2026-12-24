@@ -191,16 +191,16 @@
 |---|---|
 | [01-getting-started](01-getting-started/) | 安装、上手、核心概念、全局配置 |
 | [02-core-architecture](02-core-architecture/) | 架构、组件基类、资源、安全、数据协议、门面、扩展、**可访问性** |
-| [03-component-reference](03-component-reference/) | **226 个组件 + 页面模板**（每个含示例 + 全参数示例 + 参数表） |
+| [03-component-reference](03-component-reference/) | **247 个组件 + 页面模板**（每个含示例 + 全参数示例 + 参数表） |
 | [04-advanced-guide](04-advanced-guide/) | 页面布局、导航、数据表格、表单、图表、JS API、样式、认证页、模板映射、框架集成、**Cookbook** |
 | [05-operations](05-operations/) | 测试、部署、性能、问题排查 |
-| [06-appendix](06-appendix/) | 组件索引、参数字典、插件索引、FAQ、升级、更新日志 |
+| [06-appendix](06-appendix/) | 组件索引、参数字典、插件索引、FAQ、全组件参考 |
 
 > 做具体任务（分页 / 过滤 / 批量 / 导入导出 / 弹窗 / 上传 …）：
 > 查 **[12-常见任务手册 Cookbook](04-advanced-guide/12-cookbook.md)**（22 个任务的完整方案）。
 
 > 找不到？在 [06-appendix/01-component-index.md](06-appendix/01-component-index.md)
-> （全部 215 个组件条目按字母序）用浏览器 Ctrl+F 搜索。
+> （全部 234 个组件条目按字母序）用浏览器 Ctrl+F 搜索。
 
 ---
 

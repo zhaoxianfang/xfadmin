@@ -43,7 +43,10 @@ use Traversable;
 class DataSet
 {
     /** DataTables 协议保留参数，不参与自定义过滤 */
-    protected const RESERVED = ['draw', 'start', 'length', 'search', 'order', 'columns', '_', '_token', 'xfc', 'xfo', 'xfs'];
+    protected const RESERVED = [
+        'draw', 'start', 'length', 'search', 'order', 'columns', 'orders', 'sort', 'op', 'filter',
+        '_', '_token', 'xfc', 'xfo', 'xfs',
+    ];
 
     /** 单页最大条数（防御 length=-1 / 超大值拖垮服务） */
     public static int $maxLength = 1000;
@@ -168,19 +171,20 @@ class DataSet
             ];
         }
 
-        // 排序
-        $order = [];
-        foreach ((array) ($params['order'] ?? []) as $orderItem) {
-            if (! is_array($orderItem)) {
+        // 排序：多格式兼容解析（详见 parseOrder)
+        $order = self::parseOrder($params, $columns);
+
+        // 搜索运算符：op[字段]=like|=|>|...（搜索面板按列声明运算符后下发）
+        $ops = [];
+        foreach ((array) ($params['op'] ?? []) as $field => $op) {
+            if (! is_string($field) || ! is_scalar($op)) {
                 continue;
             }
-            $idx = self::int($orderItem['column'] ?? null, -1);
-            if ($idx >= 0 && isset($columns[$idx]) && $columns[$idx]['orderable'] && $columns[$idx]['data'] !== '') {
-                $order[] = [
-                    'field' => $columns[$idx]['data'],
-                    'dir' => strtolower(self::str($orderItem['dir'] ?? 'asc')) === 'desc' ? 'desc' : 'asc',
-                ];
+            $safe = self::safeColumn($field);
+            if ($safe === null) {
+                continue;
             }
+            $ops[$safe] = strtolower(self::str($op, 'like'));
         }
 
         return [
@@ -190,14 +194,136 @@ class DataSet
             'search' => $searchValue,
             'columns' => $columns,
             'order' => $order,
+            'ops' => $ops,
         ];
+    }
+
+    /**
+     * 排序解析（多格式兼容，统一产出 [['field' => 字段名, 'dir' => 'asc'|'desc'], ...]）
+     *
+     * 支持四种请求格式，优先级从高到低：
+     *  1. 简式（FastAdmin 风格，前端默认）：`sort=name,created_at&order=desc,asc`
+     *     —— 字段名与方向各自逗号分隔，多列按位置一一对应；
+     *  2. 结构化 `orders`：`orders[name]=desc&orders[created_at]=asc`
+     *  3. 结构化 `order[i][field]` + `order[i][dir]`：字段名直传，无需列索引映射；
+     *  4. 原生 `order[i][column]` + `order[i][dir]`：列索引，经 $columns[column]['data'] 映射为字段名。
+     *
+     * 关键改进：以字段名作为排序载体，彻底消除「列被隐藏 / 列顺序变化 / stateSave 恢复
+     * 导致索引错位、数据排到错误列」的问题；取消排序时前端不携带任何排序参数，
+     * 本方法自然返回空数组（服务端按默认顺序返回）。
+     *
+     * 安全：所有字段名经 safeColumn() 校验；若请求携带列定义，则再叠加一层白名单
+     * （仅允许 orderable 且声明过的字段），杜绝通过伪造字段名注入排序表达式。
+     *
+     * @param  array  $params  请求参数
+     * @param  array  $columns  已解析的列定义（parseRequest 产出结构）
+     * @return array<int, array{field: string, dir: string}> 排序项
+     */
+    public static function parseOrder(array $params, array $columns = []): array
+    {
+        $order = [];
+
+        // 字段白名单：请求列定义中可排序且声明过的字段。
+        // 关键区分：$columns 非空说明调用方提供了完整列定义 → 启用严格白名单
+        // （即使没有任何可排序列，也不允许排序）；$columns 为空说明是精简请求
+        // （如仅传 sort 的第三方对接），退化为合法标识符校验。
+        $hasColumnDefs = $columns !== [];
+        $allowed = [];
+        foreach ($columns as $col) {
+            if (is_array($col) && ($col['orderable'] ?? true)
+                && isset($col['data']) && is_string($col['data']) && $col['data'] !== '') {
+                $allowed[$col['data']] = true;
+            }
+        }
+
+        $resolve = static function (string $field) use ($allowed, $hasColumnDefs): ?string {
+            $safe = self::safeColumn(trim($field));
+            if ($safe === null) {
+                return null;
+            }
+            if ($hasColumnDefs && ! isset($allowed[$safe])) {
+                return null;
+            }
+
+            return $safe;
+        };
+
+        $normalizeDir = static fn (mixed $dir): string => strtolower(self::str($dir)) === 'desc' ? 'desc' : 'asc';
+
+        // ---- 1. 简式：sort=name,created_at & order=desc,asc ----
+        $sortParam = $params['sort'] ?? null;
+        $dirParam = $params['order'] ?? null;
+        if (is_string($sortParam) && trim($sortParam) !== '' && (is_string($dirParam) || $dirParam === null)) {
+            $fields = array_filter(array_map('trim', explode(',', $sortParam)), static fn (string $f): bool => $f !== '');
+            $dirs = is_string($dirParam) ? array_map('trim', explode(',', $dirParam)) : [];
+            foreach (array_values($fields) as $position => $field) {
+                $resolved = $resolve($field);
+                if ($resolved === null) {
+                    continue;
+                }
+                $order[] = ['field' => $resolved, 'dir' => $normalizeDir($dirs[$position] ?? 'asc')];
+            }
+            if ($order !== []) {
+                return $order;
+            }
+        }
+
+        // ---- 2. 结构化 orders：orders[字段]=方向 ----
+        if (isset($params['orders']) && is_array($params['orders'])) {
+            foreach ($params['orders'] as $field => $dir) {
+                if (! is_string($field)) {
+                    continue;
+                }
+                $resolved = $resolve($field);
+                if ($resolved === null) {
+                    continue;
+                }
+                $order[] = ['field' => $resolved, 'dir' => $normalizeDir($dir)];
+            }
+            if ($order !== []) {
+                return $order;
+            }
+        }
+
+        // ---- 3/4. order[i]：字段名优先，列索引回退 ----
+        foreach ((array) ($params['order'] ?? []) as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $dir = $normalizeDir($item['dir'] ?? 'asc');
+
+            $fieldName = $item['field'] ?? null;
+            if (is_string($fieldName) && trim($fieldName) !== '') {
+                $resolved = $resolve($fieldName);
+                if ($resolved !== null) {
+                    $order[] = ['field' => $resolved, 'dir' => $dir];
+                }
+
+                continue;
+            }
+
+            $index = self::int($item['column'] ?? null, -1);
+            if ($index < 0 || ! isset($columns[$index])) {
+                continue;
+            }
+            $col = $columns[$index];
+            if (! ($col['orderable'] ?? true) || ($col['data'] ?? '') === '') {
+                continue;
+            }
+            $resolved = $resolve((string) $col['data']);
+            if ($resolved !== null) {
+                $order[] = ['field' => $resolved, 'dir' => $dir];
+            }
+        }
+
+        return $order;
     }
 
     /**
      * 还原前端压缩协议（xfadmin.js 在 serverSide 模式默认压缩，避免多列表格
      * 的原生 columns/order/search 数组参数超长触发 WAF / URL 长度 403、414）：
      *   xfc = data:searchable:orderable[:search] 以 | 连接（值经 encodeURIComponent）
-     *   xfo = 列序号:d|列序号:a
+     *   xfo = 列序号:d|列序号:a，或字段名:d|字段名:a（新协议直接传字段名）
      *   xfs = 全局搜索关键词
      */
     protected static function expandCompact(array $params): array
@@ -224,8 +350,12 @@ class DataSet
                 if ($spec === '') {
                     continue;
                 }
-                [$idx, $dir] = array_pad(explode(':', $spec, 2), 2, 'a');
-                $order[] = ['column' => $idx, 'dir' => $dir === 'd' ? 'desc' : 'asc'];
+                [$columnOrField, $dir] = array_pad(explode(':', $spec, 2), 2, 'a');
+                // 纯数字视为「列索引」（兼容旧协议），否则视为「字段名」（新协议）
+                $item = ctype_digit((string) $columnOrField)
+                    ? ['column' => $columnOrField, 'dir' => $dir === 'd' ? 'desc' : 'asc']
+                    : ['field' => rawurldecode((string) $columnOrField), 'dir' => $dir === 'd' ? 'desc' : 'asc'];
+                $order[] = $item;
             }
             $params['order'] = $order;
         }
@@ -252,6 +382,9 @@ class DataSet
     protected static function fromArray(array $data, array $req, array $params, array $options): array
     {
         $total = count($data);
+
+        // 0. 运算符过滤（op[字段]=like|=|>|between|date_from|date_to|gte|lte ...）
+        $data = self::applyOpFilters($data, $req, $params, $options);
 
         // 1. 自定义过滤
         $data = self::applyFilters($data, $params, $options);
@@ -309,6 +442,132 @@ class DataSet
             'recordsFiltered' => $filtered,
             'data' => $page,
         ];
+    }
+
+    /**
+     * 运算符过滤（op 参数，自动生效）
+     *
+     * 搜索面板按列声明运算符后会下发 `op[字段]=运算符`。本方法让这类参数
+     * 无需在 options.filters 里重复声明即可生效，语义与 FastAdmin 的 op 一致：
+     *  · like / = / != / > / >= / < / <= / in / not_in / between
+     *  · date_from / date_to（字段名自动去掉 _from / _to 后缀，纯日期补当天末尾）
+     *  · gte / lte（字段名自动去掉 _min / _max 后缀）
+     *
+     * 安全：字段名先经 safeColumn 校验；只处理「请求里确实带了值」的参数，
+     * 未赋值的控件不会产生任何条件。
+     *
+     * @param  array  $data  行数据
+     * @param  array  $req  解析后的请求结构
+     * @param  array  $params  原始请求参数
+     * @param  array  $options  选项
+     * @return array 过滤后的行数据
+     */
+    protected static function applyOpFilters(array $data, array $req, array $params, array $options): array
+    {
+        foreach ((array) ($req['ops'] ?? []) as $paramName => $op) {
+            if (! is_string($paramName)) {
+                continue;
+            }
+            $value = self::readOpValue($params, $paramName, $op);
+            if ($value === '') {
+                continue;
+            }
+            [$field, $normalizedOp] = self::resolveOpTarget($paramName, $op);
+            if ($field === null) {
+                continue;
+            }
+            $data = array_values(array_filter(
+                $data,
+                fn ($row) => self::opMatchRow($row, [$field], $normalizedOp, $value)
+            ));
+        }
+
+        return $data;
+    }
+
+    /**
+     * 读取运算符参数对应的值（兼容两种下发方式）
+     *
+     *  1. op[created_at_from]=date_from & created_at_from=2024-02-01（搜索面板默认，同名参数）
+     *  2. op[created_at]=date_from  & created_at_from=2024-02-01（运算符挂在字段名上）
+     *
+     * @param  array  $params  原始请求参数
+     * @param  string  $paramName  运算符参数名
+     * @param  string  $op  运算符
+     * @return string 参数值（无值返回空串）
+     */
+    protected static function readOpValue(array $params, string $paramName, string $op): string
+    {
+        $value = self::str($params[$paramName] ?? null);
+        if ($value !== '') {
+            return $value;
+        }
+
+        // 运算符指明「值在带后缀的参数里」：回退到 字段_from / _to / _min / _max
+        $suffix = match ($op) {
+            'date_from' => '_from',
+            'date_to' => '_to',
+            'gte' => '_min',
+            'lte' => '_max',
+            default => null,
+        };
+        if ($suffix === null) {
+            return '';
+        }
+
+        return self::str($params[$paramName.$suffix] ?? null);
+    }
+
+    /**
+     * 运算符参数名 → (实际字段名, 规范运算符)
+     *
+     * 处理「后缀约定」：搜索面板的日期区间控件会下发
+     * `created_at_from` / `created_at_to`，其真实字段是 `created_at`，
+     * 比较方式分别是 >= / <=（日期上界自动补 23:59:59）。
+     *
+     * @param  string  $paramName  参数名
+     * @param  string  $op  运算符
+     * @return array{0: string|null, 1: string} [字段名, 规范运算符]
+     */
+    protected static function resolveOpTarget(string $paramName, string $op): array
+    {
+        $field = self::safeColumn($paramName);
+        if ($field === null) {
+            return [null, $op];
+        }
+
+        return match ($op) {
+            'date_from' => [preg_replace('/_from$/i', '', $field) ?: $field, 'date_from'],
+            'date_to' => [preg_replace('/_to$/i', '', $field) ?: $field, 'date_to'],
+            'gte' => [preg_replace('/_min$/i', '', $field) ?: $field, '>='],
+            'lte' => [preg_replace('/_max$/i', '', $field) ?: $field, '<='],
+            default => [$field, $op],
+        };
+    }
+
+    /**
+     * 运算符过滤（查询构造器管线）
+     *
+     * @param  object  $query  查询构造器
+     * @param  array  $req  解析后的请求结构
+     * @param  array  $params  原始请求参数
+     */
+    protected static function applyOpFiltersToBuilder(object $query, array $req, array $params): void
+    {
+        foreach ((array) ($req['ops'] ?? []) as $paramName => $op) {
+            if (! is_string($paramName)) {
+                continue;
+            }
+            $value = self::str($params[$paramName] ?? null);
+            if ($value === '') {
+                continue;
+            }
+            [$field, $normalizedOp] = self::resolveOpTarget($paramName, $op);
+            if ($field === null) {
+                continue;
+            }
+            self::applyOpToBuilder($query, [$field], $normalizedOp, $value);
+        }
     }
 
     /** 应用 filters 选项定义的自定义过滤 */
@@ -414,6 +673,9 @@ class DataSet
     protected static function fromBuilder(object $query, array $req, array $params, array $options): array
     {
         $total = (int) (clone $query)->count();
+
+        // 运算符过滤（op[字段]=...，自动生效）
+        self::applyOpFiltersToBuilder($query, $req, $params);
 
         // 自定义过滤
         foreach ((array) ($options['filters'] ?? []) as $key => $def) {

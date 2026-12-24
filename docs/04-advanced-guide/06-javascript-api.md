@@ -32,6 +32,8 @@
 | `destroyWithin` | `destroyWithin(root?)` | 销毁子树内全部组件（AJAX 替换内容前调用） |
 | `register` | `register(name, initFn, destroyFn?)` | 注册 widget |
 | `initAuthPage` | `initAuthPage()` | 认证页专属初始化（脚本加载时自执行一次） |
+| `bindTopbarSearch` | `bindTopbarSearch()` | 顶部搜索统一提交与 `Ctrl/Cmd+K`（幂等，脚本加载时自执行） |
+| `bindTreeView` | `bindTreeView(root?)` | 原生树形列表展开折叠、键盘导航与复选框级联 |
 
 ```js
 XFAdmin.register('myWidget', function (el, cfg) {
@@ -292,6 +294,9 @@ XFAdmin.viewRow(row, {
 | `data-xf-update-url` / `data-xf-status-field` | 看板拖拽持久化端点与状态字段 |
 | `data-min` / `data-max` / `data-step` | 数量步进器边界 |
 | `data-toggle="fullscreen"` | 全屏切换（由 xfadmin.js 提供） |
+| `data-xf-topbar-search` | 统一顶部搜索表单（`XFAdmin.bindTopbarSearch` 委派接管） |
+| `data-xf-search-hotkey` | 快捷键提示（`Ctrl/Cmd+K` 唤起模态或聚焦可见内联搜索） |
+| `data-xf-tree` / `data-xf-tree-toggle` / `data-xf-tree-leaf` | 原生树形列表展开折叠、方向键导航与复选框级联（`XFAdmin.bindTreeView`） |
 | `data-action="card-close\|card-toggle\|card-refresh\|code-collapse"` | 卡片工具（app.js） |
 | `data-provider="flatpickr\|timepickr"` | 日期时间选择器（app.js） |
 | `data-touchspin` + `[data-minus]`/`[data-plus]` | 数字微调（app.js） |
@@ -385,6 +390,7 @@ XFAdmin.viewRow(row, {
 | `xf:filter-custom` | document（不冒泡） | 收集自定义过滤值 | `{name, el, getValue(v)}` —— **必须调用 getValue 回传** |
 | `xf:custom-change` | 自定义过滤元素 | 值变更（宿主派发） | 自定义 |
 | `xf:lang-changed` | document | 语言切换 | `{lang}` |
+| `xf:topbar-search` | form（冒泡，可取消） | 顶部搜索且未配置 `search_action` | `{keyword, name, form, input}` |
 | `xf.dtfilter.change` | 筛选控件（冒泡） | `dt-filter` change | `{value, field, api}` |
 | `xf.dtview.change` | 视图容器（冒泡） | `dt-views` 点击 | `{view, button, api}` |
 | `xf.form.success` / `xf.form.error` | form（冒泡） | AJAX 提交完成 | `{ok, status, data}` / Error |

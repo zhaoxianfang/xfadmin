@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace zxf\XfAdmin\Components\Layout;
 
 use zxf\XfAdmin\Components\Component;
+use zxf\XfAdmin\Components\Concerns\HasSchema;
 use zxf\XfAdmin\XfAdmin;
 
 /**
@@ -28,11 +29,15 @@ use zxf\XfAdmin\XfAdmin;
  *           ['title' => '产品', 'items' => [['label'=>'A','url'=>'/a'], ...]],
  *       ],
  *   ])
+ *   ->add(XfAdmin::badge('Powered by XfAdmin')); // 支持 Schema 组合任意子组件
  *
- * 所有链接均经 safeUrl() 校验，拦截 javascript: 等伪协议。
+ * 所有链接均经 safeUrl() 校验，拦截 javascript: 等伪协议；
+ * 链接组按可用宽度自适应列数，移动端完整展示导航与自定义内容。
  */
 class Footer extends Component
 {
+    use HasSchema;
+
     /**
      * defaults（protected实例方法）
      *
@@ -54,6 +59,7 @@ class Footer extends Component
             'support' => null,        // 技术支持文案
             'brand_url' => null,      // 版权品牌跳转链接
             'groups' => [],           // 多列链接组 [{title, items:[{label,url}]}]
+            'divider' => false,       // 是否在链接组与版权行之间显示分隔线
         ];
     }
 
@@ -87,25 +93,30 @@ class Footer extends Component
 
         $html = '<footer'.$this->attrs(['class' => 'footer']).'>'.($containerCls ? '<div class="'.$containerCls.'">' : '');
 
-        // 可选：多列链接组（groups）
+        // 可选：多列链接组（groups）——自适应列数，避免固定 4 列在小屏挤压或大屏留白
         if ($groups !== []) {
-            $html .= '<div class="row footer-groups py-4">';
+            $html .= '<div class="xf-footer-groups footer-groups py-4">';
             foreach ($groups as $group) {
                 $group = (array) $group;
-                $html .= '<div class="col-6 col-md-3">';
+                $html .= '<div class="xf-footer-group">';
                 $html .= '<div class="fw-semibold mb-2">'.$this->text($group['title'] ?? '').'</div>';
                 $html .= '<ul class="list-unstyled mb-0">';
                 foreach ((array) ($group['items'] ?? []) as $item) {
                     $item = (array) $item;
                     // safeUrl 只做协议白名单，不做 HTML 属性转义；必须再经 escape()
-                    $html .= '<li class="py-1"><a href="'.$this->escape($this->safeUrl($item['url'] ?? '#')).'">'.$this->text($item['label'] ?? '').'</a></li>';
+                    $html .= '<li class="py-1"><a href="'.$this->escape($this->safeUrl($item['url'] ?? '#')).'">'
+                        .$this->text($item['label'] ?? $item['text'] ?? '').'</a></li>';
                 }
                 $html .= '</ul></div>';
             }
             $html .= '</div>';
         }
 
-        $html .= '<div class="row align-items-center py-3">';
+        if ($this->get('divider')) {
+            $html .= '<hr class="xf-footer-divider my-0">';
+        }
+
+        $html .= '<div class="row align-items-center py-3 g-2">';
 
         // 左：版权 + 备案信息
         $html .= '<div class="col-md-6 '.$leftAlign.'">';
@@ -137,21 +148,24 @@ class Footer extends Component
         }
         $html .= '</div>';
 
-        // 右：链接组 + 自定义内容
+        // 右：链接组 + 自定义内容 + Schema 子组件（全断点可见，移动端换行不隐藏）
         $html .= '<div class="col-md-6 '.$rightAlign.'">';
         if ($links !== []) {
-            $html .= '<nav class="footer-links d-none d-md-inline-block">';
-            foreach ($links as $i => $link) {
+            $html .= '<nav class="footer-links d-inline-flex flex-wrap align-items-center gap-2" aria-label="页脚导航">';
+            $linkIndex = 0;
+            foreach ($links as $link) {
                 $link = (array) $link;
-                if ($i > 0) {
-                    $html .= '<span class="mx-2 text-muted">·</span>';
+                if ($linkIndex++ > 0) {
+                    $html .= '<span class="text-muted" aria-hidden="true">·</span>';
                 }
-                $html .= '<a href="'.$this->escape($this->safeUrl($link['url'] ?? '#')).'">'.$this->text($link['label'] ?? '').'</a>';
+                $html .= '<a href="'.$this->escape($this->safeUrl($link['url'] ?? '#')).'">'
+                    .$this->text($link['label'] ?? $link['text'] ?? '').'</a>';
             }
             $html .= '</nav>';
         }
-        if ($right !== null) {
-            $html .= '<div class="'.$rightAlign.' d-none d-md-block">'.$this->raw($right).'</div>';
+        $custom = $this->raw($right).$this->renderSchema(null, ['wrapper' => false]);
+        if ($custom !== '') {
+            $html .= '<div class="'.$rightAlign.' mt-2 mt-md-0">'.$custom.'</div>';
         }
         $html .= '</div>';
 
