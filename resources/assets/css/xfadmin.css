@@ -79,10 +79,11 @@
     /* XfAdmin 设计令牌 */
     --xf-sidebar-width: 260px;
     --xf-sidebar-width-condensed: 70px;
-    /* 顶栏高度一律以模板变量为准（app.min.css: --ins-topbar-height:40px），
-       此处仅作兜底，切勿写死数值覆盖模板，否则会与依赖该变量的十余处
-       calc() 布局计算（侧边栏偏移 / 吸顶 / 滚动容器高度）产生错位。 */
-    --xf-topbar-height: var(--ins-topbar-height, 40px);
+    /* 顶栏高度统一由模板变量 --ins-topbar-height 驱动（42px）：
+       模板 app.min.css 默认 65px 偏高，此处在设计系统层单源收敛，
+       所有依赖该变量的 calc()（侧边栏偏移 / 吸顶 / 滚动容器高度）同步生效。 */
+    --ins-topbar-height: 42px;
+    --xf-topbar-height: var(--ins-topbar-height);
     --xf-sidebar-bg: #ffffff;
     --xf-sidebar-bg-dark: #1c2535;
     --xf-sidebar-fg: #5b6673;
@@ -1566,7 +1567,47 @@ a:focus-visible, .btn:focus-visible, .nav-link:focus-visible { outline-offset: 3
 [data-bs-theme="dark"] table.dataTable thead th .dt-column-order::before { opacity: .6; }
 [data-bs-theme="dark"] .xf-datatable.dataTable tbody td.sorting_1 { background: rgba(var(--bs-primary-rgb), .07); }
 [data-bs-theme="dark"] .form-control, [data-bs-theme="dark"] .form-select {
-  background-color: #11161c; border-color: rgba(255, 255, 255, .12);
+  background-color: #11161c; border-color: rgba(255, 255, 255, .12); color: var(--bs-body-color);
+}
+/* 暗色表格：显式绑定语义变量，避免模板 --ins-light-rgb 失效时残留浅灰底与深灰字 */
+[data-bs-theme="dark"] .table,
+[data-bs-theme="dark"] .xf-datatable {
+  --bs-table-bg: var(--bs-body-bg);
+  --bs-table-color: var(--bs-body-color);
+  --bs-table-border-color: rgba(255, 255, 255, .08);
+  --bs-table-striped-bg: rgba(255, 255, 255, .025);
+  --bs-table-hover-bg: rgba(var(--bs-primary-rgb), .08);
+  color: var(--bs-body-color);
+  background-color: var(--bs-body-bg);
+}
+[data-bs-theme="dark"] .table > :not(caption) > * > *,
+[data-bs-theme="dark"] .xf-datatable > :not(caption) > * > * {
+  color: var(--bs-body-color);
+  background-color: var(--bs-table-bg);
+}
+[data-bs-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) > *,
+[data-bs-theme="dark"] .xf-datatable.table-striped > tbody > tr:nth-of-type(odd) > * {
+  --bs-table-accent-bg: var(--bs-table-striped-bg);
+}
+[data-bs-theme="dark"] .table thead th,
+[data-bs-theme="dark"] .xf-datatable thead th,
+[data-bs-theme="dark"] div.dt-scroll-head th {
+  color: var(--bs-body-color);
+  background-color: var(--bs-tertiary-bg);
+  border-bottom-color: rgba(255, 255, 255, .1);
+}
+[data-bs-theme="dark"] .xf-dt-search-panel,
+[data-bs-theme="dark"] .xf-dt-quick-filters .xf-dt-quick,
+[data-bs-theme="dark"] .dt-container .dt-layout-row {
+  color: var(--bs-body-color);
+}
+[data-bs-theme="dark"] .dt-paging .page-link,
+[data-bs-theme="dark"] .dt-info {
+  color: var(--bs-body-color);
+}
+[data-bs-theme="dark"] .btn-soft-secondary,
+[data-bs-theme="dark"] .btn-soft-light {
+  color: var(--bs-body-color);
 }
 
 /* 20.11b 后台主框架暗色化（侧边栏 / 顶栏 / 搜索框）
@@ -1677,7 +1718,27 @@ a, .nav-link, .dropdown-item, .list-group-item, .btn { transition-timing-functio
 }
 .xf-dt-compact tbody tr:hover { --bs-table-accent-bg: var(--bs-secondary-bg); }
 
-/* 列筛选行（每列底部输入框） */
+/* 列筛选条（column_filters）
+ * 独立渲染在表格上方，不参与 DataTables 的 thead 克隆流程，
+ * 因此不会出现「重复筛选行」或「重绘后消失」；等宽自适应换行，列多时不挤压。 */
+.xf-column-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    padding: .5rem;
+    margin-bottom: .5rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+    background-color: var(--bs-tertiary-bg);
+}
+.xf-column-filter-bar .form-control {
+    flex: 1 1 130px;
+    min-width: 0;
+    min-height: 32px;
+    font-size: .8125rem;
+}
+
+/* 列筛选行（历史形态：早期实现把输入框塞进 thead，保留样式以兼容外部页面） */
 .xf-filter-row td {
     padding: .25rem .5rem;
     background: var(--bs-tertiary-bg);
@@ -2037,6 +2098,35 @@ table.xf-datatable.xf-dt-comfortable { --xf-cell-pad-y: .65rem; --xf-cell-pad-x:
 table.xf-datatable.xf-dt-compact { --xf-cell-pad-y: .28rem; --xf-cell-pad-x: .4rem; }
 table.xf-datatable > :not(caption) > * > * { padding: var(--xf-cell-pad-y) var(--xf-cell-pad-x); }
 
+/* 搜索 / 筛选工具条
+ * 折叠态只有「搜索」一个按钮时会被推到最右侧、左侧留下整行空白，
+ * 视觉上像孤立悬空的控件。改为一条完整的浅色工具条：
+ * 左端固定标签（筛选与排序），右端放展开/收起按钮，整行有明确边界。 */
+.xf-dt-search-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .3rem .35rem .3rem .55rem;
+    margin-bottom: .55rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+    background-color: var(--bs-tertiary-bg);
+}
+.xf-dt-search-tools-label {
+    display: inline-flex;
+    align-items: center;
+    font-size: .78rem;
+    font-weight: 500;
+    letter-spacing: .01em;
+    color: var(--bs-secondary-color);
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.xf-dt-search-tools-label .ti { font-size: 15px; }
+
 /* 统一搜索 / 过滤面板
  * 默认折叠（display:none），由 .is-expanded 控制展开；
  * 用语义变量着色，深浅主题自动适配，不硬编码颜色。 */
@@ -2055,7 +2145,52 @@ table.xf-datatable > :not(caption) > * > * { padding: var(--xf-cell-pad-y) var(-
 .xf-dt-search-panel .form-label {
     font-size: .8125rem;
     color: var(--bs-secondary-color);
-    margin-bottom: .25rem;
+    margin-bottom: .3rem;
+    font-weight: 500;
+}
+
+/* 表单控件统一高度与底部对齐：避免输入框/下拉框/日期框过矮、参差不齐 */
+.xf-dt-search-panel .form-control,
+.xf-dt-search-panel .form-select,
+.xf-dt-search-panel .input-group,
+.xf-dt-search-panel .btn,
+.xf-dt-search-panel .xf-filter-radio {
+    min-height: 38px;
+}
+.xf-dt-search-panel .form-control,
+.xf-dt-search-panel .form-select {
+    font-size: .875rem;
+}
+.xf-dt-search-panel .input-group > .form-control,
+.xf-dt-search-panel .input-group > .form-select {
+    min-height: 38px;
+}
+.xf-dt-search-panel .xf-filter-radio .btn {
+    min-height: 38px;
+}
+.xf-dt-search-panel .xf-filter-checks,
+.xf-dt-search-panel .xf-slider-filter {
+    padding-top: .35rem;
+}
+/* 搜索与重置按钮固定成一组，紧邻显示；提示文案推到最左侧 */
+.xf-dt-search-actions {
+    border-top: 1px solid var(--bs-border-color);
+    padding-top: .65rem;
+    margin-top: .15rem;
+}
+.xf-dt-search-buttons {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+.xf-dt-search-buttons .btn {
+    min-width: 76px;
+}
+.xf-dt-search-panel.custom-datatable-search .btn-search-submit {
+    margin-top: 0;
+}
+.xf-dt-search-panel .xf-filter-reset {
+    margin-left: 0;
+    align-self: auto;
 }
 
 /* 生效中的筛选控件：外圈主色描边，让用户一眼看出当前有哪些条件在起作用 */
@@ -2223,14 +2358,21 @@ table.xf-datatable > :not(caption) > * > * { padding: var(--xf-cell-pad-y) var(-
 .xf-datatable.dataTable thead th::after,
 table.dataTable thead th::after { content: none !important; display: none !important; }
 
-/* 表头内容容器：标题与排序图标并排，图标不再绝对定位 */
+/* 表头内容容器：标题与排序图标并排，图标紧贴标题（不再被推到列的最右端）
+ * 原实现用 justify-content:space-between + .dt-column-title{flex:1 1 auto}，
+ * 图标被推到整列最右侧：列越宽（如「入职日期」「月薪」），图标离列名越远，
+ * 视觉上像「另一个控件的残片」而非该列的排序入口。
+ * 现改为：标题自适应宽度（不撑满），图标紧随其后，间距由 gap 统一控制。 */
 .xf-datatable.dataTable thead th .dt-column-header,
 table.dataTable thead th .dt-column-header {
-    display: flex; align-items: center; gap: .35rem;
-    justify-content: space-between; width: 100%;
+    display: flex; align-items: center; gap: .3rem;
+    justify-content: flex-start; width: 100%;
 }
 .xf-datatable.dataTable thead th .dt-column-title,
-table.dataTable thead th .dt-column-title { flex: 1 1 auto; min-width: 0; }
+table.dataTable thead th .dt-column-title { flex: 0 1 auto; min-width: 0; }
+/* 右对齐列（数字/金额等 th.text-end）：标题与图标整体靠右，图标仍在标题右侧紧邻 */
+.xf-datatable.dataTable thead th.text-end .dt-column-header,
+table.dataTable thead th.text-end .dt-column-header { justify-content: flex-end; }
 
 /* 排序图标本体：Tabler 图标字体，默认淡显（提示“可排序”） */
 .xf-datatable.dataTable thead th .dt-column-order,
@@ -2535,21 +2677,20 @@ table.dataTable > tbody > tr.selected *:not(.form-control) {
     color: rgb(var(--dt-row-selected-text)) !important;
 }
 
-/* 11) 暗色模式：固定列背景色 */
-[data-bs-theme=dark] {
+/* 11) light-rgb 变量单源（亮色在前，暗色在后且选择器特异性更高）
+   对齐后台模板 auth-split-sign-in.html：INSPINIA 编译值 --theme-light-rgb 为 238, 242, 247（#eef2f7）。
+   ⚠️ 暗色规则必须写在 :root 亮色规则之后并使用 html[data-bs-theme=dark]，
+   否则 :root 的 !important 会覆盖暗色值，导致暗色模式下表格/输入框出现浅灰底、文字对比度异常。 */
+html:root,
+html[data-bs-theme=light] {
+    --ins-light-rgb: 238, 242, 247 !important;
+}
+html[data-bs-theme=dark] {
     --ins-light-rgb: 37, 38, 48 !important;
 }
 [data-bs-theme=dark] table.dataTable tr > .dtfc-fixed-start,
 [data-bs-theme=dark] table.dataTable tr > .dtfc-fixed-end {
     background-color: #252630 !important;
-}
-
-/* 12) 亮色模式 light-rgb 变量
-   对齐后台模板 auth-split-sign-in.html：INSPINIA 编译值 --theme-light-rgb 为 238, 242, 247（#eef2f7）。
-   此前被固定为 208, 208, 208 导致 .bg-light 输入框背景偏灰，与模板不一致。 */
-:root,
-[data-bs-theme=light] {
-    --ins-light-rgb: 238, 242, 247 !important;
 }
 
 /* 13) DataTables Select 扩展选中行样式（参照 app.css）
@@ -4414,3 +4555,1081 @@ table.dataTable td .btn-icon,
 .xf-entity-meta-item {
     color: var(--bs-body-color);
 }
+
+/* =====================================================================
+ * FullCalendar 日期格与圆点标记修复（对齐 xfadmin.js calendar 交互闭环）
+ * ===================================================================== */
+/* 模板将日期号固定为 24px 圆形，中文本地化「27日」超过宽度后会被折成两行；
+ * 改为自适应宽度 + nowrap，保持圆形高亮效果但绝不换行。 */
+.fc .fc-daygrid-day-number {
+    width: auto;
+    min-width: 28px;
+    padding: 0 5px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+/* 日期格顶部：日期号居右，左侧留给自定义圆点，保证与事件区不重叠 */
+.fc .fc-daygrid-day-top {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    min-height: 28px;
+    padding-right: 4px;
+}
+/* 日期圆点标记（由 JS 按当天事件颜色注入） */
+.fc .xf-cal-dots {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 3px;
+    margin-right: auto;
+    padding-left: 4px;
+}
+.fc .xf-cal-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--xf-cal-dot-color, var(--bs-primary));
+    box-shadow: 0 0 0 1px rgba(var(--bs-body-bg-rgb, 255, 255, 255), .65);
+    flex: 0 0 auto;
+}
+/* FullCalendar 原生 dot 事件与月视图事件胶囊：主题感知、无白边 */
+.fc .fc-daygrid-event-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--fc-event-border-color, var(--bs-primary));
+}
+.fc .fc-daygrid-dot-event {
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+.fc .fc-daygrid-dot-event:hover {
+    background: var(--bs-primary-bg-subtle);
+}
+.fc .fc-daygrid-event.fc-event {
+    margin: 2px 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: .75rem;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+}
+.fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+    min-width: 28px;
+    padding: 0 5px;
+    white-space: nowrap;
+}
+.fc .fc-toolbar-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+[data-bs-theme="dark"] .fc .fc-daygrid-day-number,
+[data-bs-theme="dark"] .fc .fc-col-header-cell-cushion {
+    color: var(--bs-body-color);
+}
+[data-bs-theme="dark"] .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+    color: #fff;
+}
+
+/* 订单等业务卡片工具栏：筛选 / 分页 / 批删统一高度与对齐，避免 card-header 拥挤换行错位 */
+.xf-orders-header .app-search.xf-card-search { flex: 0 1 300px; max-width: 100%; }
+.xf-orders-toolbar {
+    padding-top: .65rem;
+    border-top: 1px solid var(--bs-border-color);
+}
+.xf-orders-toolbar .form-select,
+.xf-orders-toolbar .btn,
+.xf-orders-header .app-search .form-control {
+    min-height: 36px;
+}
+.xf-orders-toolbar .form-select {
+    min-width: 118px;
+    font-size: .8125rem;
+}
+.xf-orders-toolbar .btn {
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+/* 团队成员网格：窄容器内杜绝卡片/头像撑破列宽 */
+.xf-team > [class*="col-"] { min-width: 0; }
+.xf-team .avatar-xxl { overflow: hidden; }
+.xf-team .avatar-xxl img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 顶栏 42px 紧凑适配：统一工具链接、搜索框与水平菜单行高，避免按钮溢出 */
+.app-topbar .topbar-menu .topbar-item,
+.app-topbar .topbar-menu .topbar-item .topbar-link {
+    height: var(--ins-topbar-height);
+}
+.app-topbar .topbar-menu .topbar-item .topbar-link {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+.app-topbar .app-search input,
+.app-topbar .topbar-search .form-control {
+    height: 32px;
+    line-height: 32px;
+}
+.app-topbar .app-search .app-search-icon {
+    line-height: 32px;
+}
+html[data-layout=topnav] .topnav.topnav-inline .navbar-nav .nav-link {
+    padding-top: .65rem;
+    padding-bottom: .65rem;
+}
+
+/* =====================================================================
+ * 表单控件尺寸与宽度单源收敛
+ * ---------------------------------------------------------------------
+ * INSPINIA 模板 app.min.css 有两个结构性缺陷，会让本包的工具栏与搜索
+ * 面板排版失控，必须在此收敛（只覆盖需要的地方，不动模板全局）：
+ *   1) 完全没有 .w-auto 类 —— 组件里写的 w-auto 全部失效，form-select
+ *      恒为 width:100%，在 flex 工具栏中被迫各占一行、垂直堆叠；
+ *   2) .form-select 被写死 height: calc(3.5rem …)（≈56px），与
+ *      .form-control（≈38px）形成两套高度，同一行控件高度参差不齐。
+ * ===================================================================== */
+.form-select.w-auto,
+.form-control.w-auto {
+    width: auto !important;
+    max-width: 100%;
+}
+
+/* 下拉框高度向 .form-control 对齐（去掉 3.5rem 硬高度，保留最小高度） */
+.form-select {
+    height: auto;
+    min-height: calc(1.5em + .9rem + 2px);
+    line-height: 1.4;
+    padding-top: .35rem;
+    padding-bottom: .35rem;
+}
+
+/* 业务卡片工具栏（订单等）：筛选下拉紧凑固定宽，禁止被拉伸铺满整行 */
+.xf-orders-toolbar .form-select {
+    width: auto !important;
+    min-width: 118px;
+    max-width: 168px;
+    height: 36px;
+    min-height: 36px;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+.xf-orders-header .xf-card-search {
+    flex: 1 1 240px;
+    min-width: 180px;
+    max-width: 360px;
+}
+
+/* 日期/时间区间控件：双输入框需要最小可用宽度，否则占位符被裁成「年/月/日」残片 */
+.xf-dt-search-panel .xf-filter-range input,
+.xf-dt-search-panel .input-group.flex-nowrap > .form-control {
+    min-width: 96px;
+}
+
+/* =====================================================================
+ * 指标可视化与辅助控件（新增组件样式）
+ * ---------------------------------------------------------------------
+ * 覆盖组件：segmentedControl / gauge / progressRing / meter /
+ *          jsonViewer / terminal / secretText / fileTypeIcon /
+ *          marquee / compareSlider / heatmapGrid / watermark
+ *
+ * 编写约定（与文件上方保持一致）：
+ *   1) 颜色一律取 Bootstrap 语义变量（--bs-primary / --bs-success / …），
+ *      不使用硬编码色值，明暗主题自动跟随，无需再写 [data-bs-theme=dark] 覆盖；
+ *   2) 尺寸用 rem，避免与模板 15px 根字号冲突；
+ *   3) 每个组件根容器都 max-width:100%，放进窄侧栏或表格单元格都不会撑破布局；
+ *   4) 需要按参数缩放的组件（progressRing / fileTypeIcon）由 PHP 下发
+ *      --xf-*-size 自定义属性，样式侧用 calc() 换算，避免为每个尺寸写一条规则。
+ * ===================================================================== */
+
+/* ---------- 分段控件（SegmentedControl） ---------- */
+.xf-segmented {
+    display: inline-flex;
+    align-items: stretch;
+    gap: .25rem;
+    max-width: 100%;
+}
+/* 均分模式：撑满整行、每个分段等宽（窄容器里也不会溢出，靠 min-width:0 允许收缩） */
+.xf-segmented.is-fill {
+    display: flex;
+    width: 100%;
+}
+.xf-segmented.is-fill > .btn-check + label {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.xf-segmented .btn-check + label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    white-space: nowrap;
+}
+/* 连体模式：分段紧贴成一条，仅首尾保留圆角，中间靠 -1px 抵消双边框 */
+.xf-segmented.is-connected {
+    gap: 0;
+}
+.xf-segmented.is-connected .btn-check + label {
+    border-radius: 0;
+}
+.xf-segmented.is-connected .btn-check + label:first-of-type {
+    border-top-left-radius: var(--bs-border-radius, .375rem);
+    border-bottom-left-radius: var(--bs-border-radius, .375rem);
+}
+.xf-segmented.is-connected .btn-check + label:last-of-type {
+    border-top-right-radius: var(--bs-border-radius, .375rem);
+    border-bottom-right-radius: var(--bs-border-radius, .375rem);
+}
+.xf-segmented.is-connected .btn-check + label:not(:first-of-type) {
+    margin-left: -1px;
+}
+/* 键盘可见焦点：Bootstrap 的 btn-check 焦点环在暗色下对比度不足，补一层 outline */
+.xf-segmented .btn-check:focus-visible + label {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+    z-index: 3;
+}
+
+/* ---------- 半环仪表盘（Gauge） ---------- */
+.xf-gauge {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .25rem;
+}
+.xf-gauge svg {
+    display: block;
+    /* 弧线描边会超出 viewBox 边界，overflow:visible 防止圆头被裁掉 */
+    overflow: visible;
+}
+.xf-gauge-value {
+    font-size: 1.6rem;
+    font-weight: 600;
+    fill: var(--bs-body-color);
+}
+.xf-gauge-unit {
+    font-size: .72rem;
+    font-weight: 500;
+    fill: var(--bs-secondary-color);
+}
+.xf-gauge-range {
+    font-size: .68rem;
+    fill: var(--bs-secondary-color);
+}
+.xf-gauge-label {
+    font-size: .8125rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+    line-height: 1.35;
+}
+
+/* ---------- 环形进度（ProgressRing） ---------- */
+.xf-ring {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    /* 字号随直径缩放：96px 环 ≈ 18px 数字，避免大环里数字显得太小 */
+    font-size: calc(var(--xf-ring-size, 96px) * .19);
+}
+.xf-ring svg {
+    display: block;
+}
+.xf-ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .05rem;
+    padding: 14%;
+    text-align: center;
+    /* 圆心文字不参与鼠标事件，避免挡住外层的点击/悬停 */
+    pointer-events: none;
+}
+.xf-ring-value {
+    font-size: 1em;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--bs-body-color);
+    font-variant-numeric: tabular-nums;
+}
+.xf-ring-value small {
+    font-size: .62em;
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+}
+.xf-ring-label {
+    font-size: .72em;
+    color: var(--bs-secondary-color);
+    line-height: 1.2;
+}
+.xf-ring-caption {
+    font-size: .66em;
+    color: var(--bs-tertiary-color, var(--bs-secondary-color));
+    line-height: 1.2;
+}
+
+/* ---------- 达成率进度条（Meter） ---------- */
+.xf-meter {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    max-width: 100%;
+}
+.xf-meter-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.xf-meter-label {
+    font-size: .8125rem;
+    color: var(--bs-secondary-color);
+}
+.xf-meter-value {
+    font-size: .8125rem;
+    font-weight: 600;
+    color: var(--bs-body-color);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.xf-meter-max {
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+.xf-meter-percent {
+    margin-left: .35rem;
+    font-size: .75rem;
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+}
+.xf-meter-track {
+    position: relative;
+    height: .5rem;
+    border-radius: 999px;
+    background: var(--bs-tertiary-bg);
+    /* 目标刻度三角需要超出条体，故不裁剪 */
+    overflow: visible;
+}
+.xf-meter-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    transition: width .35s ease;
+}
+/* 条纹动画：长时间任务用（task running），静态达成率不要开 */
+.xf-meter-track.is-striped .xf-meter-fill {
+    background-image: linear-gradient(45deg,
+        rgba(255, 255, 255, .25) 25%, transparent 25%,
+        transparent 50%, rgba(255, 255, 255, .25) 50%,
+        rgba(255, 255, 255, .25) 75%, transparent 75%, transparent);
+    background-size: .75rem .75rem;
+    animation: xf-meter-stripes 1s linear infinite;
+}
+@keyframes xf-meter-stripes {
+    from { background-position: 0 0; }
+    to { background-position: .75rem 0; }
+}
+/* 目标刻度线：竖线 + 顶部小三角，位置由 PHP 按 target/max 计算 */
+.xf-meter-target {
+    position: absolute;
+    top: -.25rem;
+    bottom: -.25rem;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--bs-body-color);
+    opacity: .55;
+}
+.xf-meter-target::after {
+    content: '';
+    position: absolute;
+    top: -.3rem;
+    left: 50%;
+    width: 0;
+    height: 0;
+    transform: translateX(-50%);
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid currentColor;
+    color: var(--bs-body-color);
+    opacity: .75;
+}
+.xf-meter-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+}
+
+/* ---------- JSON 树形查看器（JsonViewer） ---------- */
+.xf-json {
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+    background: var(--bs-body-bg);
+    overflow: hidden;
+    max-width: 100%;
+}
+.xf-json-head {
+    display: flex;
+    align-items: center;
+    padding: .45rem .75rem;
+    font-size: .78rem;
+    color: var(--bs-secondary-color);
+    background: var(--bs-tertiary-bg);
+    border-bottom: 1px solid var(--bs-border-color);
+}
+.xf-json-body {
+    padding: .5rem .75rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .8125rem;
+    line-height: 1.6;
+    max-height: 520px;
+    overflow: auto;
+}
+.xf-json-row {
+    display: flex;
+    align-items: flex-start;
+    gap: .25rem;
+    flex-wrap: wrap;
+    padding-left: .25rem;
+}
+.xf-json-key {
+    color: var(--bs-primary);
+    word-break: break-all;
+}
+/* 列表项占位点：保持每行首列对齐，但不显示具体键名 */
+.xf-json-index {
+    opacity: .45;
+}
+.xf-json-colon {
+    color: var(--bs-secondary-color);
+}
+.xf-json-value {
+    word-break: break-word;
+}
+/* 值按类型着色：用 *-text-emphasis 变量保证在浅/深背景下对比度都达标 */
+.xf-json-string { color: var(--bs-success-text-emphasis, var(--bs-success)); }
+.xf-json-number { color: var(--bs-info-text-emphasis, var(--bs-info)); }
+.xf-json-bool { color: var(--bs-warning-text-emphasis, var(--bs-warning)); }
+.xf-json-null { color: var(--bs-secondary-color); font-style: italic; }
+.xf-json-other { color: var(--bs-danger-text-emphasis, var(--bs-danger)); }
+.xf-json-empty,
+.xf-json-more {
+    color: var(--bs-secondary-color);
+    font-style: italic;
+}
+/* 折叠节点：原生 details/summary，去掉默认 marker 改用自绘三角 */
+.xf-json-node > summary {
+    display: flex;
+    align-items: baseline;
+    gap: .35rem;
+    flex-wrap: wrap;
+    padding: .1rem .25rem;
+    border-radius: .3rem;
+    cursor: pointer;
+    list-style: none;
+}
+.xf-json-node > summary::-webkit-details-marker {
+    display: none;
+}
+.xf-json-node > summary:before {
+    content: '\25B6';
+    display: inline-block;
+    font-size: .6rem;
+    line-height: 1;
+    color: var(--bs-secondary-color);
+    transition: transform .15s ease;
+}
+.xf-json-node[open] > summary:before {
+    transform: rotate(90deg);
+}
+.xf-json-node > summary:hover {
+    background: var(--bs-tertiary-bg);
+}
+.xf-json-node > summary:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 1px;
+}
+.xf-json-meta {
+    font-size: .72rem;
+    color: var(--bs-secondary-color);
+}
+/* 子级缩进 + 左侧虚线，层级关系一眼可读 */
+.xf-json-children {
+    margin-left: .85rem;
+    padding-left: .35rem;
+    border-left: 1px dashed var(--bs-border-color);
+}
+
+/* ---------- 终端窗口（Terminal） ---------- */
+/* 终端固定使用深色配色（不随主题变化）——浅色终端不具备「终端」的识别度，
+ * 且用户对终端的高对比度浅字深底有稳定预期。 */
+.xf-terminal {
+    border: 1px solid var(--bs-border-color);
+    border-radius: .6rem;
+    background: #12161f;
+    color: #d6deeb;
+    overflow: hidden;
+    max-width: 100%;
+}
+.xf-terminal-bar {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .45rem .75rem;
+    background: #1b2130;
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+.xf-terminal-lights {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    flex: 0 0 auto;
+}
+.xf-terminal-light {
+    display: inline-block;
+    width: .6rem;
+    height: .6rem;
+    border-radius: 50%;
+    background: #3f4757;
+}
+.xf-terminal-light.is-close { background: #ff5f57; }
+.xf-terminal-light.is-min { background: #febc2e; }
+.xf-terminal-light.is-max { background: #28c840; }
+.xf-terminal-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: .78rem;
+    color: #aab2c0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.xf-terminal-copy {
+    flex: 0 0 auto;
+    padding: .15rem .3rem;
+    border: 0;
+    border-radius: .3rem;
+    background: transparent;
+    color: #aab2c0;
+    line-height: 1;
+    cursor: pointer;
+}
+.xf-terminal-copy:hover {
+    background: rgba(255, 255, 255, .12);
+    color: #fff;
+}
+.xf-terminal-copy:focus-visible {
+    outline: 2px solid #7fd1ff;
+    outline-offset: 1px;
+}
+.xf-terminal-body {
+    padding: .6rem .8rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .8125rem;
+    line-height: 1.65;
+    overflow: auto;
+}
+.xf-terminal-line {
+    display: flex;
+    gap: .45rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.xf-terminal-prompt {
+    flex: 0 0 auto;
+    color: #7fd1ff;
+    /* 提示符不参与复制，避免「复制出来多一堆 $」 */
+    user-select: none;
+}
+.xf-terminal-text {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+/* 行内类型着色（命令/输出/提示/成功/错误/警告/注释） */
+.xf-terminal-line.is-cmd .xf-terminal-text { color: #e6edf3; font-weight: 600; }
+.xf-terminal-line.is-output .xf-terminal-text { color: #c8d3e0; }
+.xf-terminal-line.is-info .xf-terminal-text { color: #7fd1ff; }
+.xf-terminal-line.is-success .xf-terminal-text { color: #7ee787; }
+.xf-terminal-line.is-error .xf-terminal-text { color: #ff7b72; }
+.xf-terminal-line.is-warn .xf-terminal-text { color: #ffd866; }
+.xf-terminal-line.is-comment .xf-terminal-text { color: #8b949e; font-style: italic; }
+
+/* ---------- 敏感信息展示（SecretText） ---------- */
+.xf-secret {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    max-width: 100%;
+}
+.xf-secret-label {
+    font-size: .78rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+}
+.xf-secret.is-mono .xf-secret-value {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.xf-secret-value {
+    display: inline-block;
+    max-width: 100%;
+    padding: .1rem .4rem;
+    border-radius: .3rem;
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+    font-size: .8125rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.xf-secret-btn {
+    flex: 0 0 auto;
+    padding: .1rem .25rem;
+    border: 0;
+    border-radius: .3rem;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    line-height: 1;
+    cursor: pointer;
+}
+.xf-secret-btn:hover {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+.xf-secret-btn:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 1px;
+}
+
+/* ---------- 文件类型图标（FileTypeIcon） ---------- */
+.xf-file {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    max-width: 100%;
+}
+.xf-file.is-block {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: .35rem;
+}
+.xf-file-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+/* block 布局时图标在上、文字在下 */
+.xf-file.is-block .xf-file-link {
+    flex-direction: column;
+    align-items: center;
+}
+.xf-file-link:hover .xf-file-name {
+    text-decoration: underline;
+}
+.xf-file-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: var(--xf-file-size, 32px);
+    height: var(--xf-file-size, 32px);
+    border-radius: .45rem;
+    background: var(--bs-tertiary-bg);
+}
+/* 主图标字号按容器尺寸换算，不用为每种 size_px 写规则 */
+.xf-file-icon > i {
+    font-size: calc(var(--xf-file-size, 32px) * .52);
+    line-height: 1;
+}
+/* 右下角扩展名角标：字号随容器缩放，24px 图标下约 5px，不会盖住主图标 */
+.xf-file-ext {
+    position: absolute;
+    right: 2px;
+    bottom: 1px;
+    font-size: calc(var(--xf-file-size, 32px) * .2);
+    font-style: normal;
+    font-weight: 600;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+}
+.xf-file-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+}
+.xf-file.is-block .xf-file-meta {
+    align-items: center;
+}
+.xf-file-name {
+    font-size: .8125rem;
+    color: var(--bs-body-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+.xf-file-size {
+    font-size: .72rem;
+    color: var(--bs-secondary-color);
+}
+.xf-file-remove {
+    flex: 0 0 auto;
+    color: var(--bs-secondary-color);
+    line-height: 1;
+    padding: .1rem;
+    border-radius: .3rem;
+}
+.xf-file-remove:hover {
+    background: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger-text-emphasis, var(--bs-danger));
+}
+
+/* ---------- 无缝滚动公告条（Marquee） ---------- */
+/* 语义色统一走两个局部变量，下方只按 variant 覆盖变量，避免为每个颜色写一套规则 */
+.xf-marquee {
+    --xf-mq-color: var(--bs-warning);
+    --xf-mq-bg: var(--bs-warning-bg-subtle);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .45rem .75rem;
+    border: 1px solid var(--bs-border-color);
+    border-left: 3px solid var(--xf-mq-color);
+    border-radius: .4rem;
+    background: var(--xf-mq-bg);
+    overflow: hidden;
+    max-width: 100%;
+}
+.xf-marquee.is-primary { --xf-mq-color: var(--bs-primary); --xf-mq-bg: var(--bs-primary-bg-subtle); }
+.xf-marquee.is-secondary { --xf-mq-color: var(--bs-secondary); --xf-mq-bg: var(--bs-secondary-bg-subtle); }
+.xf-marquee.is-success { --xf-mq-color: var(--bs-success); --xf-mq-bg: var(--bs-success-bg-subtle); }
+.xf-marquee.is-danger { --xf-mq-color: var(--bs-danger); --xf-mq-bg: var(--bs-danger-bg-subtle); }
+.xf-marquee.is-info { --xf-mq-color: var(--bs-info); --xf-mq-bg: var(--bs-info-bg-subtle); }
+.xf-marquee.is-dark { --xf-mq-color: var(--bs-dark); --xf-mq-bg: var(--bs-dark-bg-subtle); }
+.xf-marquee.is-light { --xf-mq-color: var(--bs-light); --xf-mq-bg: var(--bs-light-bg-subtle); }
+.xf-marquee-head {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    flex: 0 0 auto;
+    font-size: .8125rem;
+    color: var(--xf-mq-color);
+}
+.xf-marquee-label {
+    font-weight: 600;
+    white-space: nowrap;
+}
+.xf-marquee-viewport {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+}
+/* 两份相同内容首尾相接：动画位移 -50% 正好是一份宽度，形成无缝循环。
+ * 因此段间距必须写在 item 的 padding 上，track 本身不能有 gap（否则 -50% 会带偏间距）。 */
+.xf-marquee-track {
+    display: inline-flex;
+    white-space: nowrap;
+    animation: xf-marquee-scroll var(--xf-marquee-duration, 22s) linear infinite;
+    will-change: transform;
+}
+.xf-marquee-item {
+    padding-right: 3rem;
+    font-size: .8125rem;
+    color: var(--bs-body-color);
+}
+.xf-marquee.is-pausable:hover .xf-marquee-track {
+    animation-play-state: paused;
+}
+@keyframes xf-marquee-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+/* 整条可点击：覆盖层链接，不打断内部滚动结构 */
+.xf-marquee-link {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+}
+/* 尊重系统「减少动态效果」设置：关闭无限滚动，公告仍完整可读 */
+@media (prefers-reduced-motion: reduce) {
+    .xf-marquee-track {
+        animation: none;
+    }
+    .xf-meter-track.is-striped .xf-meter-fill {
+        animation: none;
+    }
+}
+
+/* ---------- 前后对比滑块（CompareSlider） ---------- */
+.xf-compare {
+    --xf-compare-pos: 50%;
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: .5rem;
+    background: var(--bs-tertiary-bg);
+    /* 拖动时禁止选中文本，否则指针移动会连带选中页面文字 */
+    user-select: none;
+    -webkit-user-select: none;
+}
+.xf-compare-pane {
+    position: absolute;
+    inset: 0;
+}
+.xf-compare-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+/* 顶层图用 clip-path 裁切：图片本身保持 100% 宽高不变形，
+ * 只改变「右侧裁掉多少」，比用 width + overflow 方案少一层尺寸换算。 */
+.xf-compare-pane.is-after {
+    clip-path: inset(0 calc(100% - var(--xf-compare-pos, 50%)) 0 0);
+}
+.xf-compare-badge {
+    position: absolute;
+    bottom: .5rem;
+    padding: .15rem .45rem;
+    border-radius: .3rem;
+    background: rgba(0, 0, 0, .55);
+    color: #fff;
+    font-size: .7rem;
+    line-height: 1.4;
+    pointer-events: none;
+}
+.xf-compare-pane.is-before .xf-compare-badge { left: .5rem; }
+.xf-compare-pane.is-after .xf-compare-badge { right: .5rem; }
+.xf-compare-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--xf-compare-pos, 50%);
+    width: 2px;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .25);
+    pointer-events: none;
+}
+.xf-compare-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: #fff;
+    color: #333;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, .3);
+}
+/* 原生 range 透明铺满容器：键盘与读屏用它，视觉由上面两层表现 */
+.xf-compare-range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+}
+/* range 已透明，焦点环画到把手上（:has 不支持时自动退化为无环，不影响可用性） */
+.xf-compare:has(.xf-compare-range:focus-visible) .xf-compare-handle {
+    outline: 3px solid var(--bs-primary);
+    outline-offset: 2px;
+}
+
+/* ---------- 活跃度热力图（HeatmapGrid） ---------- */
+.xf-heatmap {
+    display: inline-flex;
+    flex-direction: column;
+    gap: .35rem;
+    max-width: 100%;
+}
+.xf-heatmap-head,
+.xf-heatmap-row {
+    display: grid;
+    grid-template-columns: repeat(var(--xf-heat-cols, 7), minmax(0, 1fr));
+    align-items: center;
+    gap: .2rem;
+}
+/* 带行标题时首列插入标签列，网格整体右移一列与列标题对齐 */
+.xf-heatmap.has-row-label .xf-heatmap-head,
+.xf-heatmap.has-row-label .xf-heatmap-row {
+    grid-template-columns: minmax(2.2rem, auto) repeat(var(--xf-heat-cols, 7), minmax(0, 1fr));
+}
+.xf-heatmap-head-cell {
+    font-size: .7rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+.xf-heatmap-row-label {
+    font-size: .72rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+    padding-right: .35rem;
+}
+.xf-heatmap-corner {
+    display: block;
+}
+.xf-heatmap-cell {
+    display: block;
+    aspect-ratio: 1;
+    min-height: 14px;
+    border-radius: .2rem;
+    background: var(--bs-tertiary-bg);
+}
+/* 色阶 1..4：先给一级底色兜底（不支持 color-mix 的老浏览器仍能看出层级差异），
+ * 再用 color-mix 与主题底色混合，保证明暗主题下深浅都合理。 */
+.xf-heatmap-cell.is-level-1 { background: var(--bs-primary-bg-subtle); background: color-mix(in srgb, var(--bs-primary) 22%, var(--bs-body-bg)); }
+.xf-heatmap-cell.is-level-2 { background: var(--bs-primary-bg-subtle); background: color-mix(in srgb, var(--bs-primary) 42%, var(--bs-body-bg)); }
+.xf-heatmap-cell.is-level-3 { background: var(--bs-primary-bg-subtle); background: color-mix(in srgb, var(--bs-primary) 62%, var(--bs-body-bg)); }
+.xf-heatmap-cell.is-level-4 { background: var(--bs-primary-bg-subtle); background: color-mix(in srgb, var(--bs-primary) 82%, var(--bs-body-bg)); }
+/* 末行补位格：不占视觉重量 */
+.xf-heatmap-cell.is-placeholder {
+    background: transparent;
+}
+.xf-heatmap-legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .25rem;
+    font-size: .7rem;
+    color: var(--bs-secondary-color);
+}
+.xf-heatmap-legend .xf-heatmap-cell {
+    width: 11px;
+    height: 11px;
+    min-height: 0;
+    aspect-ratio: auto;
+}
+.xf-heatmap.is-empty {
+    padding: .5rem 0;
+}
+
+/* ---------- 水印容器（Watermark） ---------- */
+.xf-watermark {
+    position: relative;
+    min-height: 3rem;
+    max-width: 100%;
+}
+/* 水印层覆盖在内容之上（半透明），pointer-events:none 保证不拦截任何点击 */
+.xf-watermark-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background-repeat: repeat;
+    pointer-events: none;
+}
+.xf-watermark-content {
+    position: relative;
+    z-index: 1;
+}
+
+/* ---------- 状态圆点（StatusDot）：独立 xf-status-indicator 命名空间，避免与既有 .xf-status-dot 圆点样式冲突 ---------- */
+.xf-status-indicator {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+.xf-status-indicator-mark {
+    position: relative;
+    display: inline-block;
+    flex: 0 0 auto;
+    border-radius: 50%;
+}
+.xf-status-indicator-sm { width: .5rem; height: .5rem; }
+.xf-status-indicator-md { width: .65rem; height: .65rem; }
+.xf-status-indicator-lg { width: .85rem; height: .85rem; }
+.xf-status-indicator-primary { background-color: var(--bs-primary); }
+.xf-status-indicator-secondary { background-color: var(--bs-secondary); }
+.xf-status-indicator-success { background-color: var(--bs-success); }
+.xf-status-indicator-danger { background-color: var(--bs-danger); }
+.xf-status-indicator-warning { background-color: var(--bs-warning); }
+.xf-status-indicator-info { background-color: var(--bs-info); }
+.xf-status-indicator-dark { background-color: var(--bs-body-color); }
+.xf-status-indicator-label { font-size: .875rem; }
+.xf-status-indicator-mark.is-pulse::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-color: inherit;
+    animation: xf-status-indicator-pulse 1.8s ease-out infinite;
+}
+@keyframes xf-status-indicator-pulse {
+    0% { transform: scale(1); opacity: .55; }
+    100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* ---------- 原生拖拽排序列表（SortableList） ---------- */
+.xf-sortable-list {
+    list-style: none;
+    padding: 0;
+}
+.xf-sortable-item {
+    cursor: grab;
+    user-select: none;
+    transition: background-color .15s ease, box-shadow .15s ease;
+}
+.xf-sortable-item.is-dragging {
+    opacity: .6;
+    cursor: grabbing;
+    box-shadow: 0 .35rem 1rem rgba(0, 0, 0, .15);
+}
+.xf-sortable-handle { cursor: grab; }
+
+/* ---------- 可拖动分栏布局（SplitPane） ---------- */
+.xf-split-pane {
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+}
+.xf-split-left,
+.xf-split-right {
+    min-width: 0;
+    overflow: auto;
+}
+.xf-split-gutter {
+    flex: 0 0 8px;
+    cursor: col-resize;
+    background-color: var(--bs-border-color);
+    transition: background-color .15s ease;
+}
+.xf-split-gutter:hover,
+.xf-split-gutter:focus-visible {
+    background-color: var(--bs-primary);
+    outline: none;
+}
+body.xf-split-dragging {
+    cursor: col-resize;
+    user-select: none;
+}
+

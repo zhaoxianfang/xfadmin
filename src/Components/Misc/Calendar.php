@@ -33,7 +33,9 @@ class Calendar extends Component
     {
         return [
             'events' => [],
-            'editable' => false,
+            'editable' => true,       // 支持拖拽改期 / 拉伸跨多天 / 点击编辑
+            'selectable' => true,     // 支持框选连续多天新建日程
+            'dotMarkers' => true,     // 日期格彩色圆点标记
             'locale' => 'zh-cn',
             'externalEvents' => [],
             'addText' => '新建事件',
@@ -68,7 +70,7 @@ class Calendar extends Component
             'locale' => $this->get('locale'),
             'editable' => $editable,
             'droppable' => $editable,
-            'selectable' => true,
+            'selectable' => (bool) $this->get('selectable', true),
             'nowIndicator' => true,
             'dayMaxEvents' => true,
             'buttonText' => ['today' => '今天', 'month' => '月', 'week' => '周', 'day' => '日', 'list' => '列表', 'prev' => '上一页', 'next' => '下一页'],

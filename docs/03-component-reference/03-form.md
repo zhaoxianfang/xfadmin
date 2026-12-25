@@ -316,7 +316,7 @@ echo XfAdmin::textarea([
 下拉选择框（原生/select2/tom-select）。
 
 > **类**：`zxf\XfAdmin\Components\Form\Select`
-> **文件**：`src/Components/Form/Select.php`（123 行）
+> **文件**：`src/Components/Form/Select.php`（127 行）
 > **依赖插件**：`choices`、`select2`
 
 **用法示例**
@@ -381,7 +381,7 @@ echo XfAdmin::select([
 | `required` | bool | `false` | 是否必填（渲染 required 属性 + 红色星号）；源码用法：`'required' => (bool) $this->get('required'),` |
 | `disabled` | bool | `false` | 是否禁用；源码用法：`'disabled' => (bool) $this->get('disabled'),` |
 | `readonly` | bool | `false` | 是否只读 |
-| `value` | mixed | `null` | 当前值（表单控件值 / 展示数值）；源码用法：`$selected = (array) ($this->get('value') ?? []);` |
+| `value` | mixed | `null` | 当前值（表单控件值 / 展示数值） |
 | `placeholder` | mixed | `null` | 占位提示文案；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `wrapper` | string | `'mb-3'` | 外层包裹容器 class（`false`/`null` 时不包裹） |
 | `feedback` | mixed | `null` | 校验反馈文案 `['valid'=>..,'invalid'=>..]` |
@@ -403,7 +403,7 @@ echo XfAdmin::select([
 多选/单选框（check/radio 统一封装）。
 
 > **类**：`zxf\XfAdmin\Components\Form\Check`
-> **文件**：`src/Components/Form/Check.php`（148 行）
+> **文件**：`src/Components/Form/Check.php`（151 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -474,7 +474,7 @@ echo XfAdmin::check([
 滑块/范围选择器（ion-rangeSlider/noUiSlider）。
 
 > **类**：`zxf\XfAdmin\Components\Form\Slider`
-> **文件**：`src/Components/Form/Slider.php`（66 行）
+> **文件**：`src/Components/Form/Slider.php`（69 行）
 > **依赖插件**：`nouislider`
 
 **用法示例**
@@ -519,7 +519,7 @@ echo XfAdmin::slider([
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `name` | mixed | `null` | 表单字段名 / 语义名称；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
+| `name` | mixed | `null` | 表单字段名 / 语义名称；源码用法：`'input' => $this->get('name'), // 同步到隐藏 input` |
 | `id` | mixed | `null` | 根元素 id（留空自动生成唯一 id） |
 | `label` | mixed | `null` | 标签文案（表单字段标签 / 按钮文案） |
 | `help` | mixed | `null` | 帮助说明文本（转义输出，渲染为 .form-text） |
@@ -938,7 +938,7 @@ echo XfAdmin::colorPicker([
 标签输入（Tagify 多标签）。
 
 > **类**：`zxf\XfAdmin\Components\Form\Tags`
-> **文件**：`src/Components/Form/Tags.php`（73 行）
+> **文件**：`src/Components/Form/Tags.php`（75 行）
 > **依赖插件**：`tagify`
 
 **用法示例**

@@ -1417,3 +1417,198 @@ body.dark-mode .xf-diy-chart-ph-t { color: #cbd5e1; }
 
 
 
+
+/* ==========================================================================
+ * DIY 配色与设计系统单源对齐（整体美化 + 明暗主题自适应）
+ * 主色、表面、边框、文字全部改用 Bootstrap / XfAdmin 语义令牌，
+ * 消除硬编码亮蓝 (#3b82f6) 与纯白面板在暗色主题下的割裂感。
+ * ========================================================================== */
+body.xf-diy-page {
+    --xfd-primary: var(--bs-primary, #3e60d5);
+    --xfd-primary-rgb: var(--bs-primary-rgb, 62, 96, 213);
+    --xfd-border: var(--bs-border-color, #dee2e6);
+    --xfd-bg: var(--bs-body-bg, #f1f2f7);
+    --xfd-panel: var(--bs-secondary-bg, #fff);
+    --xfd-muted: var(--bs-secondary-color, #6c757d);
+    --xfd-soft: var(--bs-tertiary-bg, #eef2f7);
+    --xfd-text: var(--bs-body-color, #212529);
+}
+body.xf-diy-page .xf-diy-editor { background: var(--xfd-bg); color: var(--xfd-text); }
+body.xf-diy-page .xf-diy-palette,
+body.xf-diy-page .xf-diy-props,
+body.xf-diy-page .xf-diy-toolbar,
+body.xf-diy-page .xf-diy-modal,
+body.xf-diy-page .xf-diy-modal-head,
+body.xf-diy-page .xf-diy-modal-foot {
+    background: var(--xfd-panel);
+    color: var(--xfd-text);
+    border-color: var(--xfd-border);
+}
+body.xf-diy-page .xf-diy-comp-item,
+body.xf-diy-page .xf-diy-tpl,
+body.xf-diy-page .xf-diy-chip {
+    background: var(--xfd-panel);
+    color: var(--xfd-text);
+    border-color: var(--xfd-border);
+}
+body.xf-diy-page .xf-diy-comp-item:hover,
+body.xf-diy-page .xf-diy-tpl:hover {
+    background: rgba(var(--xfd-primary-rgb), .08);
+    border-color: rgba(var(--xfd-primary-rgb), .35);
+}
+body.xf-diy-page .xf-diy-comp-item.active,
+body.xf-diy-page .xf-diy-comp-item.selected,
+body.xf-diy-page .xf-diy-tpl.active,
+body.xf-diy-page .xf-diy-chip.active {
+    background: var(--xfd-primary);
+    border-color: var(--xfd-primary);
+    color: #fff;
+}
+body.xf-diy-page .xf-diy-stage {
+    background: var(--xfd-soft);
+    background-image: radial-gradient(rgba(var(--xfd-primary-rgb), .12) 1px, transparent 1px);
+    background-size: 18px 18px;
+}
+body.xf-diy-page .xf-diy-block,
+body.xf-diy-page .xf-diy-stage.xf-diy-dev-tablet > .xf-diy-block,
+body.xf-diy-page .xf-diy-stage.xf-diy-dev-mobile > .xf-diy-block,
+body.xf-diy-page .xf-diy-block-body {
+    background: var(--xfd-panel);
+    color: var(--xfd-text);
+}
+body.xf-diy-page .xf-diy-block.is-selected,
+body.xf-diy-page .xf-diy-block:hover {
+    outline-color: var(--xfd-primary);
+}
+body.xf-diy-page .xf-diy-prop-meta {
+    background: var(--xfd-soft);
+    color: var(--xfd-muted);
+    border-color: var(--xfd-border);
+}
+body.xf-diy-page .xf-diy-btn-primary,
+body.xf-diy-page .xf-diy-toolbar .btn-primary {
+    background: var(--xfd-primary);
+    border-color: var(--xfd-primary);
+    color: #fff;
+}
+body.xf-diy-page .xf-diy-toolbar .btn:not(.btn-primary) {
+    color: var(--xfd-text);
+}
+/* 暗色主题下覆盖「强制浅色」旧规则，使编辑器与后台主题保持一致 */
+html[data-bs-theme="dark"] body.xf-diy-page,
+html[data-bs-theme="dark"] body.xf-diy-page .xf-diy-editor,
+html[data-bs-theme="dark"] body.xf-diy-page .xf-diy-comp-item,
+html[data-bs-theme="dark"] body.xf-diy-page .xf-diy-tpl {
+    --xfd-bg: var(--bs-body-bg);
+    --xfd-panel: var(--bs-secondary-bg);
+    --xfd-soft: var(--bs-tertiary-bg);
+    --xfd-border: var(--bs-border-color);
+    --xfd-text: var(--bs-body-color);
+    --xfd-muted: var(--bs-secondary-color);
+    color: var(--xfd-text);
+}
+
+/* =====================================================================
+ * 左侧组件面板：单列列表（图标 + 名称 + 分类徽章同一行）
+ * ---------------------------------------------------------------------
+ * 双列窄格在 240px 面板内每格仅约 105px，中文名会被折成两行、
+ * 「模板」徽章竖排成「模/板」，可读性极差。改为单行条目，
+ * 名称单行省略，分类徽章永不断行。
+ * ===================================================================== */
+.xf-diy-cat-body {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: .35rem;
+    padding: 0 .1rem .7rem;
+}
+.xf-diy-comp-item {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .5rem;
+    min-height: 0;
+    padding: .42rem .6rem;
+}
+.xf-diy-comp-ico {
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    background: rgba(var(--xfd-primary-rgb), .1);
+    font-size: .95rem;
+    flex: 0 0 auto;
+}
+.xf-diy-comp-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.xf-diy-comp-cat {
+    flex: 0 0 auto;
+    margin-left: 0;
+    font-size: .64rem;
+    white-space: nowrap;
+    color: var(--xfd-muted);
+}
+/* 模板卡片同样单列、名称不折行 */
+.xf-diy-tpl {
+    gap: .5rem;
+    padding: .42rem .6rem;
+}
+.xf-diy-tpl-ico {
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    font-size: .95rem;
+    flex: 0 0 auto;
+}
+.xf-diy-tpl-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: .8rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.xf-diy-tpl-cat {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    margin-left: 0;
+}
+
+/* 模板卡片与布局元素同样改单列：面板仅 290px，双列每格 ~130px 会把
+ * 「双栏卡片」「图文混排」等中文名折行，徽章也被压成竖排。 */
+.xf-diy-tpl-list,
+.xf-diy-layout-list {
+    grid-template-columns: 1fr;
+    gap: .35rem;
+}
+.xf-diy-layout-item {
+    padding: .42rem .6rem;
+    gap: .45rem;
+}
+.xf-diy-tpl {
+    align-items: center;
+}
+
+/* 编辑器铺满视口：兼容 svh/dvh（移动端工具栏收起），并给极端窄高兜底，
+ * 避免编辑器下方露出大块空白底（body 背景）。 */
+body.xf-diy-page { min-height: 100vh; }
+body.xf-diy-page .content-page { height: 100vh; height: 100dvh; min-height: 560px; }
+.xf-diy-editor { height: 100%; min-height: 100vh; min-height: 100dvh; }
+
+/* 编辑器铺满视口：兼容 svh/dvh（移动端工具栏收起），并给极端窄高兜底，
+ * 避免编辑器下方露出大块空白底（body 背景）。 */
+body.xf-diy-page { min-height: 100vh; }
+body.xf-diy-page .content-page { height: 100vh; height: 100dvh; min-height: 560px; }
+.xf-diy-editor { height: 100%; min-height: 100vh; min-height: 100dvh; }

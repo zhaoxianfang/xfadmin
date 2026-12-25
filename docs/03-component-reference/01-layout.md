@@ -39,6 +39,8 @@
 - [`col`](#col) — 栅格列（Bootstrap col 封装，支持响应式断点）
 - [`diyLayoutPage`](#diylayoutpage) — DIY 可视化布局器（左菜单/中舞台/右属性，对标 LayoutIt）
 - `diy` — 等价于 `diyLayoutPage`（同一组件类的别名）
+- [`watermark`](#watermark) — 水印容器（SVG 磁贴平铺，内容层不拦截交互）
+- [`splitPane`](#splitpane) — 可拖动分栏布局（左右两栏，双击复位）
 
 ## 本章导读
 
@@ -627,7 +629,7 @@ echo XfAdmin::customizer([
 认证页统一入口（type+layout 控制 9 种语义×3 种布局）。
 
 > **类**：`zxf\XfAdmin\Components\Layout\AuthPage` 等 `authPage` / `signIn` / `signUp` / `resetPass` / `newPass` / `twoFactor` / `deleteAccount` / `successMail` / `loginPin`
-> **文件**：`src/Components/Layout/AuthPage.php`（1566 行）
+> **文件**：`src/Components/Layout/AuthPage.php`（1568 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -988,7 +990,7 @@ echo XfAdmin::loginPin([                     // 等价 authPage(['type' => 'logi
 错误页（400/401/403/404/408/500 + maintenance）。
 
 > **类**：`zxf\XfAdmin\Components\Layout\ErrorPage`
-> **文件**：`src/Components/Layout/ErrorPage.php`（60 行）
+> **文件**：`src/Components/Layout/ErrorPage.php`（97 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -1069,7 +1071,11 @@ echo XfAdmin::errorPage([
 
 </details>
 
-> **渲染骨架**：主要 class `xf-error-code` `display-1` `fw-bold` `text-primary` `p-2` `text-center` `btn` `btn-primary`
+**数据结构**（数组元素可用键，由源码 `foreach` 解析）
+
+- `brand[]` 元素键：`url`
+
+> **渲染骨架**：主要 class `xf-error-code` `display-1` `fw-bold` `text-primary` `p-2` `text-center` `mt-3` `btn`
 
 **配置参数**
 
@@ -1082,11 +1088,11 @@ echo XfAdmin::errorPage([
 | `brand` | array | `['name'=>'XfAdmin', 'url'=>'/', 'logo'=>{…}]` | 品牌信息（name/logo/url） |
 | `title` | string | `''` | 标题文本（部分组件为弹窗/tooltip 标题）；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `favicon` | mixed | `null` |  |
-| `heading` | string | `'Page Not Found'` | 源码用法：`.'<h3 class="fw-bold text-uppercase">'.$this->escape($this->get('heading')).'</h3>'` |
+| `heading` | string | `'Page Not Found'` | 源码用法：`$heading = $this->scalarText($this->get('heading'));` |
 | `subheading` | string | `''` | 副标题（回退历史字段 subtitle） |
 | `copyright` | string | `''` | 版权文案 |
 | `status` | string | `''` | 状态值 / 状态映射 |
-| `message` | string | `''` | 源码用法：`.'<p class="text-muted">'.$this->escape($this->get('message')).'</p>'` |
+| `message` | string | `''` | 为 `null` 时不渲染该区块 |
 | `action` | string | `''` | 表单提交地址 / 动作类型 |
 | `method` | string | `'POST'` | HTTP 方法（GET/POST/PUT/DELETE） |
 | `ajax` | bool | `true` | AJAX 地址或 DataTables 原生 ajax 配置 |
@@ -1122,7 +1128,7 @@ echo XfAdmin::errorPage([
 | `code` | int | `404` | 源码用法：`$rawCode = $this->get('code');` |
 | `image` | mixed | `null` | 默认取包内 images/svg/{code}.svg |
 | `home_url` | string | `'/'` | URL：经协议白名单校验（拦截 `javascript:` 等） |
-| `home_text` | string | `'返回首页'` | 源码用法：`.'<a class="btn btn-primary mt-3 rounded-pill" href="'.$this->escape($this->safeUrl($…` |
+| `home_text` | string | `'返回首页'` | 源码用法：`.'<i class="ti ti-arrow-left me-1"></i>'.$this->escape($this->get('home_text')).'</a>…` |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 
@@ -1935,4 +1941,116 @@ echo XfAdmin::diyLayoutPage([
 ### `diy`
 
 `diy` 是 `diyLayoutPage` 的别名，指向同一个组件类 `zxf\XfAdmin\Components\Layout\DiyLayoutPage`，参数与用法完全一致。
+
+---
+
+### `watermark`
+
+水印容器（SVG 磁贴平铺，内容层不拦截交互）。
+
+> **类**：`zxf\XfAdmin\Components\Layout\Watermark`
+> **文件**：`src/Components/Layout/Watermark.php`（143 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::watermark([
+    'text'    => '内部资料 请勿外传',   // 水印文字（多行用 items 传数组）
+    'items'   => null,                 // ['第一行', '第二行']，与 text 互斥，优先使用
+    'opacity' => 0.12,                 // 整体透明度
+    'rotate'  => -24,                  // 旋转角度（度）
+    'gap'     => '180px',              // 平铺间距
+    'color'   => 'rgba(108,117,125,.9)', // 文字颜色
+    'font_size' => 16,                 // 字号（像素）
+    'content' => '这里是页面内容',       // 被水印覆盖的内容（组件/HTML/字符串）
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::watermark([
+    'text' => '',
+    'items' => null,
+    'opacity' => 0.12,
+    'rotate' => -24,
+    'gap' => null,
+    'color' => 'rgba(108,117,125,.9)',
+    'font_size' => 16,
+    'content' => null,
+]);
+```
+
+</details>
+
+> **渲染骨架**：主要 class `xf-watermark-layer` `xf-watermark-content`
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `text` | string | `''` | 正文/按钮文案（纯文本语义，输出时转义） |
+| `items` | mixed | `null` | 条目数组（结构见各组件说明）；源码用法：`$items = $this->get('items');` |
+| `opacity` | float | `0.12` |  |
+| `rotate` | int | `-24` |  |
+| `gap` | mixed | `null` | 间距；CSS 长度：仅接受 `数字+单位`（px/%/rem/em/vh/vw/pt/ch/fr） |
+| `color` | string | `'rgba(108,117,125,.9)'` | 颜色值（#hex / rgb() / 具名色）；CSS 颜色：`#hex` / `rgb()` / `hsl()` / 具名色 / `var(--x)` |
+| `font_size` | int | `16` |  |
+| `content` | mixed | `null` | 内容区（可为 HTML 字符串、组件实例或数组）；源码用法：`$content = $this->get('content');` |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
+
+---
+
+### `splitPane`
+
+可拖动分栏布局（左右两栏，双击复位）。
+
+> **类**：`zxf\XfAdmin\Components\Layout\SplitPane`
+> **文件**：`src/Components/Layout/SplitPane.php`（37 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::splitPane([
+    'left'  => XfAdmin::card([...]),   // 左栏内容（HTML 或组件）
+    'right' => XfAdmin::card([...]),   // 右栏内容（HTML 或组件）
+    'ratio' => 30,                     // 左栏初始占比（百分比，10~90）
+    'min'   => 20,                     // 左栏最小占比（百分比）
+    'height' => '600px',               // 容器高度（留空则自适应内容）
+    'storage_key' => 'xf-split-demo',  // 记忆宽度的 localStorage 键（留空则不记忆）
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::splitPane([
+    'left' => '',
+    'right' => '',
+    'ratio' => 30,
+    'min' => 20,
+    'height' => '600px',
+    'storage_key' => null,
+]);
+```
+
+</details>
+
+> **渲染骨架**：主要 class `xf-split-left` `xf-split-gutter` `xf-split-right` `flex-grow-1`
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `left` | string | `''` | **内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组） |
+| `right` | string | `''` | **内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组） |
+| `ratio` | int | `30` | 宽高比（如 `16/9`） |
+| `min` | int | `20` | 最小值 |
+| `height` | string | `'600px'` | 高度（CSS 长度，受安全白名单约束）；CSS 长度：仅接受 `数字+单位`（px/%/rem/em/vh/vw/pt/ch/fr） |
+| `storage_key` | mixed | `null` |  |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 

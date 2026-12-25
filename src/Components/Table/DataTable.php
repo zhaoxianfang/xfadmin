@@ -144,12 +144,57 @@ use zxf\XfAdmin\Support\Html;
         return $assets;
     }
 
+    /**
+     * 归一化动作项：Action 对象转为前端配置数组，并按权限/可见性过滤
+     *
+     * 权限判定统一走 Action::passes()，因此以下三种写法等价：
+     *   Action::make('删除')->authorize(fn () => $can)
+     *   ['label' => '删除', 'can' => fn () => $can]
+     *   ['label' => '删除', 'visible' => $can]
+     * 服务端已过滤的动作不会下发到前端配置，避免泄露权限信息。
+     * 同时剔除 can/authorize/visible 等判定键，保证产物可 json_encode。
+     *
+     * @param  array<int, mixed>  $actions  数组或 Action 实例混合列表
+     * @return array<int, array<string, mixed>>
+     */
+    protected function normalizeActions(array $actions): array
+    {
+        $items = [];
+        foreach (array_values($actions) as $action) {
+            if ($action instanceof \zxf\XfAdmin\Components\Actions\Action) {
+                if (! $action->shouldRender()) {
+                    continue;
+                }
+                $items[] = $action->jsonSerialize();
+            } elseif (is_array($action)) {
+                $allowed = true;
+                foreach (['can', 'authorize', 'visible'] as $gateKey) {
+                    if (array_key_exists($gateKey, $action) && ! \zxf\XfAdmin\Components\Actions\Action::passes($action[$gateKey])) {
+                        $allowed = false;
+                        break;
+                    }
+                }
+                if (! $allowed) {
+                    continue;
+                }
+                unset($action['can'], $action['authorize'], $action['visible']);
+                // 归一化文字键：数组项常用 text，前端渲染器读 label
+                if (! isset($action['label']) && isset($action['text']) && is_scalar($action['text'])) {
+                    $action['label'] = (string) $action['text'];
+                }
+                $items[] = $action;
+            }
+        }
+
+        return $items;
+    }
+
     /** 解析单列的 xfRender 配置（render / actions / 快捷键） */
     protected function columnRender(array $col): ?array
     {
-        // 行操作栏
+        // 行操作栏：兼容数组配置与 Action 对象（Filament/Backpack 风格）
         if (isset($col['actions']) && is_array($col['actions'])) {
-            return ['type' => 'actions', 'items' => array_values($col['actions'])];
+            return ['type' => 'actions', 'items' => $this->normalizeActions($col['actions'])];
         }
         // 显式 render：仅接受「前端渲染类型字符串」或「前端渲染配置数组」。
         // ⚠️ 服务端渲染闭包应放在 format 键（由 DataTableService 在服务端应用），绝不可放在 render：
@@ -589,16 +634,44 @@ use zxf\XfAdmin\Support\Html;
         } elseif (is_array($export)) {
             $buttons = array_merge($buttons, $export);
         }
+        // ------------------------------------------------------------------
+        // DataTables 2.x 布局（layout 为唯一权威来源，不再依赖旧 dom 字符串）
+        //
+        // 关键缺陷修复：「每页 N 条」下拉（pageLength）默认落在 topStart（表格左上），
+        // 而 info / paging 落在 bottomStart / bottomEnd，三者在视觉上被整张表隔开，
+        // 用户读到「每页 10 条」后要跨一张表才能找到分页控件，形成「分页与每页割裂」。
+        // 统一收敛：pageLength + info 放同一行左端，paging 放该行右端 →
+        // 底部形成一个完整的「每页条数 | 记录区间 | 页码」分页条。
+        // ------------------------------------------------------------------
+        $layout = [
+            // 顶部左侧：导出/刷新/全屏等工具按钮（无按钮时留空，不占位）
+            'topStart' => $buttons !== [] ? ['buttons'] : [],
+            // 顶部右侧：内置搜索框（仅 searching=true 或显式要求 topEnd 时输出，
+            // 否则会与统一搜索面板同时出现两个搜索框 —— 重复搜索的直接来源）
+            'topEnd' => $this->get('searching') || $this->get('search_panel_position') === 'topEnd'
+                ? ['search']
+                : [],
+        ];
+        // 底部左侧：每页条数 + 记录区间；底部右侧：页码。
+        // 关闭 info 时不输出 info 特性；关闭 paging 时整个分页条不输出。
+        if ($this->get('paging') || $this->get('info')) {
+            $bottomStart = [];
+            if ($this->get('paging')) {
+                $bottomStart[] = 'pageLength';
+            }
+            if ($this->get('info')) {
+                $bottomStart[] = 'info';
+            }
+            $layout['bottomStart'] = $bottomStart;
+            $layout['bottomEnd'] = $this->get('paging') ? ['paging'] : [];
+        }
+        // 仅当任一位置有内容时才下发 layout：全空时交给 DataTables 默认行为，
+        // 避免空数组触发「特性不存在」的初始化告警。
+        if (array_filter($layout, static fn ($v) => $v !== [] && $v !== null) !== []) {
+            $config['layout'] = $layout;
+        }
         if ($buttons !== []) {
             $config['buttons'] = array_map([$this, 'mapButton'], $buttons);
-            // 仅在真正启用内置搜索（searching=true）时把 search 放进布局，
-            // 否则会与统一搜索面板同时出现两个搜索框（重复搜索的直接来源）。
-            $config['layout'] = [
-                'topStart' => ['buttons'],
-                'topEnd' => $this->get('searching') || $this->get('search_panel_position') === 'topEnd'
-                    ? ['search']
-                    : [],
-            ];
         }
         if ($this->get('language')) {
             $config['language'] = $this->get('language');
@@ -824,7 +897,10 @@ use zxf\XfAdmin\Support\Html;
         // ---- 字段去重：搜索字段与过滤控件同名字段只保留先出现者 ----
         $fields = $this->dedupeSearchFields($fields, $filterControls);
 
-        $searchControls = $this->renderSearchFieldControls($fields);
+        // 所有搜索字段统一走 14 种过滤控件渲染器（select / select2 / date /
+        // daterange / datetime / number / range / radio / checkboxes / autocomplete ...），
+        // 杜绝两套控件实现导致的样式、高度、采集协议不一致。
+        $searchControls = $this->renderFilterControls($tableId, $this->normalizeSearchFields($fields));
         $filterHtml = $this->renderFilterControls($tableId, $filterControls);
         $controls = $searchControls.$filterHtml;
         if ($controls === '') {
@@ -838,7 +914,8 @@ use zxf\XfAdmin\Support\Html;
         $panelClass = Html::cls('xf-dt-search-panel', 'custom-datatable-search', $expand ? 'is-expanded' : '');
         $ariaHidden = $expand ? 'false' : 'true';
 
-        return '<div class="xf-dt-search-tools d-flex justify-content-end mb-2">'
+        return '<div class="xf-dt-search-tools">'
+            .'<span class="xf-dt-search-tools-label"><i class="ti ti-adjustments-horizontal me-1"></i>筛选与排序</span>'
             .'<button type="button" class="btn btn-sm btn-soft-secondary date-table-tools-search-btn xf-dt-search-toggle"'
             .' data-xf-search-toggle="#'.$this->escape($tableId).'"'
             .' aria-controls="xf-search-panel-'.$this->escape($tableId).'"'
@@ -848,15 +925,17 @@ use zxf\XfAdmin\Support\Html;
             .' data-xf-search-for="#'.$this->escape($tableId).'"'
             .' data-xf-filter-for="'.$this->escape($tableId).'"'
             .' aria-hidden="'.$ariaHidden.'">'
-            .'<form class="row g-2 xf-filter-bar" data-xf-search-form autocomplete="off">'
+            .'<form class="row g-2 align-items-end xf-filter-bar" data-xf-search-form autocomplete="off">'
             .$controls
-            .'<div class="col-12 d-flex gap-2 justify-content-end align-items-center xf-dt-search-actions">'
+            .'<div class="col-12 d-flex flex-wrap gap-2 align-items-center xf-dt-search-actions">'
             .'<span class="text-muted small me-auto xf-dt-search-hint"></span>'
+            .'<div class="d-flex align-items-center gap-2 xf-dt-search-buttons">'
             // type=submit 让「点击搜索」与「回车」统一走 submit 监听，
             // 不再同时绑定 click 与 keyup Enter（那会导致一次回车发两次请求）。
-            .'<button type="submit" class="btn btn-primary btn-search-submit" data-xf-search-submit><i class="ti ti-search"></i> 搜索</button>'
-            .'<button type="button" class="btn btn-soft-secondary xf-filter-reset" data-xf-search-reset><i class="ti ti-rotate"></i> 重置</button>'
-            .'</div></form></div>';
+            .'<button type="submit" class="btn btn-primary btn-search-submit" data-xf-search-submit><i class="ti ti-search me-1"></i> 搜索</button>'
+            .'<button type="button" class="btn btn-soft-secondary xf-filter-reset" data-xf-search-reset><i class="ti ti-rotate me-1"></i> 重置</button>'
+            .'</div></div>'
+            .'</form></div>';
     }
 
     /**
@@ -965,67 +1044,54 @@ use zxf\XfAdmin\Support\Html;
      * @param  array<int, array<string, mixed>>  $fields  搜索字段
      * @return string 控件 HTML
      */
-    protected function renderSearchFieldControls(array $fields): string
+    /**
+     * 把 search_fields 归一为统一过滤控件配置
+     *
+     * 支持 data/name、label、type（14 种）、options、placeholder、width、
+     * operate/op、min/max/step 等键，并与 filter_bar 共用渲染与采集协议。
+     *
+     * @param  array<int, mixed>  $fields  搜索字段配置
+     * @return array<int, array<string, mixed>>
+     */
+    protected function normalizeSearchFields(array $fields): array
     {
-        $html = '';
+        $normalized = [];
         foreach ($fields as $field) {
             if (! is_array($field)) {
                 continue;
             }
-            // 完全自定义控件
-            if (isset($field['html'])) {
-                $html .= '<div class="'.$this->escape($field['width'] ?? 'col-12 col-md-6 col-xl-4').'">'.(string) $field['html'].'</div>';
-
-                continue;
-            }
-            $name = $field['data'] ?? $field['name'] ?? '';
+            $name = $field['name'] ?? $field['data'] ?? null;
             if (! is_scalar($name) || (string) $name === '') {
+                if (isset($field['html'])) {
+                    $normalized[] = $field;
+                }
+
                 continue;
             }
-            $name = (string) $name;
-            $label = is_scalar($field['label'] ?? null) ? (string) $field['label'] : $name;
-            $type = is_scalar($field['type'] ?? null) ? (string) $field['type'] : 'text';
-            $width = is_scalar($field['width'] ?? null) ? (string) $field['width'] : 'col-12 col-md-6 col-xl-4';
-            $placeholder = is_scalar($field['placeholder'] ?? null) ? (string) $field['placeholder'] : '';
-            $operate = is_scalar($field['operate'] ?? null) ? (string) $field['operate'] : '';
-
-            // 运算符随控件下发（同名属性，前端采集时一并提交 op 参数）
-            $opAttr = $operate !== '' ? ' data-xf-search-op="'.$this->escape($operate).'"' : '';
-
-            $html .= '<div class="'.$this->escape($width).'">'
-                .'<label class="form-label mb-1" for="xf-s-'.$this->escape($name).'">'.$this->escape($label).'</label>';
-
-            if ($type === 'select') {
-                $html .= '<select id="xf-s-'.$this->escape($name).'" class="form-select form-select-sm" data-xf-search="'.$this->escape($name).'"'.$opAttr.'>'
-                    .'<option value="">'.$this->escape($placeholder !== '' ? $placeholder : '全部').'</option>';
-                foreach ((array) ($field['options'] ?? []) as $value => $text) {
-                    if (! is_scalar($value) || ! is_scalar($text)) {
-                        continue;
-                    }
-                    $html .= '<option value="'.$this->escape($value).'">'.$this->escape($text).'</option>';
-                }
-                $html .= '</select>';
-            } elseif (in_array($type, ['date', 'datetime', 'month', 'week', 'time'], true)) {
-                $native = ['datetime' => 'datetime-local'][$type] ?? $type;
-                $html .= '<input type="'.$native.'" lang="zh-CN" id="xf-s-'.$this->escape($name).'" class="form-control form-control-sm" data-xf-search="'.$this->escape($name).'"'.$opAttr.'>';
-            } elseif ($type === 'daterange' || $type === 'datetimerange') {
-                $native = $type === 'daterange' ? 'date' : 'datetime-local';
-                $html .= '<div class="input-group input-group-sm flex-nowrap">'
-                    .'<input type="'.$native.'" lang="zh-CN" class="form-control form-control-sm" data-xf-search="'.$this->escape($name).'_from"'.$opAttr.' title="起始">'
-                    .'<span class="input-group-text px-1">~</span>'
-                    .'<input type="'.$native.'" lang="zh-CN" class="form-control form-control-sm" data-xf-search="'.$this->escape($name).'_to"'.$opAttr.' title="结束"></div>';
-            } elseif ($type === 'number') {
-                $html .= '<input type="number" class="form-control form-control-sm" id="xf-s-'.$this->escape($name).'" data-xf-search="'.$this->escape($name).'"'.$opAttr
-                    .($placeholder !== '' ? ' placeholder="'.$this->escape($placeholder).'"' : '').'>';
-            } else {
-                $html .= '<input type="text" class="form-control form-control-sm" id="xf-s-'.$this->escape($name).'" data-xf-search="'.$this->escape($name).'"'.$opAttr
-                    .($placeholder !== '' ? ' placeholder="'.$this->escape($placeholder).'"' : '').'>';
+            $item = $field;
+            $item['name'] = (string) $name;
+            $item['label'] = is_scalar($field['label'] ?? null) ? (string) $field['label'] : $item['name'];
+            $item['type'] = is_scalar($field['type'] ?? null) ? (string) $field['type'] : 'text';
+            // 统一响应式宽度：xs 单列、sm/md 两列、lg 三列、xl 四列，单行可并排展示多个条件
+            $item['width'] ??= 'col-12 col-sm-6 col-lg-4 col-xl-3';
+            if (isset($field['operate'])) {
+                $item['op'] = $field['operate'];
             }
-
-            $html .= '</div>';
+            $normalized[] = $item;
         }
 
-        return $html;
+        return $normalized;
+    }
+
+    /**
+     * 搜索字段控件渲染（统一委托给 renderFilterControls，保持方法契约）
+     *
+     * @param  array<int, array<string, mixed>>  $fields  搜索字段
+     * @param  string  $tableId  表格 id
+     */
+    protected function renderSearchFieldControls(array $fields, string $tableId = ''): string
+    {
+        return $this->renderFilterControls($tableId, $this->normalizeSearchFields($fields));
     }
 
     /**
@@ -1062,7 +1128,8 @@ use zxf\XfAdmin\Support\Html;
             if ($label === '') {
                 continue;
             }
-            $name = is_scalar($item['name'] ?? null) && $item['name'] !== '' ? (string) $item['name'] : $defaultName;
+            $nameRaw = $item['name'] ?? $item['field'] ?? null;
+            $name = is_scalar($nameRaw) && $nameRaw !== '' ? (string) $nameRaw : $defaultName;
             $value = is_scalar($item['value'] ?? null) ? (string) $item['value'] : '';
             $variant = is_scalar($item['variant'] ?? null) ? strtolower((string) $item['variant']) : '';
             $variant = in_array($variant, $allowedVariants, true) ? $variant : 'secondary';
@@ -1160,8 +1227,7 @@ use zxf\XfAdmin\Support\Html;
                 .'<span class="xf-dt-bulk-count text-muted small">已选 <b class="text-primary">0</b> 项</span></div>';
         }
         $btns = '';
-        foreach ($actions as $a) {
-            $a = (array) $a;
+        foreach ($this->normalizeActions($actions) as $a) {
             $label = (string) ($a['label'] ?? '操作');
             $icon = (string) ($a['icon'] ?? '');
             $cls = Html::cls('btn btn-sm', (string) ($a['class'] ?? 'btn-outline-secondary'));
@@ -1239,7 +1305,7 @@ use zxf\XfAdmin\Support\Html;
             // 开发者完全自定义控件：['html' => '<div>...任意表单控件...</div>', 'width' => 'col-3']
             // 控件内部凡带 class="xf-filter" data-filter="参数名" 的元素都会被自动采集进查询参数
             if (is_array($c) && isset($c['html'])) {
-                $html .= '<div class="'.$this->escape($c['width'] ?? 'col-6 col-md-3 col-xl-2').'">'.(string) $c['html'].'</div>';
+                $html .= '<div class="'.$this->escape($c['width'] ?? 'col-12 col-sm-6 col-lg-4 col-xl-3').'">'.(string) $c['html'].'</div>';
 
                 continue;
             }
@@ -1248,8 +1314,13 @@ use zxf\XfAdmin\Support\Html;
             }
             $name = (string) $c['name'];
             $type = (string) ($c['type'] ?? 'select');
-            $width = (string) ($c['width'] ?? 'col-6 col-md-3 col-xl-2');
+            $width = (string) ($c['width'] ?? 'col-12 col-sm-6 col-lg-4 col-xl-3');
             $placeholder = (string) ($c['placeholder'] ?? '');
+            $opRaw = $c['op'] ?? $c['operate'] ?? '';
+            $opAttr = ' data-xf-search="'.$this->escape($name).'"';
+            if (is_scalar($opRaw) && (string) $opRaw !== '') {
+                $opAttr .= ' data-xf-filter-op="'.$this->escape((string) $opRaw).'" data-xf-search-op="'.$this->escape((string) $opRaw).'"';
+            }
             $numAttrs = '';
             foreach (['min', 'max', 'step'] as $na) {
                 if (isset($c[$na]) && is_numeric($c[$na])) {
@@ -1263,24 +1334,24 @@ use zxf\XfAdmin\Support\Html;
             // 原生日期/时间族控件（浏览器随系统语言自动本地化，中文环境即中文界面）
             $nativeDate = ['date' => 'date', 'datetime' => 'datetime-local', 'time' => 'time', 'month' => 'month', 'week' => 'week'];
             if (isset($nativeDate[$type])) {
-                $html .= '<input type="'.$nativeDate[$type].'" lang="zh-CN" class="form-control form-control-sm xf-filter" data-filter="'.$this->escape($name).'" title="'.$this->escape($c['label'] ?? $name).'">';
+                $html .= '<input type="'.$nativeDate[$type].'" lang="zh-CN" class="form-control xf-filter" data-filter="'.$this->escape($name).'"'.$opAttr.' title="'.$this->escape($c['label'] ?? $name).'">';
             } elseif ($type === 'daterange' || $type === 'datetimerange' || $type === 'timerange') {
                 $it = ['daterange' => 'date', 'datetimerange' => 'datetime-local', 'timerange' => 'time'][$type];
-                $html .= '<div class="input-group input-group-sm flex-nowrap">'
-                    .'<input type="'.$it.'" lang="zh-CN" class="form-control form-control-sm xf-filter" data-filter="'.$this->escape($name).'_from" title="起始">'
+                $html .= '<div class="input-group flex-nowrap">'
+                    .'<input type="'.$it.'" lang="zh-CN" class="form-control xf-filter" data-filter="'.$this->escape($name).'_from" title="起始">'
                     .'<span class="input-group-text px-1">~</span>'
-                    .'<input type="'.$it.'" lang="zh-CN" class="form-control form-control-sm xf-filter" data-filter="'.$this->escape($name).'_to" title="结束">'
+                    .'<input type="'.$it.'" lang="zh-CN" class="form-control xf-filter" data-filter="'.$this->escape($name).'_to" title="结束">'
                     .'</div>';
             } elseif ($type === 'year') {
                 $y = (int) date('Y');
                 $from = (int) ($c['from'] ?? $y - 10);
-                $html .= '<select class="form-select form-select-sm xf-filter" data-filter="'.$this->escape($name).'"><option value="">'.$this->escape($placeholder !== '' ? $placeholder : '全部年份').'</option>';
+                $html .= '<select class="form-select xf-filter" data-filter="'.$this->escape($name).'"'.$opAttr.'><option value="">'.$this->escape($placeholder !== '' ? $placeholder : '全部年份').'</option>';
                 for ($i = $y; $i >= $from; $i--) {
                     $html .= '<option value="'.$i.'">'.$i.' 年</option>';
                 }
                 $html .= '</select>';
             } elseif ($type === 'color') {
-                $html .= '<input type="color" class="form-control form-control-sm form-control-color w-100 xf-filter" data-filter="'.$this->escape($name).'" value="'.$this->escape($c['value'] ?? '#3e60d5').'">';
+                $html .= '<input type="color" class="form-control form-control-color w-100 xf-filter" data-filter="'.$this->escape($name).'" value="'.$this->escape($c['value'] ?? '#3e60d5').'">';
             } elseif ($type === 'checkboxes') {
                 $html .= '<div class="xf-filter-checks d-flex flex-wrap gap-2 pt-1" data-filter="'.$this->escape($name).'">';
                 foreach ((array) ($c['options'] ?? []) as $v => $t) {
@@ -1291,22 +1362,22 @@ use zxf\XfAdmin\Support\Html;
                 }
                 $html .= '</div>';
             } elseif ($type === 'number') {
-                $html .= '<input type="number" class="form-control form-control-sm xf-filter" data-filter="'.$this->escape($name).'" placeholder="'.$this->escape($placeholder).'"'.$numAttrs.'>';
+                $html .= '<input type="number" class="form-control xf-filter" data-filter="'.$this->escape($name).'" placeholder="'.$this->escape($placeholder).'"'.$opAttr.$numAttrs.'>';
             } elseif ($type === 'range') {
-                $html .= '<div class="input-group input-group-sm flex-nowrap">'
-                    .'<input type="number" class="form-control form-control-sm xf-filter" data-filter="'.$this->escape($name).'_min" placeholder="'.$this->escape($c['min_placeholder'] ?? '最小').'"'.$numAttrs.'>'
+                $html .= '<div class="input-group flex-nowrap">'
+                    .'<input type="number" class="form-control xf-filter" data-filter="'.$this->escape($name).'_min" placeholder="'.$this->escape($c['min_placeholder'] ?? '最小').'"'.$numAttrs.'>'
                     .'<span class="input-group-text px-1">~</span>'
-                    .'<input type="number" class="form-control form-control-sm xf-filter" data-filter="'.$this->escape($name).'_max" placeholder="'.$this->escape($c['max_placeholder'] ?? '最大').'"'.$numAttrs.'>'
+                    .'<input type="number" class="form-control xf-filter" data-filter="'.$this->escape($name).'_max" placeholder="'.$this->escape($c['max_placeholder'] ?? '最大').'"'.$numAttrs.'>'
                     .'</div>';
             } elseif ($type === 'text' || $type === 'search') {
-                $html .= '<input type="'.($type === 'search' ? 'search' : 'text').'" class="form-control form-control-sm xf-filter" data-filter="'.$this->escape($name).'" placeholder="'.$this->escape($placeholder).'">';
+                $html .= '<input type="'.($type === 'search' ? 'search' : 'text').'" class="form-control xf-filter" data-filter="'.$this->escape($name).'" placeholder="'.$this->escape($placeholder).'"'.$opAttr.'>';
             } elseif ($type === 'checkbox' || $type === 'switch') {
                 $html .= '<div class="form-check'.($type === 'switch' ? ' form-switch' : '').' mt-1">'
                     .'<input type="checkbox" class="form-check-input xf-filter" data-filter="'.$this->escape($name).'" value="'.$this->escape($c['value'] ?? '1').'" id="xf-fb-'.$this->escape($tableId.'-'.$name).'">'
                     .'<label class="form-check-label small" for="xf-fb-'.$this->escape($tableId.'-'.$name).'">'.$this->escape($c['text'] ?? $placeholder ?: '启用').'</label>'
                     .'</div>';
             } elseif ($type === 'radio') {
-                $html .= '<div class="btn-group btn-group-sm w-100 xf-filter-radio" data-filter="'.$this->escape($name).'" role="group">';
+                $html .= '<div class="btn-group w-100 xf-filter-radio" data-filter="'.$this->escape($name).'" role="group">';
                 $html .= '<button type="button" class="btn btn-outline-secondary active" data-value="">全部</button>';
                 foreach ((array) ($c['options'] ?? []) as $v => $t) {
                     $html .= '<button type="button" class="btn btn-outline-secondary" data-value="'.$this->escape($v).'">'.$this->escape($t).'</button>';
@@ -1333,7 +1404,7 @@ use zxf\XfAdmin\Support\Html;
             } elseif ($type === 'autocomplete') {
                 // 自动完成过滤：datalist 提供候选（或 data-url 走远程搜索）
                 $remote = $c['url'] ?? '';
-                $html .= '<input type="text" class="form-control form-control-sm xf-filter" data-type="autocomplete" data-filter="'.$this->escape($name).'"'
+                $html .= '<input type="text" class="form-control xf-filter" data-type="autocomplete" data-filter="'.$this->escape($name).'"'.$opAttr
                     .' placeholder="'.$this->escape($placeholder ?: '输入并选择').'"'.($remote ? ' data-url="'.$this->escape($remote).'"' : '').' list="xf-ac-'.$this->escape($tableId.'-'.$name).'">';
                 if (! $remote && ! empty($c['options'])) {
                     $html .= '<datalist id="xf-ac-'.$this->escape($tableId.'-'.$name).'">';
@@ -1350,7 +1421,7 @@ use zxf\XfAdmin\Support\Html;
                 // select / select2（multiple 时自动启用 select2 多选交互）
                 $multiple = ! empty($c['multiple']);
                 $useS2 = $multiple || $type === 'select2';
-                $html .= '<select class="form-select form-select-sm xf-filter'.($useS2 ? ' xf-filter-s2' : '').'" data-filter="'.$this->escape($name).'"'
+                $html .= '<select class="form-select xf-filter'.($useS2 ? ' xf-filter-s2' : '').'" data-filter="'.$this->escape($name).'"'.$opAttr
                     .($multiple ? ' multiple' : '')
                     .($useS2 ? ' data-placeholder="'.$this->escape($placeholder !== '' ? $placeholder : '全部').'"' : '').'>'
                     .($multiple ? '' : '<option value="">'.$this->escape($placeholder !== '' ? $placeholder : '全部').'</option>');

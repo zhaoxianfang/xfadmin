@@ -254,7 +254,7 @@ echo XfAdmin::productCategories([
 商品添加表单。
 
 > **类**：`zxf\XfAdmin\Components\Data\ProductAdd`
-> **文件**：`src/Components/Data/ProductAdd.php`（117 行）
+> **文件**：`src/Components/Data/ProductAdd.php`（118 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -617,7 +617,7 @@ echo XfAdmin::checkout([
 订单列表（电商订单管理）。
 
 > **类**：`zxf\XfAdmin\Components\Data\Orders`
-> **文件**：`src/Components/Data/Orders.php`（162 行）
+> **文件**：`src/Components/Data/Orders.php`（168 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -661,7 +661,7 @@ echo XfAdmin::orders([
 
 - `orders[]` 元素键：`status`（默认 `pending`）、`paid`、`url`（默认 `#`）、`id`、`date`、`time`、`avatar`、`customer`、`email`、`total`、`payment`（默认 `-`）
 
-> **渲染骨架**：主要 class `card-header` `border-light` `d-flex` `flex-wrap` `align-items-center` `gap-2` `app-search` `xf-card-search`
+> **渲染骨架**：主要 class `card-header` `border-light` `xf-orders-header` `xf-orders-header-top` `d-flex` `flex-wrap` `align-items-center` `gap-2`
 
 **配置参数**
 

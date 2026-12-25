@@ -1,7 +1,7 @@
 # 组件索引（按别名排序）
 
 > 本文件由 `php tools/gen_component_docs.php` 自动生成。
-> 共 **234** 个组件条目（注册表别名 **247** 个，13 个为指向同一组件类的重复别名）。
+> 共 **250** 个组件条目（注册表别名 **263** 个，13 个为指向同一组件类的重复别名）。
 > 按分类浏览见 [组件总览](../03-component-reference/00-overview.md)。
 
 | 别名 | 一句话说明 | 组件类 | 源文件 | 分类文档 |
@@ -57,9 +57,11 @@
 | `commentThread` | 评论线程 | `Data\CommentThread` | `src/Components/Data/CommentThread.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
 | `companies` | 公司列表 | `Data\Companies` | `src/Components/Data/Companies.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
 | `companyCard` | 公司卡 | `Data\CompanyCard` | `src/Components/Data/CompanyCard.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
+| `compareSlider` | 前后对比滑块 | `UI\CompareSlider` | `src/Components/UI/CompareSlider.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `confirmDialog` | 确认对话框 | `UI\ConfirmDialog` | `src/Components/UI/ConfirmDialog.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `contactCard` | 联系人卡 | `Data\ContactCard` | `src/Components/Data/ContactCard.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
 | `contactList` | 联系人列表 | `Data\ContactList` | `src/Components/Data/ContactList.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
+| `copyButton` | 一键复制按钮 | `UI\CopyButton` | `src/Components/UI/CopyButton.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `countdown` | 倒计时 | `UI\Countdown` | `src/Components/UI/Countdown.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `countUp` | 数字滚动递增动画 | `UI\CountUp` | `src/Components/UI/CountUp.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `customers` | 客户列表 | `Data\Customers` | `src/Components/Data/Customers.php` | [业务组件（一）电商 · 商品 · 订单 · 发票](../03-component-reference/06-data-ecommerce.md) |
@@ -90,6 +92,7 @@
 | `faqAccordion` | FAQ 手风琴 | `Data\FaqAccordion` | `src/Components/Data/FaqAccordion.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
 | `featureComparisonTable` | 功能对比表 | `Data\FeatureComparisonTable` | `src/Components/Data/FeatureComparisonTable.php` | [业务组件（一）电商 · 商品 · 订单 · 发票](../03-component-reference/06-data-ecommerce.md) |
 | `fileManager` | 文件管理器 | `Data\FileManager` | `src/Components/Data/FileManager.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
+| `fileTypeIcon` | 文件类型图标 | `UI\FileTypeIcon` | `src/Components/UI/FileTypeIcon.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `filterBar` | 列表筛选条 | `UI\FilterBar` | `src/Components/UI/FilterBar.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `filterSidebar` | 筛选侧栏 | `Data\FilterSidebar` | `src/Components/Data/FilterSidebar.php` | [业务组件（一）电商 · 商品 · 订单 · 发票](../03-component-reference/06-data-ecommerce.md) |
 | `footer` | 页面底部版权/链接区 | `Layout\Footer` | `src/Components/Layout/Footer.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
@@ -101,7 +104,9 @@
 | `formValidation` | 表单校验 | `Form\FormValidation` | `src/Components/Form/FormValidation.php` | [表单组件](../03-component-reference/03-form.md) |
 | `forumThread` | 论坛帖子 | `Data\ForumThread` | `src/Components/Data/ForumThread.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
 | `gallery` | 图片画廊 | `Data\Gallery` | `src/Components/Data/Gallery.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
+| `gauge` | 半环仪表盘 | `UI\Gauge` | `src/Components/UI/Gauge.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `googleMap` | Google 地图 | `Chart\GoogleMap` | `src/Components/Chart/GoogleMap.php` | [图表与地图](../03-component-reference/05-chart.md) |
+| `heatmapGrid` | 活跃度热力图 | `Data\HeatmapGrid` | `src/Components/Data/HeatmapGrid.php` | [业务组件（五）仪表盘 · 模块 · 通用](../03-component-reference/10-data-dashboard.md) |
 | `i18n` | 国际化 | `Misc\I18n` | `src/Components/Misc/I18n.php` | [杂项与交互增强](../03-component-reference/11-misc.md) |
 | `icon` | 图标 | `UI\Icon` | `src/Components/UI/Icon.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `iconSet` | 图标集展示 | `UI\IconSet` | `src/Components/UI/IconSet.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
@@ -115,6 +120,7 @@
 | `invoiceTable` | 发票明细表格 | `Data\InvoiceTable` | `src/Components/Data/InvoiceTable.php` | [业务组件（一）电商 · 商品 · 订单 · 发票](../03-component-reference/06-data-ecommerce.md) |
 | `invoiceView` | 发票查看 | `Data\InvoiceView` | `src/Components/Data/InvoiceView.php` | [业务组件（一）电商 · 商品 · 订单 · 发票](../03-component-reference/06-data-ecommerce.md) |
 | `issueTracker` | 问题追踪 | `Data\IssueTracker` | `src/Components/Data/IssueTracker.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
+| `jsonViewer` | JSON 树形查看器 | `UI\JsonViewer` | `src/Components/UI/JsonViewer.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `kanban` | 看板 | `Data\Kanban` | `src/Components/Data/Kanban.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
 | `kbd` | 键盘按键标记 | `UI\Kbd` | `src/Components/UI/Kbd.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `keyValueList` | 键值对列表 | `UI\KeyValueList` | `src/Components/UI/KeyValueList.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
@@ -127,10 +133,12 @@
 | `mailList` | 邮件列表 | `Data\MailList` | `src/Components/Data/MailList.php` | [业务组件（四）沟通 · 邮件](../03-component-reference/09-data-comm.md) |
 | `maintenance` | 系统维护页 | `Layout\Maintenance` | `src/Components/Layout/Maintenance.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
 | `marketplace` | 应用市场 | `Data\Marketplace` | `src/Components/Data/Marketplace.php` | [业务组件（一）电商 · 商品 · 订单 · 发票](../03-component-reference/06-data-ecommerce.md) |
+| `marquee` | 无缝滚动公告条 | `UI\Marquee` | `src/Components/UI/Marquee.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `maskedInput` | 输入掩码 | `Form\MaskedInput` | `src/Components/Form/MaskedInput.php` | [表单组件](../03-component-reference/03-form.md) |
 | `masonry` | 瀑布流布局 | `Misc\Masonry` | `src/Components/Misc/Masonry.php` | [杂项与交互增强](../03-component-reference/11-misc.md) |
 | `media` | 媒体对象 | `UI\Media` | `src/Components/UI/Media.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `menu` | 菜单数据组件 | `Navigation\Menu` | `src/Components/Navigation/Menu.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
+| `meter` | 达成率进度条 | `UI\Meter` | `src/Components/UI/Meter.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `metricCard` | 迷你指标卡 | `Data\MetricCard` | `src/Components/Data/MetricCard.php` | [业务组件（五）仪表盘 · 模块 · 通用](../03-component-reference/10-data-dashboard.md) |
 | `modal` | 模态框 | `UI\Modal` | `src/Components/UI/Modal.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `moduleGrid` | 模块网格 | `Data\ModuleGrid` | `src/Components/Data/ModuleGrid.php` | [业务组件（五）仪表盘 · 模块 · 通用](../03-component-reference/10-data-dashboard.md) |
@@ -162,6 +170,7 @@
 | `profileHeader` | 个人资料头部 | `Data\ProfileHeader` | `src/Components/Data/ProfileHeader.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
 | `profilePage` | 个人资料页 | `Data\ProfilePage` | `src/Components/Data/ProfilePage.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
 | `progress` | 进度条 | `UI\Progress` | `src/Components/UI/Progress.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
+| `progressRing` | 环形进度 | `UI\ProgressRing` | `src/Components/UI/ProgressRing.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `projectActivity` | 项目活动流 | `Data\ProjectActivity` | `src/Components/Data/ProjectActivity.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
 | `projectDetails` | 项目详情 | `Data\ProjectDetails` | `src/Components/Data/ProjectDetails.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
 | `projects` | 项目列表 | `Data\Projects` | `src/Components/Data/Projects.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
@@ -184,6 +193,8 @@
 | `searchBox` | 搜索框 | `UI\SearchBox` | `src/Components/UI/SearchBox.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `searchResults` | 搜索结果列表 | `Data\SearchResults` | `src/Components/Data/SearchResults.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
 | `searchResultsRich` | 富搜索结果 | `Data\SearchResultsRich` | `src/Components/Data/SearchResultsRich.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
+| `secretText` | 敏感信息展示 | `UI\SecretText` | `src/Components/UI/SecretText.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
+| `segmentedControl` | 分段控件 | `UI\SegmentedControl` | `src/Components/UI/SegmentedControl.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `select` | 下拉选择框 | `Form\Select` | `src/Components/Form/Select.php` | [表单组件](../03-component-reference/03-form.md) |
 | `sellerDetails` | 卖家详情 | `Data\SellerDetails` | `src/Components/Data/SellerDetails.php` | [业务组件（一）电商 · 商品 · 订单 · 发票](../03-component-reference/06-data-ecommerce.md) |
 | `sellers` | 卖家列表 | `Data\Sellers` | `src/Components/Data/Sellers.php` | [业务组件（一）电商 · 商品 · 订单 · 发票](../03-component-reference/06-data-ecommerce.md) |
@@ -194,13 +205,16 @@
 | `skeleton` | 骨架屏占位 | `UI\Skeleton` | `src/Components/UI/Skeleton.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `slider` | 滑块/范围选择器 | `Form\Slider` | `src/Components/Form/Slider.php` | [表单组件](../03-component-reference/03-form.md) |
 | `socialFeed` | 社交动态流 | `Data\SocialFeed` | `src/Components/Data/SocialFeed.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
+| `sortableList` | 原生拖拽排序列表 | `UI\SortableList` | `src/Components/UI/SortableList.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `spinner` | 加载旋转指示器 | `UI\Spinner` | `src/Components/UI/Spinner.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `splitButton` | 分体动作按钮 | `UI\SplitButton` | `src/Components/UI/SplitButton.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
+| `splitPane` | 可拖动分栏布局 | `Layout\SplitPane` | `src/Components/Layout/SplitPane.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
 | `stack` | 组合容器 | `UI\Stack` | `src/Components/UI/Stack.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `statCard` | 指标卡 | `UI\StatCard` | `src/Components/UI/StatCard.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `statMiniSparkline` | 迷你指标+火花线 | `Data\StatMiniSparkline` | `src/Components/Data/StatMiniSparkline.php` | [业务组件（五）仪表盘 · 模块 · 通用](../03-component-reference/10-data-dashboard.md) |
 | `statRow` | 指标卡横排 | `UI\StatRow` | `src/Components/UI/StatRow.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `statTile` | 迷你统计块 | `Data\StatTile` | `src/Components/Data/StatTile.php` | [业务组件（五）仪表盘 · 模块 · 通用](../03-component-reference/10-data-dashboard.md) |
+| `statusDot` | 状态圆点 | `UI\StatusDot` | `src/Components/UI/StatusDot.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `statusTag` | 状态标签 | `UI\StatusTag` | `src/Components/UI/StatusTag.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `stepper` | 步骤条 | `UI\Stepper` | `src/Components/UI/Stepper.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `sweetAlert` | SweetAlert2 弹窗 | `Misc\SweetAlert` | `src/Components/Misc/SweetAlert.php` | [杂项与交互增强](../03-component-reference/11-misc.md) |
@@ -211,6 +225,7 @@
 | `tags` | 标签输入 | `Form\Tags` | `src/Components/Form/Tags.php` | [表单组件](../03-component-reference/03-form.md) |
 | `taskList` | 任务清单 | `Data\TaskList` | `src/Components/Data/TaskList.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
 | `teamMember` | 团队成员卡 | `Data\TeamMember` | `src/Components/Data/TeamMember.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
+| `terminal` | 终端窗口 | `UI\Terminal` | `src/Components/UI/Terminal.php` | [UI 基础组件](../03-component-reference/02-ui.md) |
 | `terms` | 服务条款页 | `Data\Terms` | `src/Components/Data/Terms.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
 | `testimonial` | 用户证言 | `Data\Testimonial` | `src/Components/Data/Testimonial.php` | [业务组件（二）内容 · 社区 · 文件](../03-component-reference/07-data-content.md) |
 | `textarea` | 多行文本域 | `Form\Textarea` | `src/Components/Form/Textarea.php` | [表单组件](../03-component-reference/03-form.md) |
@@ -237,6 +252,7 @@
 | `videoPlayer` | 视频播放器 | `Misc\VideoPlayer` | `src/Components/Misc/VideoPlayer.php` | [杂项与交互增强](../03-component-reference/11-misc.md) |
 | `voteList` | 投票列表 | `Data\VoteList` | `src/Components/Data/VoteList.php` | [业务组件（三）用户 · 组织 · 项目协作](../03-component-reference/08-data-people.md) |
 | `warehouse` | 仓库管理 | `Data\Warehouse` | `src/Components/Data/Warehouse.php` | [业务组件（一）电商 · 商品 · 订单 · 发票](../03-component-reference/06-data-ecommerce.md) |
+| `watermark` | 水印容器 | `Layout\Watermark` | `src/Components/Layout/Watermark.php` | [布局 · 导航 · 栅格](../03-component-reference/01-layout.md) |
 | `widget` | 通用小部件卡 | `Data\Widget` | `src/Components/Data/Widget.php` | [业务组件（五）仪表盘 · 模块 · 通用](../03-component-reference/10-data-dashboard.md) |
 | `widgetsDashboard` | 小部件仪表盘 | `Data\WidgetsDashboard` | `src/Components/Data/WidgetsDashboard.php` | [业务组件（五）仪表盘 · 模块 · 通用](../03-component-reference/10-data-dashboard.md) |
 | `wizard` | 向导 | `Form\Wizard` | `src/Components/Form/Wizard.php` | [表单组件](../03-component-reference/03-form.md) |

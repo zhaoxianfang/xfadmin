@@ -61,18 +61,55 @@ class ErrorPage extends AuthPage
             // 无插画资源时降级为「大号状态码 + 图标」，避免破图
             $visual = '<div class="xf-error-code display-1 fw-bold text-primary">'.$this->escape($code).'</div>';
         }
+        $heading = $this->scalarText($this->get('heading'));
+        $homeUrl = $this->safeUrl($this->get('home_url'));
         $content = '<div class="p-2 text-center">'
             .$visual
-            .'<h3 class="fw-bold text-uppercase">'.$this->escape($this->get('heading')).'</h3>'
-            .'<p class="text-muted">'.$this->escape($this->get('message')).'</p>'
-            .'<a class="btn btn-primary mt-3 rounded-pill" href="'.$this->escape($this->safeUrl($this->get('home_url'))).'">'.$this->escape($this->get('home_text')).'</a>'
+            .($this->get('message') !== '' ? '<p class="text-muted mb-0">'.$this->escape($this->get('message')).'</p>' : '')
+            .'<div class="mt-3"><a class="btn btn-primary rounded-pill px-4" href="'.$this->escape($homeUrl).'">'
+            .'<i class="ti ti-arrow-left me-1"></i>'.$this->escape($this->get('home_text')).'</a></div>'
             .'</div>';
 
+        // 错误页语义与认证页完全隔离：复用 AuthPage 的排版骨架，但不继承
+        // sign-in 的默认副标题、底部注册/登录链接，并让品牌回跳 home_url。
         $this->set('content', $content);
+        $this->set('type', 'error');
+        $this->set('heading', $code);
+        $this->set('subheading', $heading);
+        $this->set('below', false);
+        $this->set('footerLinks', []);
+        $brand = (array) $this->get('brand', []);
+        $brand['url'] = $homeUrl;
+        $this->set('brand', $brand);
         if (! $this->get('title')) {
-            $this->set('title', $code.' - '.$this->get('heading'));
+            $this->set('title', $code.' - '.$heading);
         }
 
         return parent::html();
+    }
+
+    /**
+     * 错误页 base 布局：跳过认证页的 Welcome 标题块，
+     * 只保留「品牌 → 状态码/说明/插画/返回按钮 → 版权」，避免重复状态码与文案。
+     */
+    protected function docBase(string $type): string
+    {
+        $brand = $this->brandBlock('text-center');
+        $form = $this->renderForm($type, false);
+        $copy = $this->copyrightBlock();
+
+        $body = '<div class="auth-box overflow-hidden align-items-center d-flex">'."\n"
+            .'  <div class="container">'."\n"
+            .'    <div class="row justify-content-center">'."\n"
+            .'      <div class="col-xxl-4 col-md-6 col-sm-8">'."\n"
+            .$brand."\n"
+            .$form."\n"
+            .$copy."\n"
+            .'      </div>'."\n"
+            .'    </div>'."\n"
+            .'  </div>'."\n"
+            .'</div>';
+
+        return $this->document($body);
     }
 }

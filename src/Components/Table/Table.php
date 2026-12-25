@@ -80,6 +80,9 @@ class Table extends Component
             if (isset($col['data']) && ! isset($col['key'])) {
                 $col['key'] = (string) $col['data'];
             }
+            if (isset($col['field']) && ! isset($col['key'])) {
+                $col['key'] = (string) $col['field'];
+            }
             if (isset($col['title']) && ! isset($col['label'])) {
                 $col['label'] = $col['title'];
             }

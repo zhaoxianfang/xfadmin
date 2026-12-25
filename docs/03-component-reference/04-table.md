@@ -71,6 +71,27 @@ echo XfAdmin::dataTable([
 ]);
 ```
 
+### 按权限显示操作按钮
+
+操作按钮的权限判定有 **三种等价写法**（静态表格与 `dataTable` 行为完全一致）：
+
+```php
+// 1) 数组项：can / authorize / visible 任一为 false 即不渲染该按钮（支持闭包惰性求值）
+['text' => '删除', 'url' => '/admin/users/{id}', 'method' => 'DELETE', 'can' => fn () => ('user.delete')]
+
+// 2) Action 对象：链式 authorize（推荐，权限与确认、方法语义集中在一处）
+XfAdmin::action('删除')->post('/admin/users/{id}', '确认删除？')->authorize(fn () => ('user.delete'))
+
+// 3) Closure 直接参与混排：同一列可同时写数组项与 Action 对象
+```
+
+要点：
+
+- 判定在**服务端**完成，不通过的按钮**不会下发**到 `data-xf-config`，前端拿不到被隐藏的动作（不泄露权限信息）；
+- 产物会剔除 `can`/`authorize`/`visible` 等闭包键，因此整份列配置始终可 `json_encode`；
+- 权限闭包按**每行**求值（渲染/配置生成时），可安全使用当前登录用户与行数据；
+- 批量动作 `bulk.actions` 同样支持上述三种写法。
+
 ### 约定与陷阱
 
 - `row_detail` 与 `responsive` **互斥**（都占首列）；
@@ -88,7 +109,7 @@ echo XfAdmin::dataTable([
 静态表格（基础 HTML 表格封装）。
 
 > **类**：`zxf\XfAdmin\Components\Table\Table`
-> **文件**：`src/Components/Table/Table.php`（193 行）
+> **文件**：`src/Components/Table/Table.php`（196 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -138,7 +159,7 @@ echo XfAdmin::table([
 
 **数据结构**（数组元素可用键，由源码 `foreach` 解析）
 
-- `columns[]` 元素键：`visible`、`key`、`data`、`title`、`label`、`orderable`、`sortable`、`xfBadges`、`badges`、`xfTemplate`、`template`、`toArray`；补充：`键名 => 标题` 或 `[['key'=>..,'label'=>..,'class'=>..,'format'=>闭包,'raw'=>bool]]`
+- `columns[]` 元素键：`visible`、`key`、`data`、`field`、`title`、`label`、`orderable`、`sortable`、`xfBadges`、`badges`、`xfTemplate`、`template`、`toArray`；补充：`键名 => 标题` 或 `[['key'=>..,'label'=>..,'class'=>..,'format'=>闭包,'raw'=>bool]]`
 - `data[]`：行数据数组（数组或对象均可）
 
 > **渲染骨架**：主要 class `table-responsive`
@@ -175,7 +196,7 @@ echo XfAdmin::table([
 数据表格（DataTables：服务端/客户端、导出、固定列等）。
 
 > **类**：`zxf\XfAdmin\Components\Table\DataTable`
-> **文件**：`src/Components/Table/DataTable.php`（1509 行）
+> **文件**：`src/Components/Table/DataTable.php`（1580 行）
 > **依赖插件**：`datatables`、`datatables-pdf`、`select2`、`qrcode`
 
 **用法示例**
@@ -297,7 +318,7 @@ echo XfAdmin::dataTable([
 - `buttons[]`：`copy`/`csv`/`excel`/`pdf`/`print`/`colvis`/`refresh`/`fullscreen`/`density`，或原生按钮配置数组
 - `order[]`：`[[列索引, 'asc'|'desc']]`（启用 bulk/row_detail 后索引会被辅助列顶偏）
 - `filter_bar[]` 元素键：`multiple`、`type`、`name`；补充：`name`、`label`、`type`、`options`、`width`、`placeholder`、`min`/`max`/`step`、`html`
-- `options[]` 元素键：`order`、`ajax`、`serverSide`、`data`、`fixedHeader`、`responsive`、`scrollX`、`autoWidth`、`scrollCollapse`、`scrollY`、`deferRender`、`rowId`、`select`、`buttons`、`layout`、`language`、`stateSave`；补充：透传 DataTables 原生配置（递归合并，优先级最高）
+- `options[]` 元素键：`order`、`ajax`、`serverSide`、`data`、`fixedHeader`、`responsive`、`scrollX`、`autoWidth`、`scrollCollapse`、`scrollY`、`deferRender`、`rowId`、`select`、`layout`、`buttons`、`language`、`stateSave`；补充：透传 DataTables 原生配置（递归合并，优先级最高）
 
 > **渲染骨架**：主要 class `table-responsive`
 
@@ -329,8 +350,8 @@ echo XfAdmin::dataTable([
 | `method` | string | `'GET'` | 服务端数据请求方式（POST 可规避 URL 长度限制/WAF） |
 | `searching` | bool | `false` | 默认关闭内置搜索，改用自定义搜索表单 |
 | `ordering` | bool | `true` | 是否允许排序；源码用法：`'ordering' => (bool) $this->get('ordering'),` |
-| `paging` | bool | `true` | 是否分页；源码用法：`'paging' => (bool) $this->get('paging'),` |
-| `info` | bool | `true` | 是否显示分页信息；源码用法：`'info' => (bool) $this->get('info'),` |
+| `paging` | bool | `true` | 是否分页；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
+| `info` | bool | `true` | 是否显示分页信息；可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `processing` | bool | `true` | 默认显示加载处理提示 |
 | `page_length` | int | `10` | 每页条数 |
 | `length_menu` | array | `[10, 15, 20, 25, 50]` | 标准每页条数菜单 |

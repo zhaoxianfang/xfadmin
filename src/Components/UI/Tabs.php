@@ -22,7 +22,16 @@ use zxf\XfAdmin\Support\Html;
  *     'badge'     => 每个 item 可带 'badge' => '新' 或 ['text' => '谨慎', 'class' => 'bg-warning'],
  *     'footer'    => '<button ...>提交</button>',   // 整个 tab-content 下方的公共区域（如统一提交按钮）
  *     'form'      => ['action' => '/save', 'method' => 'POST'],  // 用表单包裹全部面板 + footer（多标签一次提交）
+ *     'persist'   => false,     // true=记住激活页签（localStorage 按本 Tabs 实例 id 隔离）；字符串=自定义存储 key
+ *     'hash_sync' => false,     // true=与 URL #hash 同步，刷新/分享可直达指定页签
+ *     'keyboard'  => false,     // true=支持 ←/→/Home/End 键盘切换页签（ARIA roving tabindex）
  * ])
+ *
+ * 多 Tabs 同页隔离约定：
+ *  - 每个 Tabs 实例自动分配唯一 id（xf-tabs-N），item 自定义 id 会自动加实例前缀，
+ *    因此同一页面放任意多个 Tabs（含嵌套）都不会出现重复 id；
+ *  - 交互事件（persist / hash_sync / keyboard / 表格列宽重算）只监听本实例容器，
+ *    不会串扰同页其他 Tabs 或其中的表格。
  */
 class Tabs extends Component
 {
@@ -41,6 +50,9 @@ class Tabs extends Component
             'fade' => true,
             'footer' => null,
             'form' => null,
+            'persist' => false,
+            'hash_sync' => false,
+            'keyboard' => false,
         ];
     }
 
@@ -51,6 +63,9 @@ class Tabs extends Component
      */
     protected function html(): string
     {
+        // 实例级唯一 id：同页多个 Tabs（含嵌套）各自独立，item 自定义 id 也自动加前缀，
+        // 保证任意多个 Tabs + 任意多个表格共存时 DOM id 全局唯一、互不干扰。
+        $instanceId = $this->resolveId('xf-tabs');
         // 键名容错：items / tabs 等价；每项 title / label / text 等价
         $items = array_values((array) $this->get('items', []));
         if ($items === []) {
@@ -79,8 +94,21 @@ class Tabs extends Component
 
         $nav = '<ul class="'.$navClass.'" role="tablist">';
         $pane = '';
+        $usedPaneIds = [];
         foreach ($items as $item) {
-            $paneId = $item['id'] ?? $this->uid('xf-tab');
+            // item 显式 id 统一加实例前缀，避免同页多个 Tabs 写相同 id 时冲突；
+            // 若同一 Tabs 内多个 item 仍写了重复 id，自动追加序号，保证 DOM id 全局唯一。
+            $customPaneId = isset($item['id']) && is_scalar($item['id']) ? trim((string) $item['id']) : '';
+            $safePaneId = $customPaneId !== '' ? preg_replace('/[^A-Za-z0-9_-]/', '', $customPaneId) : '';
+            $paneId = $safePaneId !== '' ? $instanceId.'-'.$safePaneId : $this->uid('xf-tab');
+            if (isset($usedPaneIds[$paneId])) {
+                $suffix = 2;
+                while (isset($usedPaneIds[$paneId.'-'.$suffix])) {
+                    $suffix++;
+                }
+                $paneId .= '-'.$suffix;
+            }
+            $usedPaneIds[$paneId] = true;
             $tabId = $paneId.'-tab';
             $active = ! empty($item['active']);
             $icon = isset($item['icon']) ? '<i class="'.$this->escape($item['icon']).' me-1"></i>' : '';
@@ -125,10 +153,22 @@ class Tabs extends Component
         } else {
             $body = $content.$footerHtml;
         }
+        // 实例级交互配置：交给 xfadmin.js 的 tabs widget，只作用于本容器内部，
+        // 保证同页多个 Tabs（含嵌套）与其中的多个表格互不干扰。
+        $widgetConfig = [
+            'id' => $instanceId,
+            'persist' => $this->get('persist'),
+            'hash' => (bool) $this->get('hash_sync'),
+            'keyboard' => (bool) $this->get('keyboard'),
+        ];
+        $rootAttrs = [
+            'data-xf' => 'tabs',
+            'data-xf-config' => json_encode($widgetConfig, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP),
+        ];
         if ($this->get('vertical')) {
-            return '<div'.$this->attrs(['class' => 'd-flex gap-3']).'><div>'.$nav.'</div><div class="flex-grow-1">'.$body.'</div></div>';
+            return '<div'.$this->attrs($rootAttrs + ['class' => 'd-flex gap-3']).'><div>'.$nav.'</div><div class="flex-grow-1">'.$body.'</div></div>';
         }
 
-        return '<div'.$this->attrs().'>'.$nav.$body.'</div>';
+        return '<div'.$this->attrs($rootAttrs).'>'.$nav.$body.'</div>';
     }
 }

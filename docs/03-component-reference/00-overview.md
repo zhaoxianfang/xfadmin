@@ -1,14 +1,14 @@
 # 组件总览
 
 > 本文件由 `php tools/gen_component_docs.php` 自动生成。
-> 组件别名共 **247** 个（对应 **234** 个组件类，部分类别名重复指向同一类）。
+> 组件别名共 **263** 个（对应 **250** 个组件类，部分类别名重复指向同一类）。
 
 ## 分类统计
 
 | 分类文档 | 组件数 |
 |---|---|
-| [布局 · 导航 · 栅格](01-layout.md) | 32 |
-| [UI 基础组件](02-ui.md) | 70 |
+| [布局 · 导航 · 栅格](01-layout.md) | 34 |
+| [UI 基础组件](02-ui.md) | 83 |
 | [表单组件](03-form.md) | 23 |
 | [表格组件](04-table.md) | 4 |
 | [图表与地图](05-chart.md) | 7 |
@@ -16,7 +16,7 @@
 | [业务组件（二）内容 · 社区 · 文件](07-data-content.md) | 17 |
 | [业务组件（三）用户 · 组织 · 项目协作](08-data-people.md) | 23 |
 | [业务组件（四）沟通 · 邮件](09-data-comm.md) | 8 |
-| [业务组件（五）仪表盘 · 模块 · 通用](10-data-dashboard.md) | 14 |
+| [业务组件（五）仪表盘 · 模块 · 通用](10-data-dashboard.md) | 15 |
 | [杂项与交互增强](11-misc.md) | 18 |
 
 ## 命名约定
@@ -57,6 +57,8 @@
 | [`row`](01-layout.md#row) | 栅格行容器 | `Grid\Row` | — |
 | [`col`](01-layout.md#col) | 栅格列 | `Grid\Col` | — |
 | [`diyLayoutPage`](01-layout.md#diylayoutpage) | DIY 可视化布局器 | `Layout\DiyLayoutPage` | `diy` |
+| [`watermark`](01-layout.md#watermark) | 水印容器 | `Layout\Watermark` | — |
+| [`splitPane`](01-layout.md#splitpane) | 可拖动分栏布局 | `Layout\SplitPane` | — |
 
 ---
 
@@ -135,6 +137,19 @@
 | [`splitButton`](02-ui.md#splitbutton) | 分体动作按钮 | `UI\SplitButton` | — |
 | [`treeList`](02-ui.md#treelist) | 原生树形列表 | `UI\TreeList` | — |
 | [`entityHeader`](02-ui.md#entityheader) | 实体详情头 | `UI\EntityHeader` | — |
+| [`segmentedControl`](02-ui.md#segmentedcontrol) | 分段控件 | `UI\SegmentedControl` | — |
+| [`gauge`](02-ui.md#gauge) | 半环仪表盘 | `UI\Gauge` | — |
+| [`progressRing`](02-ui.md#progressring) | 环形进度 | `UI\ProgressRing` | — |
+| [`meter`](02-ui.md#meter) | 达成率进度条 | `UI\Meter` | — |
+| [`jsonViewer`](02-ui.md#jsonviewer) | JSON 树形查看器 | `UI\JsonViewer` | — |
+| [`terminal`](02-ui.md#terminal) | 终端窗口 | `UI\Terminal` | — |
+| [`secretText`](02-ui.md#secrettext) | 敏感信息展示 | `UI\SecretText` | — |
+| [`fileTypeIcon`](02-ui.md#filetypeicon) | 文件类型图标 | `UI\FileTypeIcon` | — |
+| [`marquee`](02-ui.md#marquee) | 无缝滚动公告条 | `UI\Marquee` | — |
+| [`compareSlider`](02-ui.md#compareslider) | 前后对比滑块 | `UI\CompareSlider` | — |
+| [`copyButton`](02-ui.md#copybutton) | 一键复制按钮 | `UI\CopyButton` | — |
+| [`statusDot`](02-ui.md#statusdot) | 状态圆点 | `UI\StatusDot` | — |
+| [`sortableList`](02-ui.md#sortablelist) | 原生拖拽排序列表 | `UI\SortableList` | — |
 
 ---
 
@@ -333,6 +348,7 @@ ApexCharts 通用图表 / 树图 / 桑基图、ECharts、矢量地图、Leaflet 
 | [`appManage`](10-data-dashboard.md#appmanage) | 应用管理列表 | `Data\AppManage` | — |
 | [`importExport`](10-data-dashboard.md#importexport) | 批量导入/导出工具条 | `Data\ImportExport` | — |
 | [`statTile`](10-data-dashboard.md#stattile) | 迷你统计块 | `Data\StatTile` | — |
+| [`heatmapGrid`](10-data-dashboard.md#heatmapgrid) | 活跃度热力图 | `Data\HeatmapGrid` | — |
 
 ---
 

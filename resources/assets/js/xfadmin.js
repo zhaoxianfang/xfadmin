@@ -2164,29 +2164,53 @@
             });
         }
 
-        // 每列筛选输入框
+        // 每列筛选输入条（columnFilters）
+        //
+        // 【为什么不做成表头下方的行】
+        // DataTables 2 在 scrollX 模式下会把 <thead> 克隆到 .dt-scroll-head（可见）
+        // 以及 sizing 区（测量列宽），并在每次重绘时重建这份克隆。任何往 thead 里
+        // 追加的行都会被同步复制，出现「表头下两行重复筛选框」；若改注入原表 thead，
+        // 又会被重绘流程丢弃（筛选行直接消失）。两条路都在和框架内部实现搏斗。
+        //
+        // 【本实现】直接在表格容器上方渲染一条独立的列筛选条：一次创建、不参与表头
+        // 克隆流程，因此既不会重复也不会消失，代码也最简单直观、便于初学者照抄。
         if (config.columnFilters) {
-            var headerRow = el.querySelector('thead tr');
-            var filterRow = document.createElement('tr');
-            filterRow.className = 'xf-filter-row';
-            Array.prototype.forEach.call(headerRow.children, function (th, idx) {
-                var td = document.createElement('td');
-                var input = document.createElement('input');
-                input.type = 'text';
-                input.className = 'form-control form-control-sm';
-                input.placeholder = '筛选 ' + th.textContent.trim();
-                var timer = null;
-                input.addEventListener('input', function () {
-                    var v = this.value;
-                    clearTimeout(timer);
-                    timer = setTimeout(function () { table.column(idx).search(v).draw(); }, 300);
+            var cfScope = el.closest('.dt-container') || el.parentElement;
+            // 列标题从真实表头读取（服务端下发的 columns 配置只有 data，标题在 thead 里；
+            // scrollX 模式下取可见的克隆表头）
+            var cfHeadRow = cfScope
+                ? (cfScope.querySelector('.dt-scroll-head thead tr') || el.querySelector('thead tr'))
+                : null;
+            if (cfScope && cfHeadRow && cfScope.parentNode && !cfScope.parentNode.querySelector('.xf-column-filter-bar')) {
+                var cfBar = document.createElement('div');
+                cfBar.className = 'xf-column-filter-bar';
+                cfBar.setAttribute('role', 'group');
+                cfBar.setAttribute('aria-label', '按列筛选');
+                Array.prototype.forEach.call(cfHeadRow.children, function (th, idx) {
+                    // 标题为空的是选择列 / 明细列 / 操作列，没有可筛选的语义，跳过
+                    var title = (th.textContent || '').trim();
+                    if (title === '') return;
+                    var input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'form-control form-control-sm';
+                    input.placeholder = '筛选 ' + title;
+                    input.setAttribute('aria-label', '按' + title + '筛选');
+                    var timer = null;
+                    input.addEventListener('input', function () {
+                        var value = this.value;
+                        clearTimeout(timer);
+                        // 300ms 防抖：避免逐字符发起服务端请求
+                        timer = setTimeout(function () {
+                            try { table.column(idx).search(value).draw(); } catch (e) { /* noop */ }
+                        }, 300);
+                    });
+                    cfBar.appendChild(input);
                 });
-                td.appendChild(input);
-                filterRow.appendChild(td);
-            });
-            var thead = el.querySelector('thead');
-            if (!thead) return;
-            thead.appendChild(filterRow);
+                // 有可筛选列才插入（全空时不产生空容器占用布局空间）
+                if (cfBar.children.length) {
+                    cfScope.parentNode.insertBefore(cfBar, cfScope);
+                }
+            }
         }
 
         // 过滤工具栏（filter_bar）：变更 => 拼查询参数 => 重载
@@ -4184,7 +4208,8 @@
             '<div class="modal-body"><form class="xf-dialog-form" novalidate>' +
             fields.map(function (f) { return formControlHtml(f, values); }).join('') +
             '</form></div>' +
-            '<div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>' +
+            '<div class="modal-footer">' + (opts.extraFooter || '') +
+            '<button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>' +
             '<button type="button" class="btn btn-primary xf-form-submit">' + escapeHtml(opts.submitText || '保存') + '</button></div></div></div>';
         document.body.appendChild(modalEl);
         var modal = new global.bootstrap.Modal(modalEl);
@@ -4231,6 +4256,7 @@
             var first = form.querySelector('input:not([type=hidden]),select,textarea');
             if (first) first.focus();
         }, { once: true });
+        modal.el = modalEl; // 供调用方挂载自定义底部按钮等扩展交互
         return modal;
     };
 
@@ -5200,6 +5226,152 @@
         return { start: start, stop: stop };
     });
 
+    /* ------------------------------------------------------------------
+     * 指标可视化与辅助控件初始化器（零插件依赖，全部原生 DOM API）
+     * ---------------------------------------------------------------- */
+
+    /**
+     * 轻量复制（供 secretText / terminal 共用，不依赖 ClipboardJS）。
+     *
+     * 优先 navigator.clipboard（仅 https / localhost 可用），失败或环境不支持时
+     * 降级为 document.execCommand('copy')：老浏览器与 http 环境下仍能复制。
+     *
+     * @param {string}      text 要复制的纯文本
+     * @param {HTMLElement} btn  触发按钮（成功后短暂改为勾选图标作为反馈）
+     */
+    function xfCopyText(text, btn) {
+        var done = function () {
+            if (btn) {
+                var original = btn.innerHTML;
+                btn.innerHTML = '<i class="ti ti-check"></i>';
+                setTimeout(function () { btn.innerHTML = original; }, 1500);
+            }
+            if (XFAdmin.toast) XFAdmin.toast({ body: '已复制到剪贴板', variant: 'success' });
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { xfCopyFallback(text, done); });
+            return;
+        }
+        xfCopyFallback(text, done);
+    }
+
+    /** execCommand 降级实现：临时 textarea 选中后复制，用完立即移除 */
+    function xfCopyFallback(text, done) {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', 'readonly');
+        area.style.position = 'fixed';
+        area.style.top = '-1000px';
+        document.body.appendChild(area);
+        area.select();
+        try {
+            if (document.execCommand('copy')) done();
+        } catch (e) {
+            console.warn('[XfAdmin] 复制失败（浏览器不允许自动复制）', e);
+        }
+        document.body.removeChild(area);
+    }
+
+    /* 分段控件（SegmentedControl）：按选中 radio 的 data-xf-target 切换面板。
+     * DOM 约定：容器 data-xf="segmented"，cfg.scope 为面板容器选择器（空 = 整页查找），
+     * 面板元素带 data-xf-segmented-panel 且 id 与 target 选择器匹配。 */
+    XFAdmin.register('segmented', function (el, cfg) {
+        var radios = el.querySelectorAll('input[type="radio"][data-xf-target]');
+        if (!radios.length) return;
+
+        var scope = (cfg && cfg.scope) ? document.querySelector(cfg.scope) : document;
+        if (!scope) return;
+
+        // 显示目标面板、隐藏同组其余面板；选择器非法（如用户传了怪字符串）时静默跳过
+        function showPanel(target) {
+            var panels = scope.querySelectorAll('[data-xf-segmented-panel]');
+            for (var i = 0; i < panels.length; i++) {
+                panels[i].hidden = true;
+            }
+            if (!target) return;
+            try {
+                var panel = scope.querySelector(target);
+                if (panel) panel.hidden = false;
+            } catch (e) {
+                console.warn('[XfAdmin] segmented 的 target 选择器非法: ' + target, e);
+            }
+        }
+
+        Array.prototype.forEach.call(radios, function (radio) {
+            radio.addEventListener('change', function () {
+                if (this.checked) showPanel(this.getAttribute('data-xf-target'));
+            });
+        });
+
+        // 初态同步：服务端已把默认项设为 checked，这里立刻让对应面板可见
+        Array.prototype.forEach.call(radios, function (radio) {
+            if (radio.checked) showPanel(radio.getAttribute('data-xf-target'));
+        });
+    });
+
+    /* 敏感信息展示（SecretText）：眼睛按钮切换打码/明文，复制按钮复制明文。 */
+    XFAdmin.register('secret', function (el, cfg) {
+        cfg = cfg || {};
+        var valueEl = el.querySelector('[data-xf-secret-value]');
+        var toggle = el.querySelector('[data-xf-secret-toggle]');
+        var copyBtn = el.querySelector('[data-xf-secret-copy]');
+        var masked = cfg.masked || '';
+        var real = cfg.value || '';
+        var revealed = !!cfg.revealed;
+
+        function render() {
+            if (valueEl) valueEl.textContent = revealed ? real : masked;
+            if (!toggle) return;
+            toggle.setAttribute('aria-pressed', revealed ? 'true' : 'false');
+            toggle.setAttribute('aria-label', revealed ? '隐藏内容' : '显示内容');
+            toggle.setAttribute('title', revealed ? '隐藏内容' : '显示内容');
+            var icon = toggle.querySelector('i');
+            if (icon) icon.className = 'ti ' + (revealed ? 'ti-eye-off' : 'ti-eye');
+        }
+
+        if (toggle) {
+            toggle.addEventListener('click', function () {
+                revealed = !revealed;
+                render();
+            });
+        }
+        if (copyBtn) {
+            copyBtn.addEventListener('click', function () {
+                // 复制的是明文：用户点复制就是明确要拿到真实值，不受当前打码状态影响
+                xfCopyText(real, copyBtn);
+            });
+        }
+        render();
+        return { destroy: function () { /* 无定时器与全局监听，无需额外清理 */ } };
+    });
+
+    /* 终端窗口（Terminal）：复制整段终端内容（服务端已把纯文本挂在 cfg.text）。 */
+    XFAdmin.register('terminal', function (el, cfg) {
+        var btn = el.querySelector('[data-xf-terminal-copy]');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            xfCopyText((cfg && cfg.text) || '', btn);
+        });
+    });
+
+    /* 前后对比滑块（CompareSlider）：range 的当前值驱动 --xf-compare-pos 变量，
+     * 顶层图用 clip-path 裁切、分界线用 left 定位，两者都只读这一个变量。 */
+    XFAdmin.register('compare', function (el, cfg) {
+        var range = el.querySelector('[data-xf-compare-range]');
+        if (!range) return;
+
+        function sync() {
+            var value = parseFloat(range.value);
+            if (isNaN(value)) value = (cfg && cfg.start) || 50;
+            el.style.setProperty('--xf-compare-pos', value + '%');
+            range.setAttribute('aria-valuetext', Math.round(value) + '%');
+        }
+
+        range.addEventListener('input', sync);
+        sync();
+        return { destroy: function () { range.removeEventListener('input', sync); } };
+    });
+
     /* 数量步进器（QuantityStepper 组件）：−/+ 按钮按 step 调整，遵守 min/max，手动输入即 clamp。
      * DOM 约定：容器 data-min/data-max/data-step，.xf-qty-dec 减、.xf-qty-inc 加、.xf-qty-input 输入框。 */
     XFAdmin.register('qtyStepper', function (el) {
@@ -5533,52 +5705,204 @@
         var opts = Object.assign({}, zhDefaults, config);
         delete opts.externalEvents;
         delete opts.interactive;
-        // 默认交互闭环：点击日期新建日程、点击日程查看/删除、拖拽调整提示（interactive=false 可关闭）
+        delete opts.dotMarkers;
+
+        var palette = {
+            primary: '#3e60d5', success: '#0acf97', warning: '#f8ac59',
+            danger: '#ed5565', info: '#23c6c8', secondary: '#6c757d'
+        };
+        var colorNames = { primary: '蓝色', success: '绿色', warning: '橙色', danger: '红色', info: '青色', secondary: '灰色' };
+
+        function pad(n) { return n < 10 ? '0' + n : String(n); }
+        function localDate(d) {
+            if (!(d instanceof Date)) return '';
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        }
+        function addDays(dateStr, days) {
+            if (!dateStr) return '';
+            var d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
+            if (isNaN(d.getTime())) return String(dateStr).slice(0, 10);
+            d.setDate(d.getDate() + days);
+            return localDate(d);
+        }
+        function variantOf(ev) {
+            var v = ev && ev.extendedProps && ev.extendedProps.variant;
+            if (v && palette[v]) return v;
+            var cls = ((ev && ev.classNames) || []).join(' ');
+            var m = cls.match(/bg-(primary|success|warning|danger|info|secondary)/);
+            return m ? m[1] : 'primary';
+        }
+        function colorOf(ev) {
+            return palette[variantOf(ev)] || palette.primary;
+        }
+        // 日期圆点标记：按事件起止日期（含 end 当日）逐日绘制彩色圆点，跨天连续显示
+        function refreshDots(cal) {
+            if (!cal || !el.querySelectorAll) return;
+            var dayEls = el.querySelectorAll('.fc-daygrid-day[data-date]');
+            if (!dayEls.length) return;
+            var byDay = {};
+            cal.getEvents().forEach(function (ev) {
+                if (!ev.start) return;
+                var s = ev.allDay ? localDate(ev.start) : localDate(ev.start);
+                var e = ev.end
+                    ? localDate(ev.end)
+                    : s;
+                if (!s) return;
+                // FullCalendar 全天事件 end 为排除日；定时事件同日结束无需 +1
+                if (ev.allDay && ev.end && e > s) e = addDays(e, -1);
+                if (!e || e < s) e = s;
+                var cur = s, guard = 0;
+                while (cur <= e && guard++ < 400) {
+                    (byDay[cur] = byDay[cur] || []).push(colorOf(ev));
+                    cur = addDays(cur, 1);
+                }
+            });
+            dayEls.forEach(function (dayEl) {
+                var old = dayEl.querySelector('.xf-cal-dots');
+                if (old) old.remove();
+                var colors = byDay[dayEl.getAttribute('data-date')] || [];
+                if (!colors.length) return;
+                var box = document.createElement('span');
+                box.className = 'xf-cal-dots';
+                colors.slice(0, 4).forEach(function (c) {
+                    var dot = document.createElement('i');
+                    dot.className = 'xf-cal-dot';
+                    dot.style.setProperty('--xf-cal-dot-color', c);
+                    box.appendChild(dot);
+                });
+                var top = dayEl.querySelector('.fc-daygrid-day-top');
+                if (top) top.appendChild(box);
+            });
+        }
+        function eventsOnDate(cal, dateStr) {
+            return cal.getEvents().filter(function (ev) {
+                if (!ev.start) return false;
+                var s = localDate(ev.start);
+                var e = ev.end ? localDate(ev.end) : s;
+                if (ev.allDay && ev.end && e > s) e = addDays(e, -1);
+                return dateStr >= s && dateStr <= (e || s);
+            });
+        }
+        // 统一「新建 / 点击编辑 / 删除」弹窗：支持起止日期（跨连续多天）与颜色
+        function openEventDialog(cal, ev, defaults) {
+            var isNew = !ev;
+            defaults = defaults || {};
+            var startVal = isNew ? (defaults.start || localDate(new Date())) : localDate(ev.start);
+            var endVal = isNew
+                ? (defaults.end || startVal)
+                : (ev.end && (localDate(ev.end) > startVal) ? addDays(localDate(ev.end), -1) : startVal);
+            var modal = XFAdmin.formDialog({
+                title: isNew ? '新建日程' : '编辑日程',
+                size: 'md',
+                fields: [
+                    { name: 'title', label: '日程标题', required: true, placeholder: '请输入日程内容' },
+                    { name: 'start', label: '开始日期', type: 'date', required: true },
+                    { name: 'end', label: '结束日期（可跨多天）', type: 'date', required: true },
+                    { name: 'variant', label: '标记颜色', type: 'select', options: colorNames }
+                ],
+                values: {
+                    title: isNew ? '' : ev.title,
+                    start: startVal,
+                    end: endVal,
+                    variant: isNew ? (defaults.variant || 'primary') : variantOf(ev)
+                },
+                submitText: isNew ? '创建日程' : '保存修改',
+                extraFooter: isNew ? '' : '<button type="button" class="btn btn-soft-danger xf-cal-delete me-auto"><i class="ti ti-trash me-1"></i>删除日程</button>',
+                onSubmit: function (data, done) {
+                    if (!data.title || !data.start) { done(true); return; }
+                    var end = data.end && data.end >= data.start ? data.end : data.start;
+                    var payload = {
+                        title: data.title,
+                        start: data.start,
+                        end: addDays(end, 1), // FullCalendar 全天事件 end 为排除日
+                        allDay: true,
+                        classNames: ['bg-' + (data.variant || 'primary')],
+                        extendedProps: { variant: data.variant || 'primary' }
+                    };
+                    if (isNew) {
+                        cal.addEvent(payload);
+                    } else {
+                        ev.setProp('title', payload.title);
+                        ev.setStart(payload.start);
+                        ev.setEnd(payload.end);
+                        ev.setClassNames(payload.classNames);
+                        ev.setExtendedProp('variant', payload.extendedProps.variant);
+                    }
+                    refreshDots(cal);
+                    XFAdmin.toast({ body: isNew ? '日程「' + data.title + '」已添加' : '日程「' + data.title + '」已更新', variant: 'success' });
+                    done(true);
+                }
+            });
+            if (!isNew && modal && modal.el) {
+                var delBtn = modal.el.querySelector('.xf-cal-delete');
+                if (delBtn) {
+                    delBtn.addEventListener('click', function () {
+                        ev.remove();
+                        refreshDots(cal);
+                        XFAdmin.toast({ body: '日程已删除', variant: 'info' });
+                        modal.hide();
+                    });
+                }
+            }
+        }
+
+        // 默认交互闭环：单击日期新建/编辑、拖拽框选连续多天、点击日程编辑、拖拽调整
         if (config.interactive !== false) {
             opts.selectable = true;
+            opts.selectMirror = true;
             opts.editable = opts.editable !== false;
+            opts.eventStartEditable = opts.editable !== false;
+            opts.eventDurationEditable = opts.editable !== false;
+            opts.dayMaxEvents = opts.dayMaxEvents == null ? 3 : opts.dayMaxEvents;
             if (!opts.dateClick) {
                 opts.dateClick = function (info) {
-                    XFAdmin.formDialog({
-                        title: '新建日程（' + info.dateStr + '）',
-                        fields: [
-                            { name: 'title', label: '日程标题', required: true, placeholder: '请输入日程内容' },
-                            { name: 'variant', label: '颜色', type: 'select', options: { primary: '蓝色', success: '绿色', warning: '橙色', danger: '红色', info: '青色' } }
-                        ],
-                        onSubmit: function (data, done) {
-                            if (data.title) {
-                                calendar.addEvent({ title: data.title, start: info.dateStr, allDay: true, className: 'bg-' + (data.variant || 'primary') });
-                                XFAdmin.toast({ body: '日程「' + data.title + '」已添加', variant: 'success' });
-                            }
-                            done(true);
-                        }
-                    });
+                    var hits = eventsOnDate(calendar, info.dateStr);
+                    if (hits.length === 1) {
+                        openEventDialog(calendar, hits[0]);
+                    } else {
+                        openEventDialog(calendar, null, { start: info.dateStr, end: info.dateStr });
+                    }
+                };
+            }
+            if (!opts.select) {
+                opts.select = function (info) {
+                    var start = localDate(info.start) || info.startStr.slice(0, 10);
+                    var end = info.endStr ? addDays(info.endStr.slice(0, 10), -1) : start;
+                    if (end < start) end = start;
+                    calendar.unselect();
+                    openEventDialog(calendar, null, { start: start, end: end });
                 };
             }
             if (!opts.eventClick) {
                 opts.eventClick = function (info) {
-                    var ev = info.event;
-                    var when = ev.start ? ev.start.toLocaleString('zh-CN') : '';
-                    XFAdmin.confirm({
-                        title: ev.title,
-                        text: '开始时间：' + when + (ev.allDay ? '（全天）' : '') + '。是否删除该日程？',
-                        icon: 'info',
-                        confirmText: '删除该日程', cancelText: '关闭',
-                        onOk: function () {
-                            ev.remove();
-                            XFAdmin.toast({ body: '日程已删除', variant: 'success' });
-                        }
-                    });
+                    if (info.jsEvent) info.jsEvent.preventDefault();
+                    openEventDialog(calendar, info.event);
                 };
             }
             if (!opts.eventDrop) {
                 opts.eventDrop = function (info) {
-                    XFAdmin.toast({ body: '「' + info.event.title + '」已调整到 ' + info.event.start.toLocaleDateString('zh-CN'), variant: 'info' });
+                    refreshDots(calendar);
+                    XFAdmin.toast({ body: '「' + info.event.title + '」已调整到 ' + localDate(info.event.start), variant: 'info' });
+                };
+            }
+            if (!opts.eventResize) {
+                opts.eventResize = function (info) {
+                    refreshDots(calendar);
+                    XFAdmin.toast({ body: '「' + info.event.title + '」时长已调整', variant: 'info' });
                 };
             }
         }
         var calendar = new global.FullCalendar.Calendar(el, opts);
         calendar.render();
+        // 圆点标记与视图切换 / 事件增删改同步
+        var scheduleDots = function () {
+            if (config.dotMarkers === false) return;
+            setTimeout(function () { refreshDots(calendar); }, 0);
+        };
+        ['datesSet', 'eventAdd', 'eventChange', 'eventRemove'].forEach(function (evtName) {
+            calendar.on(evtName, scheduleDots);
+        });
+        scheduleDots();
         // 外部事件拖拽（对齐 INSPINIA calendar.html 的 #external-events）
         if (config.externalEvents && global.FullCalendar.Draggable) {
             var root = el.closest('[data-calendar-root]') || document;
@@ -8011,6 +8335,299 @@
 
         document.addEventListener('keydown', openSearchByHotkey);
     };
+
+    /**
+     * copyButton：一键复制（优先 navigator.clipboard，非安全上下文降级 textarea）
+     */
+    XFAdmin.register('copyButton', function (el, cfg) {
+        cfg = cfg || {};
+        var label = el.querySelector('[data-xf-copy-label]');
+        var icon = el.querySelector('i');
+        var originalText = cfg.text || (label ? label.textContent : '复制');
+        var timer = null;
+
+        function getText() {
+            if (cfg.value) return cfg.value;
+            if (cfg.target) {
+                var target = document.querySelector(cfg.target);
+                if (target) return target.value !== undefined ? target.value : target.textContent.trim();
+            }
+
+            return '';
+        }
+
+        function fallbackCopy(text) {
+            var temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            document.body.removeChild(temp);
+
+            return ok;
+        }
+
+        el.addEventListener('click', function () {
+            var text = getText();
+            if (text === '') return;
+            var done = function () {
+                if (label) label.textContent = cfg.copied_text || '已复制';
+                if (icon) { icon.classList.remove('ti-copy'); icon.classList.add('ti-check'); }
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                    if (label) label.textContent = originalText;
+                    if (icon) { icon.classList.remove('ti-check'); icon.classList.add('ti-copy'); }
+                }, 1600);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done).catch(function () {
+                    if (fallbackCopy(text)) done();
+                });
+            } else if (fallbackCopy(text)) {
+                done();
+            }
+        });
+    });
+
+    /**
+     * sortableList：原生 HTML5 拖拽排序，同步隐藏字段并派发 xf:sorted 事件
+     */
+    XFAdmin.register('sortableList', function (el, cfg) {
+        cfg = cfg || {};
+        var list = el.querySelector('.xf-sortable-list');
+        if (!list) return;
+        var dragging = null;
+
+        function sync() {
+            var items = list.querySelectorAll('.xf-sortable-item');
+            var ids = [];
+            Array.prototype.forEach.call(items, function (item) {
+                ids.push(item.getAttribute('data-xf-sort-id') || '');
+            });
+            var input = el.querySelector('[data-xf-sort-input]');
+            if (input) input.value = ids.join(',');
+            el.dispatchEvent(new CustomEvent('xf:sorted', {
+                bubbles: true,
+                detail: { ids: ids, name: cfg.name || '' }
+            }));
+        }
+
+        list.addEventListener('dragstart', function (event) {
+            var item = event.target.closest ? event.target.closest('.xf-sortable-item') : null;
+            if (!item) return;
+            dragging = item;
+            item.classList.add('is-dragging');
+            if (event.dataTransfer) {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', item.getAttribute('data-xf-sort-id') || '');
+            }
+        });
+        list.addEventListener('dragover', function (event) {
+            if (!dragging) return;
+            event.preventDefault();
+            var target = event.target.closest ? event.target.closest('.xf-sortable-item') : null;
+            if (!target || target === dragging) return;
+            var rect = target.getBoundingClientRect();
+            list.insertBefore(dragging, event.clientY > rect.top + rect.height / 2 ? target.nextSibling : target);
+        });
+        list.addEventListener('drop', function (event) { event.preventDefault(); });
+        list.addEventListener('dragend', function () {
+            if (dragging) dragging.classList.remove('is-dragging');
+            dragging = null;
+            sync();
+        });
+    });
+
+    /**
+     * splitPane：左右分栏拖动调整，双击复位，可选 localStorage 记忆宽度
+     */
+    XFAdmin.register('splitPane', function (el, cfg) {
+        cfg = cfg || {};
+        var left = el.querySelector('.xf-split-left');
+        var gutter = el.querySelector('.xf-split-gutter');
+        if (!left || !gutter) return;
+        var defaultRatio = Number(cfg.ratio) || 30;
+        var min = Number(cfg.min) || 20;
+        var ratio = defaultRatio;
+        var key = cfg.storage_key || '';
+        var dragging = false;
+
+        function apply(percent) {
+            var clamped = Math.max(min, Math.min(100 - min, percent));
+            left.style.flex = '0 0 ' + clamped + '%';
+            ratio = clamped;
+            if (key) {
+                try { global.localStorage.setItem(key, String(clamped)); } catch (e) { /* noop */ }
+            }
+        }
+
+        if (key) {
+            try {
+                var saved = Number(global.localStorage.getItem(key));
+                if (saved && saved >= min && saved <= 100 - min) apply(saved);
+            } catch (e) { /* noop */ }
+        }
+
+        gutter.addEventListener('mousedown', function (event) {
+            event.preventDefault();
+            dragging = true;
+            document.body.classList.add('xf-split-dragging');
+        });
+        document.addEventListener('mousemove', function (event) {
+            if (!dragging) return;
+            var rect = el.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            apply(((event.clientX - rect.left) / rect.width) * 100);
+        });
+        document.addEventListener('mouseup', function () {
+            if (!dragging) return;
+            dragging = false;
+            document.body.classList.remove('xf-split-dragging');
+        });
+        gutter.addEventListener('dblclick', function () { apply(defaultRatio); });
+        gutter.addEventListener('keydown', function (event) {
+            if (event.key === 'ArrowLeft') { event.preventDefault(); apply(ratio - 5); }
+            else if (event.key === 'ArrowRight') { event.preventDefault(); apply(ratio + 5); }
+        });
+    });
+
+    /**
+     * tabs：实例级页签增强（持久化 / hash 同步 / 键盘导航 / 面板内表格列宽重算）
+     *
+     * 所有监听都绑定在单个 Tabs 容器上，绝不通过 document 全局查找，
+     * 因此同一页面放置任意多个 Tabs（含嵌套）且每个 Tab 内含多个表格时，
+     * 页签状态、搜索面板、分页与列宽均各自独立、互不干扰。
+     */
+    XFAdmin.register('tabs', function (el, cfg) {
+        cfg = cfg || {};
+        var links = Array.prototype.slice.call(el.querySelectorAll('[data-bs-toggle="tab"], [data-bs-toggle="pill"]'));
+        if (links.length === 0) return;
+
+        var storageKey = typeof cfg.persist === 'string' && cfg.persist !== ''
+            ? cfg.persist
+            : (cfg.persist ? 'xf-tabs-active-' + (cfg.id || el.id || '') : '');
+
+        function paneOf(link) {
+            var sel = link.getAttribute('data-bs-target') || link.getAttribute('href') || '';
+            if (sel.charAt(0) !== '#') return null;
+
+            return el.querySelector(sel) || document.getElementById(sel.slice(1));
+        }
+
+        // 只重算「本页签面板内」的表格列宽：隐藏 Tab 中初始化的 DataTables 首次宽度为 0，
+        // 切换到该 Tab 后需要 adjust() 才能正确展示列布局
+        function adjustPane(pane) {
+            if (!pane || !global.DataTable) return;
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    var tables = pane.querySelectorAll('table.dataTable');
+                    Array.prototype.forEach.call(tables, function (table) {
+                        var api = null;
+                        try {
+                            if (global.jQuery && global.jQuery.fn.dataTable && global.jQuery.fn.dataTable.isDataTable(table)) {
+                                api = global.jQuery(table).DataTable();
+                            } else if (global.DataTable.Api) {
+                                api = new global.DataTable.Api(table);
+                            }
+                            if (api) api.columns.adjust();
+                        } catch (e) { /* 单个表格重算失败不影响其他表格 */ }
+                    });
+                });
+            });
+        }
+
+        function activate(link) {
+            if (!link || link.classList.contains('disabled')) return;
+            if (global.bootstrap && global.bootstrap.Tab) {
+                global.bootstrap.Tab.getOrCreateInstance(link).show();
+
+                return;
+            }
+            // Bootstrap 缺失时降级为纯 class 切换，保证基础页签可用
+            links.forEach(function (item) {
+                item.classList.remove('active');
+                item.setAttribute('aria-selected', 'false');
+                item.setAttribute('tabindex', '-1');
+            });
+            link.classList.add('active');
+            link.setAttribute('aria-selected', 'true');
+            link.setAttribute('tabindex', '0');
+            el.querySelectorAll('.tab-pane').forEach(function (pane) {
+                pane.classList.remove('show', 'active');
+            });
+            var pane = paneOf(link);
+            if (pane) pane.classList.add('show', 'active');
+        }
+
+        // 恢复上次激活页签：URL hash 优先（分享链接），其次本地存储
+        var initialLink = null;
+        if (cfg.hash && global.location.hash) {
+            var hash = global.location.hash.slice(1);
+            initialLink = links.filter(function (link) {
+                var pane = paneOf(link);
+
+                return pane && pane.id === hash;
+            })[0] || null;
+        }
+        if (!initialLink && storageKey) {
+            try {
+                var saved = global.localStorage.getItem(storageKey);
+                if (saved) {
+                    initialLink = links.filter(function (link) {
+                        var pane = paneOf(link);
+
+                        return pane && pane.id === saved;
+                    })[0] || null;
+                }
+            } catch (e) { /* localStorage 被禁用时静默跳过 */ }
+        }
+        // 切换事件只监听本容器：写存储、同步 hash、重算本面板内表格
+        // 先绑定再恢复激活，确保恢复动作触发的 shown.bs.tab 也不会漏记
+        el.addEventListener('shown.bs.tab', function (event) {
+            var link = event.target;
+            if (!link || !link.matches('[data-bs-toggle="tab"], [data-bs-toggle="pill"]')) return;
+            var pane = paneOf(link);
+            if (storageKey && pane) {
+                try { global.localStorage.setItem(storageKey, pane.id); } catch (e) { /* noop */ }
+            }
+            if (cfg.hash && pane && global.history && global.history.replaceState) {
+                try { global.history.replaceState(null, '', '#' + pane.id); } catch (e) { /* noop */ }
+            }
+            adjustPane(pane);
+        });
+
+        if (initialLink) activate(initialLink);
+
+        // 键盘导航：← / → / Home / End 仅作用于本容器的页签
+        if (cfg.keyboard) {
+            el.addEventListener('keydown', function (event) {
+                var link = event.target && event.target.closest
+                    ? event.target.closest('[data-bs-toggle="tab"], [data-bs-toggle="pill"]')
+                    : null;
+                if (!link || links.indexOf(link) === -1) return;
+                var enabled = links.filter(function (item) { return !item.classList.contains('disabled'); });
+                var index = enabled.indexOf(link);
+                if (index === -1) return;
+                var next = null;
+                if (event.key === 'ArrowRight') next = enabled[(index + 1) % enabled.length];
+                else if (event.key === 'ArrowLeft') next = enabled[(index - 1 + enabled.length) % enabled.length];
+                else if (event.key === 'Home') next = enabled[0];
+                else if (event.key === 'End') next = enabled[enabled.length - 1];
+                if (next) {
+                    event.preventDefault();
+                    activate(next);
+                    next.focus();
+                }
+            });
+        }
+
+        // 首次进入时重算当前激活面板内的表格列宽
+        var activeLink = links.filter(function (link) { return link.classList.contains('active'); })[0];
+        if (activeLink) adjustPane(paneOf(activeLink));
+    });
 
     global.XFAdmin = XFAdmin;
 })(window);

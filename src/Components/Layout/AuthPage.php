@@ -704,9 +704,11 @@ class AuthPage extends Component
             $html .= '<div class="mt-4 auth-social">'.$social.'</div>';
         }
 
-        // 底部链接（sign-in 等类型默认生成，其余按配置）
+        // 底部链接（sign-in 等类型默认生成；below=false 显式关闭默认链接，空串仍回退默认）
         $below = $this->get('below');
-        if ($below !== null && $below !== '') {
+        if ($below === false) {
+            // 显式禁用底部默认链接（如错误页不应出现注册/登录入口）
+        } elseif ($below !== null && $below !== '') {
             $html .= '<div class="mt-3 text-center auth-below">'.$this->raw($below).'</div>';
         } else {
             $links = $this->defaultLinksHtml($type);

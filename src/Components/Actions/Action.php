@@ -6,6 +6,7 @@ namespace zxf\XfAdmin\Components\Actions;
 
 use BadMethodCallException;
 use Closure;
+use JsonSerializable;
 use zxf\XfAdmin\Components\UI\Button;
 use zxf\XfAdmin\Support\Html;
 
@@ -24,7 +25,7 @@ use zxf\XfAdmin\Support\Html;
  * 与 RowActions 的衔接：method 非 GET 时自动输出 data-xf-row-action / data-url /
  * data-method / data-confirm，由 xfadmin.js 的行操作 widget 统一接管（AJAX + toast + 重载表格）。
  */
-class Action
+class Action implements JsonSerializable
 {
     /** 动作配置 */
     protected array $options = [];
@@ -155,6 +156,37 @@ class Action
         return $this;
     }
 
+    /**
+     * 通用权限/可见性判定（供数组形式的动作项复用同一套语义）
+     *
+     * 数组动作项（Table/ActionColumn 的 actions 数组）不是 Action 对象，
+     * 但仍需支持「按权限显示操作按钮」。此处把判定规则收敛为一个静态方法，
+     * 让对象写法与数组写法得到完全一致的结果，避免两处逻辑漂移。
+     *
+     * 支持的入参形态：
+     *   null / 未提供  → true（不限制）
+     *   bool           → 原值
+     *   Closure/callable → 惰性求值后取布尔
+     *   其他（数组/对象/字符串）→ 视为 true（避免误判成「全部隐藏」）
+     *
+     * @param  mixed  $gate  权限判定值
+     * @return bool 是否允许显示
+     */
+    public static function passes(mixed $gate): bool
+    {
+        if ($gate === null) {
+            return true;
+        }
+        if (is_bool($gate)) {
+            return $gate;
+        }
+        if ($gate instanceof Closure || (is_callable($gate) && ! is_string($gate))) {
+            return (bool) $gate();
+        }
+
+        return true;
+    }
+
     /** 是否应渲染（综合 visible + authorize） */
     public function shouldRender(): bool
     {
@@ -204,6 +236,72 @@ class Action
         }
 
         return $config;
+    }
+
+    /**
+     * 转为 DataTable 行操作项配置（供 data-xf-config JSON 序列化）
+     *
+     * DataTable 的 `columns[].actions.items` 与独立 Button 渲染共用同一套
+     * 动作语义：此处把 Action 的 variant/href/method/confirm 归一为前端
+     * xfadmin.js 可识别的 class/url/ajax/confirm 等键，避免对象直接
+     * json_encode 输出空数组导致按钮无图标、无文字。
+     */
+    public function jsonSerialize(): array
+    {
+        $variant = (string) ($this->options['variant'] ?? 'primary');
+        $soft = (bool) ($this->options['soft'] ?? false);
+        if (str_starts_with($variant, 'soft-') || str_starts_with($variant, 'outline-')) {
+            $class = 'btn-'.$variant;
+        } else {
+            $class = 'btn-'.($soft ? 'soft-' : '').$variant;
+        }
+        if (! empty($this->options['outline'])) {
+            $class = 'btn-outline-'.preg_replace('/^(?:soft-|outline-)/', '', $variant);
+        }
+        if (! empty($this->options['ghost'])) {
+            $class = 'btn-ghost-'.preg_replace('/^(?:soft-|outline-)/', '', $variant);
+        }
+
+        $item = [
+            'label' => (string) ($this->options['label'] ?? ''),
+            'icon' => $this->options['icon'],
+            'class' => $class,
+        ];
+        if (! empty($this->options['title'])) {
+            $item['title'] = (string) $this->options['title'];
+        }
+        if (! empty($this->options['disabled'])) {
+            $item['disabled'] = true;
+        }
+        if (! empty($this->options['action'])) {
+            $item['action'] = (string) $this->options['action'];
+        }
+        foreach (['view', 'page', 'fields', 'reload', 'confirm_popover', 'maximizable', 'target', 'size'] as $extraKey) {
+            if (array_key_exists($extraKey, $this->options) && $this->options[$extraKey] !== null) {
+                $item[$extraKey] = $this->options[$extraKey];
+            }
+        }
+        foreach ((array) ($this->options['attributes'] ?? []) as $attrKey => $attrVal) {
+            if (is_string($attrKey) && $attrKey !== '' && is_scalar($attrVal)) {
+                $item[$attrKey] = (string) $attrVal;
+            }
+        }
+
+        $href = $this->options['href'];
+        $method = strtoupper((string) ($this->options['method'] ?? 'GET'));
+        if ($href !== null && $href !== '') {
+            if ($method === 'GET') {
+                $item['url'] = (string) $href;
+            } else {
+                $item['ajax'] = (string) $href;
+                $item['method'] = $method;
+            }
+        }
+        if (! empty($this->options['confirm'])) {
+            $item['confirm'] = (string) $this->options['confirm'];
+        }
+
+        return $item;
     }
 
     /** 渲染（权限/可见性不通过时返回空串） */

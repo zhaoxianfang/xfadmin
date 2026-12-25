@@ -21,6 +21,7 @@
 - [`appManage`](#appmanage) — 应用管理列表（apps-manage）
 - [`importExport`](#importexport) — 批量导入/导出工具条（DataTable / 管理页通用） 对标后台高频「导出 CSV/Excel/JSON + 导入文件」操作区，自我包含（Bootstrap 下拉 + 模态框）， 不依赖额外前端插件
 - [`statTile`](#stattile) — 迷你统计块（图标+数值+标签）
+- [`heatmapGrid`](#heatmapgrid) — 活跃度热力图（周×星期网格+色阶图例）
 
 ## 本章导读
 
@@ -852,6 +853,80 @@ echo XfAdmin::statTile([
 | `trend` | mixed | `null` | 趋势值（正/负）；源码用法：`if (is_numeric($this->get('trend'))) {` |
 | `url` | mixed | `null` | 链接地址（自动做安全协议校验） |
 | `hint` | mixed | `null` | 输入框下方提示文本 |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
+
+---
+
+### `heatmapGrid`
+
+活跃度热力图（周×星期网格+色阶图例）。
+
+> **类**：`zxf\XfAdmin\Components\Data\HeatmapGrid`
+> **文件**：`src/Components/Data/HeatmapGrid.php`（152 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::heatmapGrid([
+    'cells' => [
+        ['label' => '2026-01-05', 'value' => 3],
+        ['label' => '2026-01-06', 'value' => 0],
+        // ……
+    ],
+    'columns'  => 7,          // 每行几格（按周展示就是 7）
+    'max'      => null,       // 色阶上限；null 时取数据最大值
+    'levels'   => 4,          // 色阶档数（0 = 无数据，1..4 由浅到深）
+    'weekdays' => ['一','二','三','四','五','六','日'],  // 列标题（传 null 不显示）
+    'row_labels' => null,     // 行标题（如 ['第1周','第2周']），长度可少于行数
+    'legend'   => true,       // 是否显示右下角色阶图例
+    'unit'     => '次',       // 图例与提示里的单位
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::heatmapGrid([
+    'cells' => [],
+    'columns' => 7,
+    'max' => null,
+    'levels' => 4,
+    // weekdays
+    'weekdays' => [
+        '一',
+        '二',
+        '三',
+        '四',
+        '五',
+        '六',
+        '日',
+    ],
+    'row_labels' => null,
+    'legend' => true,
+    'unit' => '',
+    'empty' => '暂无数据',
+]);
+```
+
+</details>
+
+> **渲染骨架**：主要 class `text-muted` `xf-heatmap-head` `xf-heatmap-corner` `xf-heatmap-head-cell` `xf-heatmap-body` `xf-heatmap-row` `xf-heatmap-row-label` `xf-heatmap-cell`
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `cells` | array | `[]` |  |
+| `columns` | int | `7` | 列定义数组 |
+| `max` | mixed | `null` | 最大值；源码用法：`$maxValue = is_numeric($this->get('max')) ? (float) $this->get('max') : max($values ?…` |
+| `levels` | int | `4` |  |
+| `weekdays` | array | `['一', '二', '三', '四', '五', '六', …]` | 数组结构（见「全参数示例」） |
+| `row_labels` | mixed | `null` |  |
+| `legend` | bool | `true` | 可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
+| `unit` | string | `''` |  |
+| `empty` | string | `'暂无数据'` | 空数据提示文案 |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 

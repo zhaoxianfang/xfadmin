@@ -272,6 +272,22 @@ use zxf\XfAdmin\Support\Builder\GridBuilder;
  * @method static Components\UI\EntityHeader entityHeader(array $options = []) // 实体详情头（返回/面包屑/标题状态/元信息/动作，Backpack CRUD 页头）
  * @method static Components\Data\StatTile statTile(array $options = []) // 迷你统计块（图标+数值+标签）
  * @method static Components\Layout\ResultPage resultPage(array $options = []) // 结果反馈页块（成功/失败/警告/信息+详情+操作）
+ * @method static Components\UI\SegmentedControl segmentedControl(array $options = []) // 分段控件（按钮式互斥单选，纯 CSS，可选面板切换）
+ * @method static Components\UI\Gauge gauge(array $options = []) // 半环仪表盘（SVG 量程+进度弧，零 JS）
+ * @method static Components\UI\ProgressRing progressRing(array $options = []) // 环形进度（SVG 整圆+圆心数值，零 JS）
+ * @method static Components\UI\Meter meter(array $options = []) // 达成率进度条（带目标刻度线与超出提示）
+ * @method static Components\UI\JsonViewer jsonViewer(array $options = []) // JSON 树形查看器（原生 details 折叠，零 JS）
+ * @method static Components\UI\Terminal terminal(array $options = []) // 终端窗口（命令行记录着色+一键复制）
+ * @method static Components\UI\SecretText secretText(array $options = []) // 敏感信息展示（默认打码，可显示/复制）
+ * @method static Components\UI\FileTypeIcon fileTypeIcon(array $options = []) // 文件类型图标（扩展名→图标+语义色+大小）
+ * @method static Components\UI\Marquee marquee(array $options = []) // 无缝滚动公告条（纯 CSS 动画，悬停暂停）
+ * @method static Components\UI\CompareSlider compareSlider(array $options = []) // 前后对比滑块（clip-path+原生 range，含 a11y）
+ * @method static Components\Data\HeatmapGrid heatmapGrid(array $options = []) // 活跃度热力图（周×星期网格+色阶图例）
+ * @method static Components\Layout\Watermark watermark(array $options = []) // 水印容器（SVG 磁贴平铺，内容层不拦截交互）
+ * @method static Components\UI\CopyButton copyButton(array $options = []) // 一键复制按钮（原生剪贴板，无插件依赖）
+ * @method static Components\UI\StatusDot statusDot(array $options = []) // 状态圆点（可选脉冲与文字标签）
+ * @method static Components\UI\SortableList sortableList(array $options = []) // 原生拖拽排序列表（隐藏字段 + xf:sorted 事件）
+ * @method static Components\Layout\SplitPane splitPane(array $options = []) // 可拖动分栏布局（左右两栏，双击复位）
  */
 final class XfAdmin
 {
@@ -562,6 +578,24 @@ final class XfAdmin
         'entityHeader' => Components\UI\EntityHeader::class,
         'statTile' => Components\Data\StatTile::class,
         'resultPage' => Components\Layout\ResultPage::class,
+        // —— 指标可视化与辅助控件（零 JS / 少量原生 JS，无插件依赖） ——
+        'segmentedControl' => Components\UI\SegmentedControl::class,
+        'gauge' => Components\UI\Gauge::class,
+        'progressRing' => Components\UI\ProgressRing::class,
+        'meter' => Components\UI\Meter::class,
+        'jsonViewer' => Components\UI\JsonViewer::class,
+        'terminal' => Components\UI\Terminal::class,
+        'secretText' => Components\UI\SecretText::class,
+        'fileTypeIcon' => Components\UI\FileTypeIcon::class,
+        'marquee' => Components\UI\Marquee::class,
+        'compareSlider' => Components\UI\CompareSlider::class,
+        'heatmapGrid' => Components\Data\HeatmapGrid::class,
+        'watermark' => Components\Layout\Watermark::class,
+        // —— 交互增强与分栏布局（原生实现，无插件依赖） ——
+        'copyButton' => Components\UI\CopyButton::class,
+        'statusDot' => Components\UI\StatusDot::class,
+        'sortableList' => Components\UI\SortableList::class,
+        'splitPane' => Components\Layout\SplitPane::class,
     ];
 
     /** 全局配置（theme/brand/footer 等，Page 等组件的默认值来源） */
@@ -929,7 +963,25 @@ final class XfAdmin
             return 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
         }
 
-        return self::asset('images/'.ltrim($path, '/'));
+        // 归一化已被 asset()/xf_asset() 预处理过的路径：避免组件内再次 img() 时
+        // 产生 /zxf/xfadmin/images/zxf/xfadmin/... 或 images/images/... 双重前缀。
+        $rel = ltrim($path, '/');
+        $base = ltrim(self::assets()->baseUrl(), '/');
+        if ($base !== '') {
+            $marker = $base.'/';
+            if (str_starts_with($rel, $marker)) {
+                $rel = substr($rel, strlen($marker));
+            } elseif (str_starts_with($rel, 'images/'.$marker)) {
+                $rel = substr($rel, strlen('images/'.$marker));
+            }
+        }
+        // 去除版本号等查询串，统一由 asset() 追加当前版本号
+        $rel = preg_replace('/\?.*$/', '', $rel) ?? $rel;
+        if (str_starts_with($rel, 'images/')) {
+            $rel = substr($rel, strlen('images/'));
+        }
+
+        return self::asset('images/'.ltrim($rel, '/'));
     }
 
     // ------------------------------------------------------------------

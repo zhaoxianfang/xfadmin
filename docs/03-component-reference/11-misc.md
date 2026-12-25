@@ -61,7 +61,7 @@
 日历（FullCalendar 事件视图）。
 
 > **类**：`zxf\XfAdmin\Components\Misc\Calendar`
-> **文件**：`src/Components/Misc/Calendar.php`（88 行）
+> **文件**：`src/Components/Misc/Calendar.php`（90 行）
 > **依赖插件**：`fullcalendar`
 
 **用法示例**
@@ -83,7 +83,9 @@ XfAdmin::calendar([
 ```php
 echo XfAdmin::calendar([
     'events' => [],
-    'editable' => false,
+    'editable' => true,    // 支持拖拽改期 / 拉伸跨多天 / 点击编辑
+    'selectable' => true,    // 支持框选连续多天新建日程
+    'dotMarkers' => true,    // 日期格彩色圆点标记
     'locale' => 'zh-cn',
     'externalEvents' => [],
     'addText' => '新建事件',
@@ -104,7 +106,9 @@ echo XfAdmin::calendar([
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `events` | array | `[]` | 事件数组（日历 / 时间线） |
-| `editable` | bool | `false` | 源码用法：`$editable = (bool) $this->get('editable');` |
+| `editable` | bool | `true` | 支持拖拽改期 / 拉伸跨多天 / 点击编辑 |
+| `selectable` | bool | `true` | 支持框选连续多天新建日程 |
+| `dotMarkers` | bool | `true` | 日期格彩色圆点标记 |
 | `locale` | string | `'zh-cn'` | 源码用法：`'locale' => $this->get('locale'),` |
 | `externalEvents` | array | `[]` | 外部可拖拽事件（日历） |
 | `addText` | string | `'新建事件'` | 源码用法：`$addText = $this->get('addText');` |

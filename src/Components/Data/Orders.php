@@ -91,38 +91,44 @@ class Orders extends Component
         $html = '<div'.$this->attrs(['class' => 'card', 'id' => $id])
             .($interactive ? ' data-xf="xftable" data-xf-config="'.$this->escape(json_encode(['pageSize' => $pageSize > 0 ? $pageSize : 100000], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)).'"' : '').'>';
 
-        /* ---------- 卡片头：标题 + 搜索 + 筛选 + 批量操作（对齐模板 card-header 布局） ---------- */
+        /* ---------- 卡片头：标题 + 搜索（首行） / 筛选 + 分页 + 批删（独立工具栏行） ---------- */
         if ($this->get('title') || $interactive) {
-            $html .= '<div class="card-header border-light d-flex flex-wrap align-items-center gap-2">';
+            $html .= '<div class="card-header border-light xf-orders-header">';
+            $html .= '<div class="xf-orders-header-top d-flex flex-wrap align-items-center gap-2">';
             if ($this->get('title')) {
-                $html .= '<h5 class="card-title mb-0 me-2">'.$this->escape($this->get('title')).'</h5>';
+                $html .= '<h5 class="card-title mb-0">'.$this->escape($this->get('title')).'</h5>';
             }
             if ($searchable) {
                 // 模板同款 app-search 搜索框（图标覆盖样式复用画廊段的定位规则）
-                $html .= '<div class="app-search xf-card-search"><input type="search" class="form-control" placeholder="搜索订单号 / 客户…" data-xftable-search autocomplete="off"><i class="ti ti-search app-search-icon text-muted"></i></div>';
+                $html .= '<div class="app-search xf-card-search ms-auto"><input type="search" class="form-control" placeholder="搜索订单号 / 客户…" data-xftable-search autocomplete="off"><i class="ti ti-search app-search-icon text-muted"></i></div>';
             }
-            $html .= '<div class="d-flex flex-wrap align-items-center gap-2 ms-auto">';
-            if ($filterable) {
-                // 付款状态筛选（匹配行 data-paid）
-                $html .= '<select class="form-select form-select-sm w-auto" data-xftable-filter="paid">'
-                    .'<option value="">付款状态</option><option value="1">已付款</option><option value="0">未付款</option><option value="refund">退款中</option></select>';
-                // 订单状态筛选（匹配行 data-status）
-                $html .= '<select class="form-select form-select-sm w-auto" data-xftable-filter="status"><option value="">订单状态</option>';
-                foreach (self::STATUS as $key => [, $label]) {
-                    $html .= '<option value="'.$key.'">'.$label.'</option>';
+            $html .= '</div>';
+            if ($filterable || $pageSize > 0 || $selectable) {
+                $html .= '<div class="xf-orders-toolbar d-flex flex-wrap align-items-center gap-2 mt-2">';
+                if ($filterable) {
+                    // 付款状态筛选（匹配行 data-paid）
+                    $html .= '<select class="form-select w-auto" data-xftable-filter="paid" aria-label="付款状态">'
+                        .'<option value="">付款状态</option><option value="1">已付款</option><option value="0">未付款</option><option value="refund">退款中</option></select>';
+                    // 订单状态筛选（匹配行 data-status）
+                    $html .= '<select class="form-select w-auto" data-xftable-filter="status" aria-label="订单状态"><option value="">订单状态</option>';
+                    foreach (self::STATUS as $key => [, $label]) {
+                        $html .= '<option value="'.$key.'">'.$label.'</option>';
+                    }
+                    $html .= '</select>';
                 }
-                $html .= '</select>';
+                $html .= '<div class="d-flex flex-wrap align-items-center gap-2 ms-auto">';
+                if ($pageSize > 0) {
+                    $html .= '<select class="form-select w-auto" data-xftable-pagesize aria-label="每页显示条数">'
+                        .'<option value="10"'.($pageSize === 10 ? ' selected' : '').'>10 条/页</option>'
+                        .'<option value="20"'.($pageSize === 20 ? ' selected' : '').'>20 条/页</option>'
+                        .'<option value="50"'.($pageSize === 50 ? ' selected' : '').'>50 条/页</option></select>';
+                }
+                if ($selectable) {
+                    $html .= '<button type="button" class="btn btn-danger" data-xftable-delete><i class="ti ti-trash me-1"></i>删除所选</button>';
+                }
+                $html .= '</div></div>';
             }
-            if ($pageSize > 0) {
-                $html .= '<select class="form-select form-select-sm w-auto" data-xftable-pagesize>'
-                    .'<option value="10"'.($pageSize === 10 ? ' selected' : '').'>10 条/页</option>'
-                    .'<option value="20"'.($pageSize === 20 ? ' selected' : '').'>20 条/页</option>'
-                    .'<option value="50"'.($pageSize === 50 ? ' selected' : '').'>50 条/页</option></select>';
-            }
-            if ($selectable) {
-                $html .= '<button type="button" class="btn btn-sm btn-danger" data-xftable-delete><i class="ti ti-trash me-1"></i>删除所选</button>';
-            }
-            $html .= '</div></div>';
+            $html .= '</div>';
         }
         /* ---------- 表格（模板同款类组合与表头样式） ---------- */
         $html .= '<div class="table-responsive"><table class="table table-custom table-select table-hover align-middle mb-0">'
