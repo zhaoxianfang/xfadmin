@@ -30,7 +30,7 @@ count(XfAdmin::componentList());                  // 226
 |---|---|---|
 | `config` | `config(?array $config = null): array` | 传数组 = 递归合并并返回；不传 = 只读返回 |
 | `setting` | `setting(string $key, mixed $default = null): mixed` | 点号读取，如 `setting('brand.logo')` |
-| `version` | `version(): string` | 返回 `XfAdmin::VERSION`（`1.0.7`） |
+| `version` | `version(): string` | 返回 `XfAdmin::VERSION`（`1.0.8`） |
 
 `config()` 的副作用：
 
@@ -212,7 +212,7 @@ DemoMenu::topNavMenu();   // 水平导航菜单（含 mega）
 
 ```php
 // 版本与组件数
-echo XfAdmin::version();                 // 1.0.7
+echo XfAdmin::version();                 // 1.0.8
 echo count(XfAdmin::componentList());    // 226
 
 // 资源 URL

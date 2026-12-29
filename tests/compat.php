@@ -374,7 +374,7 @@ check('数据表格舒适密度类', str_contains(XfAdmin::dataTable(['data' => 
 $cssSource = (string) file_get_contents($root.'/resources/assets/css/xfadmin.css');
 check('单元格内边距由 CSS 变量驱动', str_contains($cssSource, '--xf-cell-pad-y') && str_contains($cssSource, 'padding: var(--xf-cell-pad-y) var(--xf-cell-pad-x)'));
 check('表头标题层不再叠加右内边距', str_contains($cssSource, '.dt-column-title { padding-right: 0; }'));
-check('版本号已设为 1.0.7', XfAdmin::VERSION === '1.0.7' && XfAdmin::version() === '1.0.7');
+check('版本号已设为 1.0.8', XfAdmin::VERSION === '1.0.8' && XfAdmin::version() === '1.0.8');
 check('config 版本与常量同步', (static function () use ($root): bool {
     $config = (static function (string $path): array {
         return (array) require $path;

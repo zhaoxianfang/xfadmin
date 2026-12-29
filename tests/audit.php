@@ -590,6 +590,28 @@ check('站点图标统一走 faviconUrl() 且配置默认 /favicon.ico', $favico
     && str_contains($configSrc, "'favicon' => '/favicon.ico'")
     && $versionOk, 'version: '.($versionMatch[1] ?? '未找到').' vs '.XfAdmin::VERSION);
 
+/* 早期资源直通：绕过过期 route:cache / 未发布 public 导致的 404 HTML */
+$helpersSource = (string) @file_get_contents(__DIR__.'/../src/helpers.php');
+$earlyAssetSource = (string) @file_get_contents(__DIR__.'/../src/bootstrap/asset-server.php');
+check('Composer 自动加载阶段内置早期资源直通且安全契约完整',
+    str_contains($helpersSource, "require_once __DIR__.'/bootstrap/asset-server.php';")
+    && str_contains($earlyAssetSource, "realpath(__DIR__.'/../../resources/assets')")
+    && str_contains($earlyAssetSource, "'fpm-fcgi', 'apache2handler', 'cli-server'")
+    && str_contains($earlyAssetSource, "'X-XfAdmin-Asset' => 'hit-early'")
+    && str_contains($earlyAssetSource, "str_contains(\$relative, '..')")
+    && str_contains($earlyAssetSource, "header('Content-Type: text/plain; charset=utf-8')"),
+    'helpers.php + src/bootstrap/asset-server.php');
+
+/* 生产 Nginx 静态直出场景：软链命令注册且不复制文件 */
+$linkCommandSource = (string) @file_get_contents(__DIR__.'/../src/Laravel/Commands/XfAdminLinkCommand.php');
+$providerSource = (string) @file_get_contents(__DIR__.'/../src/Laravel/XfAdminServiceProvider.php');
+check('提供 vendor 资源软链命令应对生产 Nginx 静态扩展名直 404',
+    str_contains($linkCommandSource, "xfadmin:link")
+    && str_contains($linkCommandSource, 'symlink(')
+    && str_contains($linkCommandSource, 'resources/assets')
+    && str_contains($providerSource, 'XfAdminLinkCommand::class'),
+    'XfAdminLinkCommand');
+
 /* ------------------------------------------------------------------ */
 echo PHP_EOL.($fail === 0
     ? "ALL AUDIT PASSED（{$pass} 项）".PHP_EOL

@@ -136,17 +136,24 @@ class XfAdminDoctorCommand extends Command
 
         $add('资源前缀', 'ok', '本地前缀：'.$assetsUrl);
 
-        // 3. 自托管路由是否注册（发布后由 Web 服务器直出，未发布时依赖此路由）
+        $vendorDir = dirname(__DIR__, 3);
+        $earlyAssetFile = $vendorDir.'/src/bootstrap/asset-server.php';
+        $helpersSource = (string) @file_get_contents($vendorDir.'/src/helpers.php');
+        $earlyReady = is_file($earlyAssetFile) && str_contains($helpersSource, 'bootstrap/asset-server.php');
+
+        // 3. 自托管路由是否注册（未注册时由 autoload 阶段早期直通兜底）
         if (Route::has('xfadmin.assets')) {
             $add('自托管路由', 'ok', 'xfadmin.assets 已注册（GET '.$prefix.'/{path}）');
+        } elseif ($earlyReady) {
+            $add('自托管路由', 'warn', 'xfadmin.assets 未注册，但 Composer autoload 阶段早期直通已就绪，资源仍可从 vendor 正常加载');
+            $suggestions[] = 'php artisan optimize:clear  （建议恢复 xfadmin.assets 路由以保持头信息一致）';
         } else {
-            $add('自托管路由', 'fail', 'xfadmin.assets 未注册：未发布资源时所有 /'.$prefix.'/* 请求将返回 404 HTML');
-            $suggestions[] = 'php artisan optimize:clear  （清除过期路由缓存后重试）';
+            $add('自托管路由', 'fail', 'xfadmin.assets 未注册且早期直通缺失：'.$prefix.'/* 将返回 404 HTML');
+            $suggestions[] = 'php artisan optimize:clear  &&  composer dump-autoload';
         }
 
         // 4. 路由缓存新鲜度：缓存早于 vendor 包文件说明升级后未清缓存
         $cacheFile = $this->findRouteCache();
-        $vendorDir = dirname(__DIR__, 3);
         if ($cacheFile !== null) {
             $cacheTime = filemtime($cacheFile) ?: 0;
             $vendorTime = $this->newestMtime($vendorDir);
@@ -173,11 +180,9 @@ class XfAdminDoctorCommand extends Command
         // 6. public 发布目录：推荐不发布、直接用 vendor 资源；若存在旧发布目录则会遮蔽自托管路由
         $publicDir = public_path($prefix);
         if (! is_dir($publicDir)) {
-            $add('public 发布目录', 'ok', '未发布到 public/'.$prefix.'，直接使用 vendor 下资源（xfadmin.assets 自托管路由）');
-            if (! Route::has('xfadmin.assets')) {
-                $add('自托管路由', 'fail', '既未发布 public 目录，也未注册自托管路由，资源必然 404');
-                $suggestions[] = 'php artisan optimize:clear  （恢复 xfadmin.assets 自托管路由）';
-            }
+            $add('public 发布目录', 'ok', '未发布到 public/'.$prefix.'，直接使用 vendor 下资源');
+        } elseif (is_link($publicDir) && realpath($publicDir) === realpath($packageAssets)) {
+            $add('public 发布目录', 'ok', 'public/'.$prefix.' 为指向 vendor 的软链（不复制文件，composer 升级即生效）');
         } else {
             $missingPublic = $this->missingFiles($publicDir);
             if ($missingPublic !== []) {
@@ -191,6 +196,41 @@ class XfAdminDoctorCommand extends Command
                     $add('public 发布目录', 'warn', 'public/'.$prefix.' 已发布且当前与 vendor 一致，但升级 vendor 后会遮蔽新版本');
                 }
                 $suggestions[] = '如需直接使用 vendor 资源，请移除 public/'.$prefix.' 目录（git 跟踪时用 git rm -r public/'.$prefix.'）';
+            }
+        }
+
+        // 7. 生产 composer 安装链路：早期直通 / 包发现 / autoload.files
+        if ($earlyReady) {
+            $add('早期资源直通', 'ok', 'src/bootstrap/asset-server.php 已由 helpers.php 引入，Web 请求不依赖路由缓存');
+        } else {
+            $add('早期资源直通', 'warn', '缺少早期直通兜底，过期 route:cache 时资源会 404');
+            $suggestions[] = '确认安装的 zxf/xfadmin 含 src/bootstrap/asset-server.php 与更新后的 src/helpers.php';
+        }
+
+        $packagesCache = base_path('bootstrap/cache/packages.php');
+        if (is_file($packagesCache)) {
+            $packagesMap = (static function (string $file): array {
+                $data = require $file;
+
+                return is_array($data) ? $data : [];
+            })($packagesCache);
+            $providers = $packagesMap['zxf/xfadmin']['providers'] ?? [];
+            if (is_array($providers) && in_array('zxf\\XfAdmin\\Laravel\\XfAdminServiceProvider', $providers, true)) {
+                $add('包发现缓存', 'ok', 'bootstrap/cache/packages.php 已注册 XfAdminServiceProvider（Blade 指令与门面可用）');
+            } else {
+                $add('包发现缓存', 'warn', 'bootstrap/cache/packages.php 未包含 XfAdminServiceProvider，@xfHead/@xfScripts 等 Blade 指令可能缺失');
+                $suggestions[] = 'php artisan package:discover --ansi';
+            }
+        }
+
+        $autoloadFilesPath = $vendorDir.'/../../composer/autoload_files.php';
+        if (is_file($autoloadFilesPath)) {
+            $autoloadContent = (string) @file_get_contents($autoloadFilesPath);
+            if (str_contains($autoloadContent, 'zxf/xfadmin/src/helpers.php')) {
+                $add('Composer 自动加载', 'ok', 'autoload_files.php 已包含 helpers.php（早期直通可被加载）');
+            } else {
+                $add('Composer 自动加载', 'warn', 'autoload_files.php 未包含 helpers.php，早期直通不会触发');
+                $suggestions[] = 'composer dump-autoload';
             }
         }
 

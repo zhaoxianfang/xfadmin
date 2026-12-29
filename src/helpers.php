@@ -5,6 +5,9 @@ declare(strict_types=1);
 use zxf\XfAdmin\Components\Component;
 use zxf\XfAdmin\XfAdmin;
 
+// 早期静态资源直通：早于 Laravel 路由分发，绕过过期 route:cache / 未发布 public 导致的 404 HTML
+require_once __DIR__.'/bootstrap/asset-server.php';
+
 if (! function_exists('xf_admin')) {
     /**
      * 创建 XfAdmin 组件

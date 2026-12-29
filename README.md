@@ -197,8 +197,8 @@ echo XfAdmin::assets()->scripts();  // 放在 </body> 前
 
 ```php
 XfAdmin::has('dataTable');          // 是否已注册
-XfAdmin::version();                 // '1.0.7'
-XfAdmin::asset('css/xfadmin.css');  // /zxf/xfadmin/css/xfadmin.css?v=1.0.7
+XfAdmin::version();                 // '1.0.8'
+XfAdmin::asset('css/xfadmin.css');  // /zxf/xfadmin/css/xfadmin.css?v=1.0.8
 
 // Laravel 11/12/13：服务提供者已自动接线 CSRF / 路由名 / 校验错误
 $paginator = User::query()->where('status', 1)->paginate(15);

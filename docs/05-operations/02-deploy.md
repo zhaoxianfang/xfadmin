@@ -36,30 +36,47 @@ php artisan xfadmin:doctor   # 验证版本 / public 遮蔽 / 自托管路由 / 
 否则过期的 `route:cache` 会让 `/zxf/xfadmin/*` 返回 404 HTML，浏览器报
 `Refused to apply style / execute script (MIME type text/html)`。详见 [问题排查 §0](04-troubleshooting.md#0-静态资源-404--refused-to-apply-style-or-execute-scriptmime-texthtml)。
 
-### 2.3 Nginx 配置（自托管路由）
+### 2.3 Nginx 配置（生产必看：静态扩展名直达 vendor）
 
-使用 vendor 自托管路由时，**不要**为 `/zxf/xfadmin/` 配置 `location ^~ ... alias` 指向 public，
-否则请求会绕过 Laravel 的 `AssetController`；保持标准 Laravel `try_files` 即可：
+**先诊断生产 Nginx 是否把静态扩展名挡在 PHP 之外**：
+
+```bash
+curl -I "https://your-domain.com/random/foo.js"
+# 若返回 404 text/html（而非进入 Laravel 的 404 页或由 PHP 处理），
+# 说明 Nginx 对所有 .js/.css/.jpg 请求直接 404，根本不会执行 AssetController 或早期直通。
+```
+
+生产环境推荐直接把 `/zxf/xfadmin/` 用 `alias` 指向 **vendor 目录**（不复制到 public，
+composer 升级即生效，零 PHP 开销，且不受 route:cache / package discovery 影响）：
 
 ```nginx
+location ^~ /zxf/xfadmin/ {
+    # 指向 composer 安装的包内资源目录（按实际项目路径调整）
+    alias /var/www/yoc/vendor/zxf/xfadmin/resources/assets/;
+    expires 1y;
+    add_header Cache-Control "public, immutable";
+    add_header X-XfAdmin-Asset "hit-nginx-vendor";
+    try_files $uri =404;
+
+    # 安全：只允许静态资源扩展名
+    location ~* \.(php|env|log|sql)$ { deny all; }
+}
+
 location / {
     try_files $uri $uri/ /index.php?$query_string;
 }
 ```
 
-仅当明确选择「发布到 public」模式时，才使用以下 `alias` 配置，且每次升级后须重新发布 `--force`：
+**无法修改 Nginx 时**，可用软链方案（同样不复制文件，磁盘上只有 vendor 一份资源）：
 
-```nginx
-location ^~ /zxf/xfadmin/ {
-    alias /var/www/html/public/zxf/xfadmin/;
-    expires 1y;
-    add_header Cache-Control "public, immutable";
-    access_log off;
-
-    # 安全：只允许静态资源扩展名
-    location ~* \.(php|env|log|sql)$ { deny all; }
-}
+```bash
+php artisan xfadmin:link          # public/zxf/xfadmin -> ../vendor/zxf/xfadmin/resources/assets
+php artisan xfadmin:doctor        # 应显示「软链指向 vendor」[OK]
 ```
+
+若 Nginx 已放行静态扩展名请求到 `index.php`（标准 Laravel `try_files`），
+则由 `AssetController`（`X-XfAdmin-Asset: hit`）或 Composer 自动加载阶段早期直通
+（`X-XfAdmin-Asset: hit-early`）直接从 vendor 提供资源，无需上述 `alias` 或软链。
 
 ## 3. ThinkPHP 部署
 
@@ -86,7 +103,7 @@ php think clear
 资源 URL 末尾追加 `?v={version}`：
 
 ```php
-'version' => '1.0.7',
+'version' => '1.0.8',
 ```
 
 升级包版本后：
@@ -112,13 +129,13 @@ chmod -R 755 public/zxf/xfadmin
 ```env
 # .env
 XFADMIN_ASSETS_URL=/zxf/xfadmin
-XFADMIN_VERSION=1.0.7
+XFADMIN_VERSION=1.0.8
 ```
 
 ```php
 // config/xfadmin.php
 'assets_url' => env('XFADMIN_ASSETS_URL', '/zxf/xfadmin'),
-'version'    => env('XFADMIN_VERSION', '1.0.7'),
+'version'    => env('XFADMIN_VERSION', '1.0.8'),
 ```
 
 ## 8. 多环境配置

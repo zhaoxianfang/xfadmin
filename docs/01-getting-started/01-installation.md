@@ -199,7 +199,7 @@ php -S 127.0.0.1:8900 demo/router.php
 
 | 场景 | 资源 URL | 服务方 |
 |---|---|---|
-| 未发布（默认，Laravel 推荐） | `/zxf/xfadmin/css/app.min.css?v=1.0.7` | Laravel：`AssetController` 直接读取 `vendor/zxf/xfadmin/resources/assets`；ThinkPHP/原生：需自行配置路由或直接发布 |
+| 未发布（默认，Laravel 推荐） | `/zxf/xfadmin/css/app.min.css?v=1.0.8` | Laravel：`AssetController` 直接读取 `vendor/zxf/xfadmin/resources/assets`；ThinkPHP/原生：需自行配置路由或直接发布 |
 | 已发布（可选） | `/zxf/xfadmin/...` | Web 服务器直接读取 `public/zxf/xfadmin`（升级后必须重新发布，否则旧副本遮蔽新版本） |
 | 远程 CDN | 配置 `assets_url` 为 `https://cdn.example.com/xfadmin` | CDN（`assets_url` 含 `http(s)://` 时不再注册自托管路由） |
 
@@ -211,17 +211,17 @@ php -S 127.0.0.1:8900 demo/router.php
 
 ```php
 XfAdmin::asset('images/logo.png');
-// => /zxf/xfadmin/images/logo.png?v=1.0.7
+// => /zxf/xfadmin/images/logo.png?v=1.0.8
 
 XfAdmin::asset('/zxf/xfadmin/images/logo.png?v=1.0.0');  // 幂等
-// => /zxf/xfadmin/images/logo.png?v=1.0.7
+// => /zxf/xfadmin/images/logo.png?v=1.0.8
 ```
 
 ## 7. 验证安装
 
 ```php
 // 版本自检
-echo XfAdmin::version();          // 1.0.7（XfAdmin::VERSION）
+echo XfAdmin::version();          // 1.0.8（XfAdmin::VERSION）
 
 // 组件注册表自检
 $list = XfAdmin::componentList();

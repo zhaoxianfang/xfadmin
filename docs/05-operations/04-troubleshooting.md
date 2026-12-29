@@ -36,7 +36,21 @@ php artisan optimize:clear              # 必须：清掉过期 route/config 缓
 php artisan xfadmin:doctor              # 应全部 [OK]
 ```
 
-随后验证关键资源状态码与 MIME（应为 `200` + `text/javascript` / `text/css` / `image/jpeg`，且响应头含 `X-XfAdmin-Asset: hit`）：
+> **生产 Nginx 静态扩展名拦截（本地正常、生产 404 的最常见原因）**：若生产上连
+> `https://your-domain.com/random/foo.js` 都返回固定 404 HTML，说明 Nginx 对所有 `.js/.css/.jpg`
+> 请求直接返回 404（未进入 `index.php`），此时 `AssetController` 与早期直通都不会执行。
+> 二选一修复：① Nginx 增加 `location ^~ /zxf/xfadmin/ { alias /path/to/vendor/zxf/xfadmin/resources/assets/; try_files $uri =404; }`；
+> ② 执行 `php artisan xfadmin:link` 建立 `public/zxf/xfadmin -> vendor` 软链（不复制文件）。详见 [部署 §2.3](02-deploy.md#23-nginx-配置生产必看静态扩展名直达-vendor)。
+
+> **早期直通兜底（无需清缓存 / 无需发布 public）**：`src/helpers.php` 在 Composer 自动加载阶段
+> 引入 `src/bootstrap/asset-server.php`。Web SAPI 下凡命中 `/zxf/xfadmin/*` 且扩展名在白名单内的请求，
+> 均直接读取 `vendor/zxf/xfadmin/resources/assets` 输出（响应头 `X-XfAdmin-Asset: hit-early`），
+> 早于 Laravel 路由分发，因此即使线上 `route:cache` / package discovery 缓存过期也能立刻恢复；
+> CLI / Octane 自动跳过。若更新包后仍 404，请核对 `vendor/zxf/xfadmin/src/bootstrap/asset-server.php`
+> 是否存在、已执行 `composer dump-autoload`，以及 Nginx 未用 `location ^~ /zxf/xfadmin/ { alias ...; }`
+> 把请求直接拦截在 Web 服务器层。
+
+随后验证关键资源状态码与 MIME（应为 `200` + `text/javascript` / `text/css` / `image/jpeg`，且响应头含 `X-XfAdmin-Asset: hit` 或 `hit-early`）：
 
 ```bash
 curl -I "https://your-domain.com/zxf/xfadmin/js/config.js?v=$(php -r 'echo zxf\XfAdmin\XfAdmin::VERSION;')"
@@ -44,6 +58,22 @@ curl -I "https://your-domain.com/zxf/xfadmin/css/app.min.css"
 ```
 
 > 若明确选择「发布到 public」模式而非 vendor 自托管，可执行 `php artisan vendor:publish --tag=xfadmin-assets --force` 并配置 Nginx `location ^~ /zxf/xfadmin/ { alias ...; }`；但每次升级扩展包都必须重新发布 `--force`，否则旧文件会遮蔽新版本。
+
+### 生产环境 Composer 安装验收清单
+
+通过 `composer require zxf/xfadmin` / `composer update zxf/xfadmin` 安装后，无需手工复制资源到 `public`，按下列顺序确认即可：
+
+```bash
+composer show zxf/xfadmin                        # 1. 确认版本（应为 >= 1.0.8，含 src/bootstrap/asset-server.php）
+php artisan xfadmin:doctor                       # 2. 早期直通 / 包发现 / autoload_files / 路由缓存全部核对
+curl -I "https://your-domain.com/zxf/xfadmin/js/config.js?v=1.0.8"  # 3. 200 + text/javascript + X-XfAdmin-Asset: hit-early（或 hit）
+curl -s "https://your-domain.com/admin/login" | grep -o '/zxf/xfadmin/[^"]*' # 4. 页面引用的资源 URL 与上面一致
+```
+
+- `X-XfAdmin-Asset: hit-early`：Composer 自动加载阶段早期直通直接读取 vendor 资源，即使 `route:cache` 过期仍可用；
+- `X-XfAdmin-Asset: hit`：`AssetController` 自托管路由服务 vendor 资源；
+- `xfadmin:doctor` 若提示「包发现缓存未包含 XfAdminServiceProvider」，说明 `@xfHead` / `@xfScripts` 等 Blade 指令未注册（页面也会异常），执行 `php artisan package:discover --ansi`；使用 `composer install --no-scripts` 部署时务必手工补跑该命令。
+- **发版注意**：`src/bootstrap/asset-server.php` 与更新后的 `src/helpers.php` 必须提交并打新 tag 后才会进入 Composer dist 归档；仅修改本地工作区文件不会随已发布版本分发。
 
 ## 1. 页面无样式 / 无交互
 
