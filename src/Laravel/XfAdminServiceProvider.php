@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use zxf\XfAdmin\Assets\Assets;
+use zxf\XfAdmin\Laravel\Commands\XfAdminDoctorCommand;
 use zxf\XfAdmin\XfAdmin;
 
 /**
@@ -72,6 +73,7 @@ class XfAdminServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->registerPublishes();
+            $this->commands([XfAdminDoctorCommand::class]);
         }
 
         $this->registerAssetRoute();

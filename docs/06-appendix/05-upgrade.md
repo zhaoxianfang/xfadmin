@@ -5,9 +5,8 @@
 ```bash
 composer update zxf/xfadmin
 
-# 1) 更新静态资源
-php artisan vendor:publish --tag=xfadmin-assets --force    # Laravel
-php think xfadmin:publish --force                          # ThinkPHP
+# 1) 静态资源：Laravel 默认直接使用 vendor 内资源，无需发布；若历史上发布过 public/zxf/xfadmin 请先移除
+php think xfadmin:publish --force                          # ThinkPHP（无自托管路由，必须发布）
 
 # 2) 更新版本号（刷新浏览器缓存）
 #    config/xfadmin.php: 'version' => '<新版本>'
@@ -24,7 +23,7 @@ bash tests/run-all.sh
 
 | 版本 | PHP | Laravel | ThinkPHP | 说明 |
 |---|---|---|---|---|
-| 1.x | ≥ 8.2 | 11 / 12 | 8+ | 当前版本（1.0.9） |
+| 1.x | ≥ 8.2 | 11 / 12 | 8+ | 当前版本（1.0.7） |
 | 0.x | ≥ 8.1 | 9 / 10 | 6 / 8 | 已停止维护（历史版本） |
 
 ## 3. 破坏性变更清单
@@ -103,7 +102,6 @@ php tools/gen_component_docs.php
 
 ```bash
 composer require zxf/xfadmin:<旧版本>
-php artisan vendor:publish --tag=xfadmin-assets --force
 php artisan optimize:clear
 ```
 
@@ -113,7 +111,7 @@ php artisan optimize:clear
 
 主要差异：
 
-| 项 | 早期版本（≤ 0.x） | 1.x（当前，1.0.9） |
+| 项 | 早期版本（≤ 0.x） | 1.x（当前，1.0.7） |
 |---|---|---|
 | PHP | ≥ 8.1 | ≥ 8.2 |
 | 组件数 | ~142 | 226 个别名 / 215 类 |

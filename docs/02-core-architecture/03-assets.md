@@ -32,7 +32,7 @@ $assets->jsFiles();                 // 已收集的 JS 相对路径列表
 $assets->baseUrl();                 // /zxf/xfadmin
 
 // 配置
-$assets->setBaseUrl('/static/xfadmin')->setVersion('1.0.9');
+$assets->setBaseUrl('/static/xfadmin')->setVersion('1.0.7');
 
 // 重置（同请求渲染多个完整页面 / 测试）
 $assets->resetCollected();          // 清空收集状态，保留 baseUrl/version
@@ -61,10 +61,10 @@ public function url(string $path): string
 }
 ```
 
-| 输入 | 输出（baseUrl=/zxf/xfadmin，version=1.0.9） |
+| 输入 | 输出（baseUrl=/zxf/xfadmin，version=1.0.7） |
 |---|---|
-| `css/app.min.css` | `/zxf/xfadmin/css/app.min.css?v=1.0.9` |
-| `/zxf/xfadmin/js/xfadmin.js?v=1.0.0` | `/zxf/xfadmin/js/xfadmin.js?v=1.0.9`（幂等） |
+| `css/app.min.css` | `/zxf/xfadmin/css/app.min.css?v=1.0.7` |
+| `/zxf/xfadmin/js/xfadmin.js?v=1.0.0` | `/zxf/xfadmin/js/xfadmin.js?v=1.0.7`（幂等） |
 | `https://cdn.x.com/a.css` | `https://cdn.x.com/a.css`（原样） |
 
 ## 3. 插件注册表 `Assets::PLUGINS`
@@ -290,8 +290,8 @@ XfAdmin::assets()
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | 页面无样式、无交互 | 未输出 `head()`/`scripts()`，或资源 404 | 检查 `assets_url` 与实际发布路径是否一致 |
-| 资源 404 | 未发布且未注册自托管路由；或 Web 服务器未放行 `/zxf/xfadmin` | 执行 `vendor:publish --tag=xfadmin-assets` |
-| 升级后样式没变 | 浏览器缓存 | 修改 `version` 配置（追加 `?v=`） |
+| 资源 404 | 过期 `route:cache` 导致自托管路由未注册；或 `public/zxf/xfadmin` 旧副本缺文件被 Web 服务器直出 | `php artisan optimize:clear`、`php artisan xfadmin:doctor`；移除旧 public 副本改用 vendor 直供 |
+| 升级后样式没变 | 浏览器缓存，或 `public/zxf/xfadmin` 旧副本遮蔽 vendor 新版本 | 升级 `version` 配置（追加 `?v=`）；移除 public 旧副本 |
 | 组件没样式但其它正常 | 该组件的 CSS 在 `head()` 之后注册，被兜底到页脚 | 先渲染内容再输出 head |
 | 两个图表库冲突（svg.js） | apexsankey 与 apexcharts 争抢 `window.SVG` | 已内置护栏，确认资源按 `PLUGINS` 顺序加载 |
 | 打包后资源路径错 | `assets_url` 与实际部署目录不一致 | 改为 CDN 或正确子路径 |

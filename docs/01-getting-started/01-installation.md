@@ -39,19 +39,28 @@ vendor/zxf/xfadmin/
 
 服务提供者与门面通过 `composer.json` 的 `extra.laravel` **自动注册**，无需手工添加。
 
-### 3.1 发布静态资源与配置
+### 3.1 静态资源与配置（默认直接使用 vendor，无需发布到 public）
+
+包内 `XfAdminServiceProvider` 自动注册自托管路由 `GET /zxf/xfadmin/{path}`（默认前缀 `/zxf/xfadmin`），
+由 `AssetController` 直接读取 `vendor/zxf/xfadmin/resources/assets` 输出，带扩展名白名单、路径穿越防护、
+ETag 与一年强缓存。**默认不需要执行 `vendor:publish --tag=xfadmin-assets`，也不要把资源复制到 `public/zxf/xfadmin`**，
+避免升级 `vendor` 后 `public` 里的旧副本遮蔽新版本。
+
+仅当需要覆盖默认配置时才发布配置文件：
 
 ```bash
-# 发布资源到 public/zxf/xfadmin（推荐生产环境使用，由 Web 服务器直接服务）
-php artisan vendor:publish --tag=xfadmin-assets
-
-# 发布配置文件到 config/xfadmin.php（可选，用于覆盖默认配置）
 php artisan vendor:publish --tag=xfadmin-config
 ```
 
-> **不发布也能用**：包内 `XfAdminServiceProvider` 会注册一条自托管路由
-> （默认前缀 `/zxf/xfadmin`），由 `AssetController` 直接读取 `vendor/` 内的资源并输出，
-> 带 ETag 与一年强缓存。开发环境推荐不发布，避免 `vendor` 更新后 `public` 里是旧资源。
+**升级扩展包后**（清除过期路由缓存以刷新 `xfadmin.assets` 路由）：
+
+```bash
+php artisan optimize:clear
+php artisan xfadmin:doctor       # 一键诊断版本、public 遮蔽、自托管路由与路由缓存
+```
+
+> 若历史上曾发布过 `public/zxf/xfadmin`，请移除该目录（git 跟踪时用 `git rm -r public/zxf/xfadmin`），
+> 让所有 `/zxf/xfadmin/*` 请求统一由 `AssetController` 从 `vendor` 提供。
 
 ### 3.2 控制器中渲染
 
@@ -190,8 +199,8 @@ php -S 127.0.0.1:8900 demo/router.php
 
 | 场景 | 资源 URL | 服务方 |
 |---|---|---|
-| 未发布（默认） | `/zxf/xfadmin/css/app.min.css?v=1.0.9` | Laravel：`AssetController` 路由；ThinkPHP/原生：需自行配置路由或直接发布 |
-| 已发布 | `/zxf/xfadmin/...` | Web 服务器直接读取 `public/zxf/xfadmin` |
+| 未发布（默认，Laravel 推荐） | `/zxf/xfadmin/css/app.min.css?v=1.0.7` | Laravel：`AssetController` 直接读取 `vendor/zxf/xfadmin/resources/assets`；ThinkPHP/原生：需自行配置路由或直接发布 |
+| 已发布（可选） | `/zxf/xfadmin/...` | Web 服务器直接读取 `public/zxf/xfadmin`（升级后必须重新发布，否则旧副本遮蔽新版本） |
 | 远程 CDN | 配置 `assets_url` 为 `https://cdn.example.com/xfadmin` | CDN（`assets_url` 含 `http(s)://` 时不再注册自托管路由） |
 
 资源 URL 统一由 `Assets::url()` 生成，特性：
@@ -202,17 +211,17 @@ php -S 127.0.0.1:8900 demo/router.php
 
 ```php
 XfAdmin::asset('images/logo.png');
-// => /zxf/xfadmin/images/logo.png?v=1.0.9
+// => /zxf/xfadmin/images/logo.png?v=1.0.7
 
 XfAdmin::asset('/zxf/xfadmin/images/logo.png?v=1.0.0');  // 幂等
-// => /zxf/xfadmin/images/logo.png?v=1.0.9
+// => /zxf/xfadmin/images/logo.png?v=1.0.7
 ```
 
 ## 7. 验证安装
 
 ```php
 // 版本自检
-echo XfAdmin::version();          // 1.0.9（XfAdmin::VERSION）
+echo XfAdmin::version();          // 1.0.7（XfAdmin::VERSION）
 
 // 组件注册表自检
 $list = XfAdmin::componentList();

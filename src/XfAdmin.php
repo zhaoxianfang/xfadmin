@@ -314,7 +314,7 @@ use zxf\XfAdmin\Support\Builder\GridBuilder;
 final class XfAdmin
 {
     /** 扩展包版本号（与 config/xfadmin.php 的 version 保持同步，用于运行时自检） */
-    public const VERSION = '1.0.9';
+    public const VERSION = '1.0.7';
 
     /** auth 语义别名 → 默认 type 映射（便捷方法自动注入） */
     private const AUTH_TYPE_ALIASES = [

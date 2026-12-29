@@ -2,6 +2,49 @@
 
 按「现象 → 原因 → 处理」组织，覆盖全部已知陷阱。
 
+## 0. 静态资源 404 / `Refused to apply style or execute script`（MIME `text/html`）
+
+**典型控制台输出**：
+
+```
+Refused to apply style from 'https://example.com/zxf/xfadmin/css/vendors.min.css?v=...'
+  because its MIME type ('text/html') is not a supported stylesheet MIME type
+GET /zxf/xfadmin/js/config.js?v=... 404 (Not Found)
+Refused to execute script from '/zxf/xfadmin/js/xfadmin.js?v=...'
+  because its MIME type ('text/html') is not executable
+```
+
+**根因**：浏览器请求 `/zxf/xfadmin/*` 时返回了 404 的 **HTML 页面**（而不是 CSS/JS）。常见于：
+
+1. 部署时执行过 `php artisan route:cache` / `php artisan optimize`，更新 `vendor/zxf/xfadmin` 后**未清除过期路由缓存**，导致 `xfadmin.assets` 自托管路由不在缓存内（最常见）；
+2. 历史上发布过 `public/zxf/xfadmin`，Web 服务器优先直出该旧目录，遮蔽了 vendor 新版本；或该目录文件缺失导致 404；
+3. Nginx 对 `/zxf/xfadmin/` 配了指向错误目录的 `location ^~ ... alias`，或 `assets_url` 与实际入口不一致，请求未进入 Laravel `AssetController`；
+4. 发布包中 `resources/assets` 缺失（dist 归档不完整）。
+
+**一键自检**（Laravel）：
+
+```bash
+php artisan xfadmin:doctor              # 人类可读报告（含 public 遮蔽检测）
+php artisan xfadmin:doctor --json       # 自动化 / CI 用
+```
+
+**标准修复**（Laravel，直接使用 vendor 下资源，不发布到 public）：
+
+```bash
+php artisan optimize:clear              # 必须：清掉过期 route/config 缓存，恢复 xfadmin.assets
+# 若存在历史发布目录，移除它（git 跟踪时用 git rm -r public/zxf/xfadmin）
+php artisan xfadmin:doctor              # 应全部 [OK]
+```
+
+随后验证关键资源状态码与 MIME（应为 `200` + `text/javascript` / `text/css` / `image/jpeg`，且响应头含 `X-XfAdmin-Asset: hit`）：
+
+```bash
+curl -I "https://your-domain.com/zxf/xfadmin/js/config.js?v=$(php -r 'echo zxf\XfAdmin\XfAdmin::VERSION;')"
+curl -I "https://your-domain.com/zxf/xfadmin/css/app.min.css"
+```
+
+> 若明确选择「发布到 public」模式而非 vendor 自托管，可执行 `php artisan vendor:publish --tag=xfadmin-assets --force` 并配置 Nginx `location ^~ /zxf/xfadmin/ { alias ...; }`；但每次升级扩展包都必须重新发布 `--force`，否则旧文件会遮蔽新版本。
+
 ## 1. 页面无样式 / 无交互
 
 | 可能原因 | 检查 |

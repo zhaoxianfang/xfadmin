@@ -26,7 +26,8 @@ XfAdmin::select(['enhance' => 'select2', …]); // + select2 + jquery
 | 发布到 public | Web 服务器直出，最快 |
 | CDN | 最快 + 就近访问 |
 
-生产环境**务必发布到 public 或 CDN**。
+Laravel 默认直接使用 vendor 自托管路由即可（ETag + 一年强缓存，命中 304 零流量）；
+高流量多机房场景再考虑 CDN 或发布到 public（发布模式每次升级须 `--force` 重发）。
 
 ### 1.3 版本号与缓存
 

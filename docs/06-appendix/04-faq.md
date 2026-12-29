@@ -4,8 +4,9 @@
 
 **Q：必须发布静态资源吗？**
 
-Laravel 不必 —— 会注册自托管路由（`/zxf/xfadmin/*`），由 `AssetController` 直接输出 vendor 内资源，
-带 ETag 与一年强缓存。**生产环境建议发布**（Web 服务器直出更快）。
+Laravel 不必，且**默认不发布** —— 会注册自托管路由（`/zxf/xfadmin/*`），由 `AssetController`
+直接输出 `vendor/zxf/xfadmin/resources/assets` 内资源，带扩展名白名单、路径穿越防护、ETag 与一年强缓存；
+也不要把资源复制到 `public/zxf/xfadmin`，否则升级 vendor 后旧副本会遮蔽新版本。
 ThinkPHP **必须发布**（无自托管路由）。
 
 **Q：需要 Node / Webpack / Vite 吗？**

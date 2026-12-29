@@ -62,13 +62,13 @@ class AssetController extends Controller
         $realBase = realpath($base);
 
         if ($realBase === false) {
-            abort(404);
+            return $this->missing('asset root missing', $path);
         }
 
         // 扩展名白名单：非静态资源（如 .php）一律拒绝
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
         if (! isset(self::MIME_TYPES[$extension])) {
-            abort(404);
+            return $this->missing('extension not allowed', $path);
         }
 
         // 路径穿越防护：文件必须真实存在、可读，且位于资源根目录内
@@ -78,7 +78,7 @@ class AssetController extends Controller
             || ! is_file($realFile)
             || ! is_readable($realFile)
         ) {
-            abort(404);
+            return $this->missing('file not found', $path);
         }
 
         $contentType = self::MIME_TYPES[$extension];
@@ -89,6 +89,7 @@ class AssetController extends Controller
             'Cache-Control' => 'public, max-age=31536000',
             'Expires' => gmdate('D, d M Y H:i:s \G\M\T', time() + 31536000),
             'ETag' => $etag,
+            'X-XfAdmin-Asset' => 'hit',
         ];
 
         // 客户端已缓存且未变更 -> 304 Not Modified（零流量）
@@ -97,6 +98,30 @@ class AssetController extends Controller
         }
 
         return response()->file($realFile, $headers);
+    }
+
+    /**
+     * 资源缺失时返回纯文本 404
+     *
+     * 不调用 abort(404)：默认异常页为 text/html，浏览器会因严格 MIME 检查报
+     * "Refused to apply style / execute script (MIME type text/html)"，
+     * 掩盖「资源未发布 / 路由缓存过期」这一真实根因。纯文本 + X-XfAdmin-Asset 头
+     * 便于运维用 curl 一眼区分是包内资源缺失还是 Web 服务器配置问题。
+     */
+    private function missing(string $reason, string $path): SymfonyResponse
+    {
+        $safePath = preg_replace('/[\x00-\x1F\x7F]/', '', $path) ?? '';
+
+        return new Response(
+            'XfAdmin asset not found: '.$safePath.' ('.$reason.'). Run: php artisan vendor:publish --tag=xfadmin-assets --force && php artisan optimize:clear',
+            404,
+            [
+                'Content-Type' => 'text/plain; charset=utf-8',
+                'Cache-Control' => 'no-store',
+                'X-Content-Type-Options' => 'nosniff',
+                'X-XfAdmin-Asset' => 'miss',
+            ]
+        );
     }
 
     /** 供 ServiceProvider 注册路由时使用的前缀（去掉首斜杠） */

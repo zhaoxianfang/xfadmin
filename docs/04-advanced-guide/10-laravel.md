@@ -102,14 +102,24 @@ Route::get('{prefix}/{path}', [AssetController::class, 'serve'])
 ⚠️ 用**控制器方法**而非闭包路由 —— 闭包会隐式绑定容器，导致 `route:cache` 序列化失败。
 因此 `php artisan optimize` / `route:cache` 可安全使用。
 
-## 6. 发布资源
+## 6. 资源发布（可选，默认不发布）
+
+默认直接使用 `vendor/zxf/xfadmin/resources/assets`，无需执行 `vendor:publish --tag=xfadmin-assets`，
+也不要把资源复制到 `public/zxf/xfadmin`（旧副本会遮蔽 vendor 新版本）。仅覆盖配置时执行：
 
 ```bash
-php artisan vendor:publish --tag=xfadmin-assets    # public/zxf/xfadmin
 php artisan vendor:publish --tag=xfadmin-config    # config/xfadmin.php
+php artisan optimize:clear                         # 升级 vendor 后清过期 route:cache
+php artisan xfadmin:doctor                         # 部署自检
 ```
 
-发布后建议配置 Nginx 直接服务静态文件（性能优于 PHP 托管）：
+仅在明确选择「发布到 public」模式时才发布资源并配置 Nginx 直出：
+
+```bash
+php artisan vendor:publish --tag=xfadmin-assets --force   # 每次升级后都须重发
+```
+
+发布模式建议配置 Nginx 直接服务静态文件（性能优于 PHP 托管）：
 
 ```nginx
 location /zxf/xfadmin/ {
@@ -220,7 +230,7 @@ php artisan optimize        # 生产环境（含 route:cache，本包兼容）
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | `Class "XfAdmin" not found` | Facade 别名未注册 | `composer dump-autoload`，或直接用 `\zxf\XfAdmin\XfAdmin` |
-| 资源 404 | 未发布且自托管路由未注册 | 执行 `vendor:publish --tag=xfadmin-assets`，或检查 `assets_url` |
+| 资源 404 | 过期 `route:cache` 导致自托管路由未注册；或 Nginx 把路径引到错误目录 | `php artisan optimize:clear`、`php artisan xfadmin:doctor`，或检查 `assets_url` |
 | 改配置不生效 | 配置缓存 | `php artisan config:clear` |
 | AJAX 返回登录页 HTML | 接口未走 `web` 中间件或 session 过期 | 检查路由中间件；前端 419 会提示「页面已过期」 |
 | `route:cache` 失败 | （本包已用控制器方法，不应发生） | 检查是否自己注册了闭包路由 |

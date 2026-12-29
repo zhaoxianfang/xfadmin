@@ -82,10 +82,11 @@ composer require zxf/xfadmin
 
 ### Laravel 11 / 12 / 13
 
-服务提供者与门面通过 `extra.laravel` 自动注册。发布静态资源与配置：
+服务提供者与门面通过 `extra.laravel` 自动注册。静态资源默认由 `AssetController`
+直接从 `vendor/zxf/xfadmin/resources/assets` 提供，无需发布到 `public/zxf/xfadmin`；
+仅覆盖默认配置时才需发布配置文件：
 
 ```bash
-php artisan vendor:publish --tag=xfadmin-assets   # 发布到 public/zxf/xfadmin
 php artisan vendor:publish --tag=xfadmin-config   # 发布配置（可选）
 ```
 
@@ -196,8 +197,8 @@ echo XfAdmin::assets()->scripts();  // 放在 </body> 前
 
 ```php
 XfAdmin::has('dataTable');          // 是否已注册
-XfAdmin::version();                 // '1.0.9'
-XfAdmin::asset('css/xfadmin.css');  // /zxf/xfadmin/css/xfadmin.css?v=1.0.9
+XfAdmin::version();                 // '1.0.7'
+XfAdmin::asset('css/xfadmin.css');  // /zxf/xfadmin/css/xfadmin.css?v=1.0.7
 
 // Laravel 11/12/13：服务提供者已自动接线 CSRF / 路由名 / 校验错误
 $paginator = User::query()->where('status', 1)->paginate(15);

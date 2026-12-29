@@ -4,31 +4,50 @@
 
 | 方式 | 适用场景 | 性能 | 维护成本 |
 |---|---|---|---|
-| **发布到 public**（推荐生产） | 所有场景 | 最高（Web 服务器直出） | 升级后需重新发布 |
-| **自托管路由**（仅 Laravel） | 开发 / 小流量 | 中（PHP 处理，但有 ETag + 强缓存） | 零维护 |
+| **自托管路由（直接使用 vendor，推荐）** | Laravel 全部场景 | 高（ETag + 一年强缓存，命中 304 零流量） | 零维护，升级 composer 即生效 |
+| **发布到 public**（可选） | 需要 Web 服务器直出时 | 最高 | 每次升级须重新 `--force` 发布 |
 | **CDN** | 多机房 / 大流量 | 最高 | 需同步资源 |
 
 ## 2. Laravel 部署
 
-### 2.1 发布资源
+### 2.1 资源：默认不发布到 public
+
+本包自托管路由直接从 `vendor/zxf/xfadmin/resources/assets` 提供资源，无需执行
+`vendor:publish --tag=xfadmin-assets`，也**不要**把资源复制到 `public/zxf/xfadmin`。
+历史发布目录会优先被 Web 服务器直出并遮蔽 vendor 新版本，应移除：
 
 ```bash
-php artisan vendor:publish --tag=xfadmin-assets --force
-php artisan vendor:publish --tag=xfadmin-config       # 首次
+# 若历史上发布过，请移除（git 跟踪时用 git rm -r public/zxf/xfadmin）
+php artisan vendor:publish --tag=xfadmin-config       # 仅首次覆盖配置时需要
 ```
 
 ### 2.2 生产优化
 
 ```bash
+php artisan optimize:clear   # 每次升级 vendor 后必须先清缓存（含过期 route:cache）
 php artisan config:cache
 php artisan route:cache      # 本包资源路由用控制器方法，兼容
 php artisan view:cache
 php artisan optimize
+php artisan xfadmin:doctor   # 验证版本 / public 遮蔽 / 自托管路由 / 缓存新鲜度
 ```
 
-⚠️ 修改 `config/xfadmin.php` 后必须 `php artisan config:clear` 再重新缓存。
+⚠️ 修改 `config/xfadmin.php` 或升级 `zxf/xfadmin` 后必须 `php artisan optimize:clear` 再重新缓存；
+否则过期的 `route:cache` 会让 `/zxf/xfadmin/*` 返回 404 HTML，浏览器报
+`Refused to apply style / execute script (MIME type text/html)`。详见 [问题排查 §0](04-troubleshooting.md#0-静态资源-404--refused-to-apply-style-or-execute-scriptmime-texthtml)。
 
-### 2.3 Nginx 静态资源配置
+### 2.3 Nginx 配置（自托管路由）
+
+使用 vendor 自托管路由时，**不要**为 `/zxf/xfadmin/` 配置 `location ^~ ... alias` 指向 public，
+否则请求会绕过 Laravel 的 `AssetController`；保持标准 Laravel `try_files` 即可：
+
+```nginx
+location / {
+    try_files $uri $uri/ /index.php?$query_string;
+}
+```
+
+仅当明确选择「发布到 public」模式时，才使用以下 `alias` 配置，且每次升级后须重新发布 `--force`：
 
 ```nginx
 location ^~ /zxf/xfadmin/ {
@@ -67,7 +86,7 @@ php think clear
 资源 URL 末尾追加 `?v={version}`：
 
 ```php
-'version' => '1.0.9',
+'version' => '1.0.7',
 ```
 
 升级包版本后：
@@ -93,13 +112,13 @@ chmod -R 755 public/zxf/xfadmin
 ```env
 # .env
 XFADMIN_ASSETS_URL=/zxf/xfadmin
-XFADMIN_VERSION=1.0.9
+XFADMIN_VERSION=1.0.7
 ```
 
 ```php
 // config/xfadmin.php
 'assets_url' => env('XFADMIN_ASSETS_URL', '/zxf/xfadmin'),
-'version'    => env('XFADMIN_VERSION', '1.0.9'),
+'version'    => env('XFADMIN_VERSION', '1.0.7'),
 ```
 
 ## 8. 多环境配置

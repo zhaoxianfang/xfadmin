@@ -11,7 +11,7 @@
     'use strict';
 
     var XFAdmin = {
-        version: '1.0.9',
+        version: '1.0.7',
         widgets: {},
         destroyers: {},          // 组件名 => 销毁函数（见 XFAdmin.register 第三参）
         instances: new WeakMap(), // el => 组件实例
