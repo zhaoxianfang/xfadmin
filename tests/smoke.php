@@ -334,9 +334,13 @@ XfAdmin::leafletMap(['tiles' => null, 'markers' => [['lat' => 1, 'lng' => 2]]])-
 $jsOut = Assets::instance()->scripts();
 $assert(str_contains($jsOut, 'background = "#eef0f3"'), 'leafletMap 离线模式 JS 赋值正确（修复语法错误）');
 $assert(! str_contains($jsOut, 'background:"#eef0f3"'), 'leafletMap 不再含错误冒号赋值');
-XfAdmin::idleTimer(['timeout' => 30])->render();
+XfAdmin::idleTimer(['timeout' => 30, 'onIdle' => 'alert(1)'])->render();
 $jsOut2 = Assets::instance()->scripts();
-$assert(str_contains($jsOut2, '__xfIdleGlobalBound'), 'idleTimer 全局监听幂等保护（防重复绑定）');
+$assert(! str_contains($jsOut2, 'new Function'), 'idleTimer 不再执行任意字符串代码（无 new Function）');
+$assert(str_contains($jsOut2, 'document.removeEventListener'), 'idleTimer 提供实例级监听销毁（防全局数组泄漏）');
+$assert(str_contains($jsOut2, 'xf.idle.warn'), 'idleTimer 保留 xf.idle / xf.idle.warn 向后兼容事件');
+$idleHtml = (string) XfAdmin::idleTimer(['onIdle' => 'alert(1)']);
+$assert(! str_contains($idleHtml, 'alert(1)'), 'idleTimer 拒绝注入型 onIdle 字符串代码');
 
 echo "\n== 全局 API / 别名 ==\n";
 $assert(XfAdmin::has('dataTable'), 'XfAdmin::has 已知组件返回 true');

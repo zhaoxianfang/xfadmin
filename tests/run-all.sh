@@ -54,6 +54,10 @@ run "静态审计（资源/注入/健壮性/前端契约）" "${PHP_BIN}" -d err
 run "冒烟测试"   "${PHP_BIN}" tests/smoke.php
 run "回归测试"   "${PHP_BIN}" tests/regression.php
 run "兼容性与架构验证（PHP 8.2~8.6 / Fluent / Schema / Column / Action / CSP）" "${PHP_BIN}" -d error_reporting=E_ALL tests/compat.php
+run "文档覆盖审计" "${PHP_BIN}" tools/audit_docs_coverage.php
+run "文档内部链接检查" "${PHP_BIN}" tools/check_docs_links.php
+run "文档元数据一致性（版本/数量/注解）" "${PHP_BIN}" tools/check_docs_metadata.php
+run "运行时契约一致性（版本/CSP/事件/重试）" "${PHP_BIN}" tools/check_runtime_contract.php
 
 echo ""
 if [ "${RC}" -eq 0 ]; then

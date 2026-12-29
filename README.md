@@ -1,7 +1,7 @@
 # XfAdmin
 
 > 基于 **INSPINIA v4.1.0** 后台模板拆分的 PHP 组件化后台 UI 扩展包 ·
-> **234 个组件（247 个注册别名）** · 纯原生 JS（不依赖 Node 构建）· 离线可用 ·
+> **264 个组件类（277 个注册别名）** · 纯原生 JS（不依赖 Node 构建）· 离线可用 ·
 > 支持 **Laravel 11/12/13** 与 **ThinkPHP 8+** · 要求 **PHP ≥ 8.2**（已验证兼容 PHP 8.6）
 
 `XfAdmin` 把 INSPINIA 后台模板的布局、导航、表格、表单、图表、UI 与业务组件全部拆分为
@@ -20,7 +20,7 @@ echo XfAdmin::page([
 ## ✨ 特性
 
 - **纯 PHP 组件化**：每个 UI 元素都是一个 PHP 类，返回 `(string)` 即 HTML，无模板引擎强绑定。
-- **234 个组件全覆盖**：布局 / 导航 / 栅格 / UI 基础 / 表单 / 图表地图 / 表格 / 数据业务 / 杂项 九大分类，
+- **264 个组件类全覆盖**：布局 / 导航 / 栅格 / UI 基础 / 表单 / 图表地图 / 表格 / 数据业务 / 杂项 九大分类，
   并完整覆盖 INSPINIA 后台约 220 个页面（见 [页面映射](docs/04-advanced-guide/09-templates-pages.md)）。
 - **按需加载 + 自动去重**：组件声明自身依赖的 CSS/JS，同一资源在一个页面内**最多加载一次**（见 [资源与去重](docs/02-core-architecture/03-assets.md)）。
 - **离线可用**：所有第三方插件（jQuery、Bootstrap 5、DataTables、ApexCharts、Tagify、FullCalendar…）均随包内置，不请求外网。
@@ -42,23 +42,33 @@ echo XfAdmin::page([
 
 ---
 
-## 📦 组件一览（共 234 个组件 / 247 个注册别名）
+## 📦 组件一览（共 264 个组件类 / 277 个注册别名）
 
 完整参数与示例见 [组件总览](docs/03-component-reference/00-overview.md)。
 
-| 分类 | 数量 | 组件 |
-|------|------|------|
-| 布局与页面 | 15 | `page` `landing` `authPage` `errorPage` `comingSoon` `maintenance` `emptyState` `lockScreen` `sidenav` `topbar` `topNav` `pageTitle` `footer` `customizer` `themeLayout` |
-| 导航 | 1 | `menu` |
-| 栅格 | 2 | `row` `col` |
-| UI 基础 | 50 | `card` `statCard` `alert` `badge` `button` `dropdown` `modal` `offcanvas` `tabs` `accordion` `progress` `spinner` `pagination` `listGroup` `avatar` `avatarGroup` `icon` `toast` `timeline` `carousel` `breadcrumb` `tooltip` `popover` `placeholder` `collapse` `scrollspy` `ratio` `rating` `ribbon` `chip` `stepper` `descriptionList` `loadingButton` `divider` `kbd` `media` `callout` `skeleton` `countdown` `countUp` `backToTop` `codeBlock` `toggle` `empty` `toolbar` `searchBox` |
-| 表单 | 20 | `form` `input` `textarea` `select` `check` `radio` `slider` `dateRangePicker` `dateRange` `editor` `upload` `colorPicker` `tags` `maskedInput` `wizard` `passwordStrength` `segmentedControl` `matrixInput` `autocomplete` `signaturePad` |
-| 图表与地图 | 7 | `apexChart` `apexTree` `apexSankey` `eChart` `vectorMap` `leafletMap` `googleMap` |
-| 表格 | 4 | `table` `dataTable` `tableTree` `editableTable` |
-| 数据 / 业务 | 81 | `widget` `metricCard` `terms` `pricingCard` `faq` `profileHeader` `profilePage` `productCard` `kanban` `chatBox` `invoiceTable` `invoiceList` `mailList` `fileManager` `activityFeed` `gallery` `blogList` `searchResults` `permissionMatrix` `apiKeys` `commentThread` `emailCompose` `companies` `productCategories` `productAdd` `sellerDetails` `article` `projectActivity` `contactCard` `companyCard` `clients` `sellers` `users` `products` `companyList` `departments` `employees` `roles` `permissions` `notifications` `messages` `tasks` `projects` `tickets` `orders` `invoices` `payments` `refunds` `shipments` `coupons` `reviews` `comments` `posts` `pages` `media_library` `tagsCloud` `categories` `menus` `settings` `logs` `analytics` `reports` `dashboard` `profile` `accountSettings` `analyticsDashboard` `appManage` `attributes` `cartSummary` `chatConversationPanel` `chatMessageBubble` `checkout` `ecommerceDashboard` `emailTemplate` `eventCalendar` `filePreview` `knowledgeBase` `leadManagement` `liveChat` `notificationCenter` `orderDetail` `paymentGateway` `productComparison` `productDetail` `productReview` `projectBoard` `projectKanban` `quizBuilder` `surveyBuilder` `userDirectory` `userProfile` `videoGallery` `warehouse` `workflow` 等 |
-| 杂项 | 17 | `calendar` `treeView` `nestable` `lightbox` `tour` `clipboardButton` `clipboard` `sweetAlert` `raw` `tinycon` `idleTimer` `pdfViewer` `textDiff` `masonry` `animate` `hotkey` `infiniteScroll` |
+分类数量与完整别名清单由 `php tools/gen_component_docs.php` 自动生成，见
+[组件总览](docs/03-component-reference/00-overview.md) 与
+[组件索引](docs/06-appendix/01-component-index.md)（避免手写清单与代码漂移）。
 
-> **组件别名**：`dateRange` / `dateRangePicker`、`clipboard` / `clipboardButton` 互为别名，调用任一均可。
+| 分类文档 | 别名数 |
+|------|------:|
+| [布局 · 导航 · 栅格](docs/03-component-reference/01-layout.md) | 36 |
+| [UI 基础组件](docs/03-component-reference/02-ui.md) | 89 |
+| [表单组件](docs/03-component-reference/03-form.md) | 28 |
+| [表格组件](docs/03-component-reference/04-table.md) | 4 |
+| [图表与地图](docs/03-component-reference/05-chart.md) | 7 |
+| [业务组件（一）电商 · 商品 · 订单 · 发票](docs/03-component-reference/06-data-ecommerce.md) | 31 |
+| [业务组件（二）内容 · 社区 · 文件](docs/03-component-reference/07-data-content.md) | 17 |
+| [业务组件（三）用户 · 组织 · 项目协作](docs/03-component-reference/08-data-people.md) | 23 |
+| [业务组件（四）沟通 · 邮件](docs/03-component-reference/09-data-comm.md) | 8 |
+| [业务组件（五）仪表盘 · 模块 · 通用](docs/03-component-reference/10-data-dashboard.md) | 16 |
+| [杂项与交互增强](docs/03-component-reference/11-misc.md) | 18 |
+
+常用交互组件速查：`card` `dataTable` `tabs` `form` `input` `otpInput` `ratingInput` `signaturePad`
+`characterCounter` `inlineEditable` `qrCode` `scrollProgress` `expandableText` `confirmButton`
+`sortableList` `splitPane` `themeSwitcher` `filterChipBar` `idleTimer`。
+
+> **组件别名**：`dateRange` / `dateRangePicker`、`clipboard` / `clipboardButton`、`topNav` / `topnav` 互为别名，调用任一均可。
 
 ---
 
@@ -186,8 +196,8 @@ echo XfAdmin::assets()->scripts();  // 放在 </body> 前
 
 ```php
 XfAdmin::has('dataTable');          // 是否已注册
-XfAdmin::version();                 // '1.0.4'
-XfAdmin::asset('css/xfadmin.css');  // /zxf/xfadmin/css/xfadmin.css?v=1.0.4
+XfAdmin::version();                 // '1.0.9'
+XfAdmin::asset('css/xfadmin.css');  // /zxf/xfadmin/css/xfadmin.css?v=1.0.9
 
 // Laravel 11/12/13：服务提供者已自动接线 CSRF / 路由名 / 校验错误
 $paginator = User::query()->where('status', 1)->paginate(15);
@@ -220,7 +230,7 @@ Laravel 用户可注册 Blade 指令与服务提供者。详见 [自定义与扩
 
 | 文档 | 说明 |
 |------|------|
-| [组件总览](docs/03-component-reference/00-overview.md) | 全部 234 个组件的参数、事件与门面全局方法 |
+| [组件总览](docs/03-component-reference/00-overview.md) | 全部 277 个组件别名的参数、事件与门面全局方法 |
 | [链式 API 与组合](docs/04-advanced-guide/16-fluent-schema.md) | Fluent / Schema / Column / 单元格表单元素 / 表格密度 / Action / 校验联动 / CSP nonce |
 | [组件详细参考](docs/06-appendix/07-components-reference.md) | 每个组件的数据输入/输出、前端控件（data-xf）与可复制用法示例 |
 | [布局与页面](docs/04-advanced-guide/01-page-layout.md) | `page` / `authPage` / `errorPage` 等整页骨架与布局变体 |

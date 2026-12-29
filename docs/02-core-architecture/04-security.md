@@ -167,7 +167,8 @@ php tools/selftest/xss_audit.php
    （经 `e()` 后 `<` 会变成 `&lt;`，因此字面出现即未转义）；
 3. 跳过结构性字段（`class`/`id`/`variant`/`size`/`placement`/`tag`/`type`…）与
    明确的内容槽位（`body`/`content`/`slot`/`footer`/`left`/`right`/`toggle`/`menu`/`head`/`scripts`/`below`…）；
-4. `RAW_TEXT_EXEMPT` 豁免：`Popover`/`Tooltip` 的 `text` 字段（触发元素内容，设计上原样输出）。
+4. `RAW_TEXT_EXEMPT` 豁免：`Popover`/`Tooltip` 的 `text` 字段（触发元素内容，设计上原样输出）；
+   `Tooltip` 新增 `escape_text => true` 选项，用于把动态数据作为纯文本安全渲染。
 
 三道护栏（已固化在 `tools/selftest/run.sh`）：
 
@@ -208,5 +209,9 @@ use zxf\XfAdmin\Support\Html;
 | 资源路径穿越 | `AssetController` 用 `realpath` 包含性校验，禁止访问 `resources/assets` 之外的文件 |
 | 资源扩展名 | 20 种白名单，其它一律 404 |
 | 单词典去重 | 依赖缺失只警告一次，避免控制台刷屏掩盖真实错误 |
+| 空闲回调安全 | `IdleTimer` 不再用 `new Function` 执行字符串代码：仅派发 `xf.idle` / `xf:idle.warn`（别名 `xf:idle` / `xf:idle.warn`）或调用白名单全局函数名；实例级 `document` 监听随 `XFAdmin.destroy()` 一并移除 |
+| 同源跳转白名单 | `XFAdmin.safeRedirect()` 统一约束 `confirmButton`、`CommandPalette`、`IdleTimer` 的 `location.href`，拦截 `javascript:` 与外链钓鱼 |
+| PDF 错误提示 | `PdfViewer` 失败提示改用 `textContent` 构建 DOM，不把异常消息拼进 `innerHTML` |
+| 内联样式净化 | `Html::style()` 逐项校验属性名与值，拒绝 `;{}` / `url(` / `expression(` / `javascript:`，并对数组值做标量容错 |
 
 下一步：[05-服务端数据协议](05-data-protocol.md)

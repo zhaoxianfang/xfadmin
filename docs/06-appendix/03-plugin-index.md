@@ -14,8 +14,8 @@
 | `apexcharts` | — | 1 个 | — | `apexChart` |
 | `apextree` | — | 1 个 | — | `apexTree` |
 | `apexsankey` | — | 4 个 | — | `apexSankey` |
-| `qrcode` | — | 1 个 | — | `dataTable` |
-| `echarts` | — | 1 个 | — | `echart` `metricCard` |
+| `qrcode` | — | 1 个 | — | `dataTable` `qrCode` |
+| `echarts` | — | 1 个 | — | `echart` `ecommerceDashboard` `metricCard` `widgetsDashboard` |
 | `svgdotjs` | — | 1 个 | — | — |
 | `jsvectormap` | 1 个 | 1 个 | — | — |
 | `jsvectormap-world` | — | 2 个 | `jsvectormap` | `vectorMap` |

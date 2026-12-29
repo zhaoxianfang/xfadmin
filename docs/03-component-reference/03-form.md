@@ -24,12 +24,17 @@
 - [`wizard`](#wizard) — 向导（多步表单分步导航）
 - [`passwordStrength`](#passwordstrength) — 密码强度计（实时弱/中/强提示）
 - [`captcha`](#captcha) — 验证码（image/math/slide 三种模式）
-- [`twoFactorInput`](#twofactorinput) — 两步验证 / OTP 验证码输入框 6 格独立输入，自动跳格、退格回退、粘贴自动填充， 复刻 inspinia auth-two-factor.html 的验证码交互
-- [`quantityStepper`](#quantitystepper) — 数量步进器 − 数字 + 按钮组，含 min / max / step，复刻电商购物车数量控件
+- [`twoFactorInput`](#twofactorinput) — 双因素验证码输入
+- [`quantityStepper`](#quantitystepper) — 数量步进器
 - [`formElements`](#formelements) — 表单元素集合（所有输入控件演示）
 - [`formLayout`](#formlayout) — 表单布局（水平/垂直/网格排布）
 - [`formOtherPlugin`](#formotherplugin) — 其它表单插件（掩码/校验等组合）
 - [`formValidation`](#formvalidation) — 表单校验（实时反馈示例）
+- [`characterCounter`](#charactercounter) — 实时字数统计输入框（原生事件）
+- [`inlineEditable`](#inlineeditable) — 行内可编辑文本（Enter 保存 / Esc 取消）
+- [`signaturePad`](#signaturepad) — 手写签名板（Pointer Events，撤销/清空）
+- [`otpInput`](#otpinput) — 验证码/一次性密码输入（自动跳格/粘贴）
+- [`ratingInput`](#ratinginput) — 可交互星级评分输入（支持半星/键盘）
 
 ## 本章导读
 
@@ -1286,7 +1291,7 @@ echo XfAdmin::captcha([
 
 ### `twoFactorInput`
 
-两步验证 / OTP 验证码输入框 6 格独立输入，自动跳格、退格回退、粘贴自动填充， 复刻 inspinia auth-two-factor.html 的验证码交互。 'length'    => 6, 'name'      => 'code', 'value'     => '', 'mask'      => 'name@example.com',  // 展示邮箱掩码提示 'autofocus' => true, ])。
+双因素验证码输入。
 
 > **类**：`zxf\XfAdmin\Components\Form\TwoFactorInput`
 > **文件**：`src/Components/Form/TwoFactorInput.php`（55 行）
@@ -1338,7 +1343,7 @@ echo XfAdmin::twoFactorInput([
 
 ### `quantityStepper`
 
-数量步进器 − 数字 + 按钮组，含 min / max / step，复刻电商购物车数量控件。 'name'  => 'qty', 'value' => 1, 'min'   => 1, 'max'   => 99, 'step'  => 1, 'size'  => 'md',   // sm | md | lg ])。
+数量步进器。
 
 > **类**：`zxf\XfAdmin\Components\Form\QuantityStepper`
 > **文件**：`src/Components/Form/QuantityStepper.php`（51 行）
@@ -1553,6 +1558,293 @@ echo XfAdmin::formValidation([
 |---|---|---|---|
 | `formId` | string | `'xf_form_val'` |  |
 | `fields` | mixed | `null` | 字段定义数组（表单字段 / 详情字段）；源码用法：`$fields = $this->get('fields');` |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
+
+---
+
+### `characterCounter`
+
+实时字数统计输入框（原生事件）。
+
+> **类**：`zxf\XfAdmin\Components\Form\CharacterCounter`
+> **文件**：`src/Components/Form/CharacterCounter.php`（61 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::characterCounter([
+    'label' => '简介',
+    'name' => 'summary',
+    'type' => 'textarea',   // text | textarea
+    'value' => '',
+    'max' => 120,           // 字数上限（0 = 不限制；超限高亮并派发 xf:char-limit）
+    'min' => 0,             // 最少字数（不足高亮并派发 xf:char-min）
+    'rows' => 3,            // textarea 行数
+    'placeholder' => '请输入简介',
+    'hint' => '建议 20~120 字',
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::characterCounter([
+    'label' => '',
+    'name' => '',
+    'type' => 'text',
+    'value' => '',
+    'max' => 120,
+    'min' => 0,
+    'rows' => 3,
+    'placeholder' => '',
+    'hint' => '',
+    'required' => false,
+    'disabled' => false,
+]);
+```
+
+</details>
+
+> **渲染骨架**：主要 class `form-text` `d-flex` `justify-content-between` `align-items-center` `mt-1`
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `label` | string | `''` | 标签文案（表单字段标签 / 按钮文案） |
+| `name` | string | `''` | 表单字段名 / 语义名称 |
+| `type` | string | `'text'` | 枚举白名单 `'text', 'textarea'` |
+| `value` | string | `''` | 当前值（表单控件值 / 展示数值） |
+| `max` | int | `120` | 最大值 |
+| `min` | int | `0` | 最小值 |
+| `rows` | int | `3` | 行数据数组 |
+| `placeholder` | string | `''` | 占位提示文案 |
+| `hint` | string | `''` | 输入框下方提示文本 |
+| `required` | bool | `false` | 是否必填（渲染 required 属性 + 红色星号）；源码用法：`'required' => $this->get('required') ? 'required' : null,` |
+| `disabled` | bool | `false` | 是否禁用；源码用法：`'disabled' => $this->get('disabled') ? 'disabled' : null,` |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
+
+---
+
+### `inlineEditable`
+
+行内可编辑文本（Enter 保存 / Esc 取消）。
+
+> **类**：`zxf\XfAdmin\Components\Form\InlineEditable`
+> **文件**：`src/Components/Form/InlineEditable.php`（43 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::inlineEditable([
+    'value' => '默认部门名称',       // 初始文本
+    'name' => 'department_name',   // 隐藏字段名（便于随表单提交）
+    'placeholder' => '请输入名称',   // 空值提示
+    'icon' => 'ti ti-pencil',      // 编辑图标
+    'max_length' => 60,            // 最大字数
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::inlineEditable([
+    'value' => '',
+    'name' => '',
+    'placeholder' => '点击编辑…',
+    'icon' => 'ti ti-pencil',
+    'max_length' => 80,
+]);
+```
+
+</details>
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `value` | string | `''` | 当前值（表单控件值 / 展示数值） |
+| `name` | string | `''` | 表单字段名 / 语义名称 |
+| `placeholder` | string | `'点击编辑…'` | 占位提示文案 |
+| `icon` | string | `'ti ti-pencil'` | Tabler 图标 class，如 `ti ti-user` |
+| `max_length` | int | `80` |  |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
+
+---
+
+### `signaturePad`
+
+手写签名板（Pointer Events，撤销/清空）。
+
+> **类**：`zxf\XfAdmin\Components\Form\SignaturePad`
+> **文件**：`src/Components/Form/SignaturePad.php`（63 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::signaturePad([
+    'name' => 'signature',      // 隐藏字段名（留空则不输出隐藏字段）
+    'value' => '',              // 初始签名 dataURL（编辑已有签名时回填）
+    'width' => 480,             // 画布宽度（像素）
+    'height' => 180,            // 画布高度（像素）
+    'color' => '#1e293b',       // 笔迹颜色（十六进制）
+    'line_width' => 2,          // 笔迹粗细
+    'hint' => '请在上方区域手写签名',
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::signaturePad([
+    'name' => '',
+    'value' => '',
+    'width' => 480,
+    'height' => 180,
+    'color' => '#1e293b',
+    'line_width' => 2,
+    'hint' => '请在上方区域手写签名',
+]);
+```
+
+</details>
+
+> **渲染骨架**：主要 class `xf-signature-tools` `d-flex` `justify-content-between` `align-items-center` `mt-2` `gap-2` `flex-wrap`
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `name` | string | `''` | 表单字段名 / 语义名称 |
+| `value` | string | `''` | 当前值（表单控件值 / 展示数值） |
+| `width` | int | `480` | 宽度（数字=栅格列数或 CSS 长度） |
+| `height` | int | `180` | 高度（CSS 长度，受安全白名单约束） |
+| `color` | string | `'#1e293b'` | 颜色值（#hex / rgb() / 具名色）；源码用法：`$color = $this->hexColor($this->get('color'), '#1e293b');` |
+| `line_width` | int | `2` |  |
+| `hint` | string | `'请在上方区域手写签名'` | 输入框下方提示文本 |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
+
+---
+
+### `otpInput`
+
+验证码/一次性密码输入（自动跳格/粘贴）。
+
+> **类**：`zxf\XfAdmin\Components\Form\OtpInput`
+> **文件**：`src/Components/Form/OtpInput.php`（65 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::otpInput([
+    'length'   => 6,      // 位数（2~10）
+    'name'     => 'otp',  // 隐藏字段名（留空则不输出）
+    'value'    => '',     // 初始值
+    'numeric'  => true,   // true=仅数字（inputmode=numeric），false=允许字符
+    'mask'     => false,  // true=以密码形式隐藏每一位
+    'gap'      => 3,      // 在第几位后显示分隔符（0=不分组）
+    'disabled' => false,
+    'hint'     => '请输入 6 位验证码',
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::otpInput([
+    'length' => 6,
+    'name' => 'otp',
+    'value' => '',
+    'numeric' => true,
+    'mask' => false,
+    'gap' => 3,
+    'disabled' => false,
+    'hint' => '',
+]);
+```
+
+</details>
+
+> **渲染骨架**：主要 class `xf-otp-gap` `text-muted` `xf-otp-boxes` `d-flex` `align-items-center` `gap-2` `flex-wrap` `form-text`
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `length` | int | `6` | 长度 / 位数（如 OTP 格数 4-8） |
+| `name` | string | `'otp'` | 表单字段名 / 语义名称 |
+| `value` | string | `''` | 当前值（表单控件值 / 展示数值） |
+| `numeric` | bool | `true` | 源码用法：`$numeric = (bool) $this->get('numeric');` |
+| `mask` | bool | `false` | 输入掩码表达式，如 `999-9999-9999`；源码用法：`$mask = (bool) $this->get('mask');` |
+| `gap` | int | `3` | 间距 |
+| `disabled` | bool | `false` | 是否禁用；源码用法：`$disabled = (bool) $this->get('disabled');` |
+| `hint` | string | `''` | 输入框下方提示文本 |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
+
+---
+
+### `ratingInput`
+
+可交互星级评分输入（支持半星/键盘）。
+
+> **类**：`zxf\XfAdmin\Components\Form\RatingInput`
+> **文件**：`src/Components/Form/RatingInput.php`（59 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::ratingInput([
+    'name'       => 'score',   // 隐藏字段名（留空则不输出）
+    'value'      => 3.5,      // 初始分值
+    'max'        => 5,        // 最高星数（1~10）
+    'allow_half' => true,     // 是否允许半星
+    'readonly'   => false,    // 只读模式
+    'show_value' => true,     // 右侧显示当前分值
+    'hint'       => '',       // 底部提示文本
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::ratingInput([
+    'name' => 'score',
+    'value' => 0,
+    'max' => 5,
+    'allow_half' => false,
+    'readonly' => false,
+    'show_value' => true,
+    'hint' => '',
+    'size' => null,
+]);
+```
+
+</details>
+
+> **渲染骨架**：主要 class `xf-rating-stars` `d-inline-flex` `align-items-center` `xf-rating-value` `small` `fw-semibold` `form-text` `w-100`
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `name` | string | `'score'` | 表单字段名 / 语义名称 |
+| `value` | int | `0` | 当前值（表单控件值 / 展示数值） |
+| `max` | int | `5` | 最大值 |
+| `allow_half` | bool | `false` | 源码用法：`$allowHalf = (bool) $this->get('allow_half');` |
+| `readonly` | bool | `false` | 是否只读；源码用法：`$readonly = (bool) $this->get('readonly');` |
+| `show_value` | bool | `true` | 源码用法：`.($this->get('show_value') ? '<span class="xf-rating-value small fw-semibold">'.$this…` |
+| `hint` | string | `''` | 输入框下方提示文本 |
+| `size` | mixed | `null` | 可选值：`sm` / `lg` |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 

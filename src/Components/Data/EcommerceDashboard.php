@@ -52,6 +52,15 @@ class EcommerceDashboard extends Component
     }
 
     /**
+     * 资源依赖：营收趋势使用声明式 ECharts canvas，必须显式声明 echarts，
+     * 否则单独使用本组件时 window.echarts 未加载、图表区域空白。
+     */
+    protected function assets(): array
+    {
+        return $this->get('chart') ? ['echarts'] : [];
+    }
+
+    /**
      * html（protected实例方法）
      *
      * @return string result
@@ -119,7 +128,7 @@ class EcommerceDashboard extends Component
             .'<div class="flex-grow-1 ms-3"><h6 class="text-muted mb-1 small">'.$label.'</h6>'
             .'<h4 class="mb-0">'.$displayValue.$suffix.'</h4>'
             .($trend ? '<small class="'.$trendClass.'"><i class="ti '.$trendIcon.' me-1"></i>'.$this->escape($trend).'</small>' : '')
-            .'</div></div></div></div>';
+            .'</div></div></div></div></div>';
     }
 
     /**

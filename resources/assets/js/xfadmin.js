@@ -11,7 +11,7 @@
     'use strict';
 
     var XFAdmin = {
-        version: '1.0.1',
+        version: '1.0.9',
         widgets: {},
         destroyers: {},          // 组件名 => 销毁函数（见 XFAdmin.register 第三参）
         instances: new WeakMap(), // el => 组件实例
@@ -70,15 +70,22 @@
             return l.href === key;
         });
         if (exists) return (XFAdmin._loaded[key] = Promise.resolve());
-        XFAdmin._loaded[key] = new Promise(function (resolve, reject) {
-            var link = document.createElement('link');
-            link.rel = 'stylesheet';
-            link.href = href;
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        var promise = null;
+        promise = new Promise(function (resolve, reject) {
             link.onload = resolve;
-            link.onerror = reject;
+            link.onerror = function (error) {
+                // 加载失败时清除缓存并移除失败节点，允许后续调用重试（避免一次网络抖动导致永久失效）
+                if (XFAdmin._loaded[key] === promise) delete XFAdmin._loaded[key];
+                if (link.parentNode) link.parentNode.removeChild(link);
+                reject(error);
+            };
             document.head.appendChild(link);
         });
-        return XFAdmin._loaded[key];
+        XFAdmin._loaded[key] = promise;
+        return promise;
     };
 
     XFAdmin.loadScript = function (src) {
@@ -88,14 +95,20 @@
             return s.src === key;
         });
         if (exists) return (XFAdmin._loaded[key] = Promise.resolve());
-        XFAdmin._loaded[key] = new Promise(function (resolve, reject) {
-            var script = document.createElement('script');
-            script.src = src;
+        var script = document.createElement('script');
+        script.src = src;
+        var promise = null;
+        promise = new Promise(function (resolve, reject) {
             script.onload = resolve;
-            script.onerror = reject;
+            script.onerror = function (error) {
+                if (XFAdmin._loaded[key] === promise) delete XFAdmin._loaded[key];
+                if (script.parentNode) script.parentNode.removeChild(script);
+                reject(error);
+            };
             document.head.appendChild(script);
         });
-        return XFAdmin._loaded[key];
+        XFAdmin._loaded[key] = promise;
+        return promise;
     };
 
     /** 顺序加载一组 JS + 并行加载一组 CSS */
@@ -131,9 +144,13 @@
      */
     XFAdmin.register = function (name, initFn, destroyFn) {
         XFAdmin.widgets[name] = initFn;
-        if (typeof destroyFn === 'function') {
-            XFAdmin.destroyers[name] = destroyFn;
-        }
+        // 未显式提供销毁函数时，默认调用实例返回的 destroy()，
+        // 让 XFAdmin.destroyers 完整反映所有组件的销毁能力，便于外部审计。
+        XFAdmin.destroyers[name] = typeof destroyFn === 'function'
+            ? destroyFn
+            : function (el, inst) {
+                if (inst && typeof inst.destroy === 'function') inst.destroy();
+            };
     };
 
     /** 销毁单个已初始化组件：调用其 destroy 钩子并复位初始化标记 */
@@ -3678,10 +3695,10 @@
                 put(group.getAttribute('data-filter'), values.join(','));
             });
 
-            // 3) 普通过滤控件（排除上述分组内部元素）
+            // 3) 普通过滤控件（排除上述分组内部元素与 custom 容器）
             _customSearchForm.querySelectorAll('.xf-filter[data-filter]').forEach(function (node) {
                 if (node.classList.contains('xf-filter-radio') || node.classList.contains('xf-filter-checks')
-                    || node.classList.contains('xf-tree-filter')) {
+                    || node.classList.contains('xf-tree-filter') || node.classList.contains('xf-filter-custom')) {
                     return;
                 }
                 if (node.closest('.xf-filter-radio, .xf-filter-checks, .xf-tree-filter')) return;
@@ -3699,6 +3716,28 @@
                     put(name + '_max', ranges[1].value || '');
                 } else if (ranges.length === 1) {
                     put(name, ranges[0].value || '');
+                }
+            });
+
+            // 4.5) 完全自定义过滤控件：优先读取 data-xf-custom-value，
+            // 否则在 document 上派发不可冒泡的 xf:filter-custom 事件（与文档契约一致），
+            // 由宿主调用 detail.getValue(value) 回传值。
+            _customSearchForm.querySelectorAll('.xf-filter-custom[data-filter]').forEach(function (node) {
+                var name = node.getAttribute('data-filter');
+                if (!name) return;
+                var customValue = node.getAttribute('data-xf-custom-value');
+                if (customValue === null) {
+                    document.dispatchEvent(new CustomEvent('xf:filter-custom', {
+                        bubbles: false,
+                        detail: {
+                            name: name,
+                            el: node,
+                            getValue: function (value) { customValue = value == null ? '' : String(value); }
+                        }
+                    }));
+                }
+                if (customValue !== null) {
+                    put(name, String(customValue).trim(), node.getAttribute('data-xf-filter-op'));
                 }
             });
 
@@ -3831,6 +3870,9 @@
                     }
                     node.value = '';
                 });
+                _customSearchForm.querySelectorAll('.xf-filter-custom[data-xf-custom-value]').forEach(function (node) {
+                    node.removeAttribute('data-xf-custom-value');
+                });
                 _customSearchForm.querySelectorAll('.xf-filter-checks input').forEach(function (cb) { cb.checked = false; });
                 _customSearchForm.querySelectorAll('.xf-filter-radio').forEach(function (group) {
                     group.querySelectorAll('.btn').forEach(function (btn, i) { btn.classList.toggle('active', i === 0); });
@@ -3873,6 +3915,12 @@
 
         // ---- 即改即查（searchAuto）----
         if (auto) {
+            var autoTimer = null;
+            // 自定义过滤控件值变化时，宿主在控件上派发可冒泡的 xf:custom-change 即可触发查询
+            _customSearchForm.addEventListener('xf:custom-change', function () {
+                clearTimeout(autoTimer);
+                autoTimer = setTimeout(applyCustomSearch, 200);
+            });
             var timer = null;
             _customSearchForm.querySelectorAll('[data-xf-search], .xf-filter').forEach(function (node) {
                 var type = (node.getAttribute('type') || '').toLowerCase();
@@ -4979,13 +5027,29 @@
             window.addEventListener('resize', function () {
                 if (apexResizeTimer) clearTimeout(apexResizeTimer);
                 apexResizeTimer = setTimeout(function () {
+                    // 顺带回收已脱离 DOM 的实例，防止 AJAX 局部刷新后 __xfApex 无限增长
+                    var alive = [];
                     (window.__xfApex || []).forEach(function (c) {
+                        if (!c || !c.el || !c.el.isConnected) {
+                            try { if (c) c.destroy(); } catch (e) {}
+                            return;
+                        }
+                        alive.push(c);
                         try { c.resize(); } catch (e) {}
                     });
+                    window.__xfApex = alive;
                 }, 150);
             });
         }
         return chart;
+    }, function (el, chart) {
+        // 销毁时同步摘除全局登记，避免 resize 继续持有已销毁图表
+        if (chart && typeof chart.destroy === 'function') {
+            try { chart.destroy(); } catch (e) {}
+        }
+        if (Array.isArray(window.__xfApex)) {
+            window.__xfApex = window.__xfApex.filter(function (c) { return c !== chart; });
+        }
     });
 
     XFAdmin.register('echart', function (el, config) {
@@ -4998,6 +5062,30 @@
         var option = config.options || {};
         var chart = global.echarts.init(el, initTheme);
         chart.setOption(option);
+        // 隐藏 Tab / 未布局容器内初始化时，ECharts 会回退为 100×100 并写入内联样式覆盖 CSS。
+        // 以图表元素自身的内容宽高为准（而非父容器 border-box，后者含 padding 会导致横向溢出），
+        // 并仅在尺寸变化时 resize，避免 ResizeObserver 自触发循环。
+        var lastW = 0, lastH = 0;
+        var resizeChart = function () {
+            try {
+                var w = el.clientWidth;
+                var h = el.clientHeight;
+                if (w > 0 && h > 0) {
+                    if (w === lastW && h === lastH) return;
+                    lastW = w;
+                    lastH = h;
+                    chart.resize({ width: Math.floor(w), height: Math.floor(h) });
+                } else {
+                    chart.resize();
+                }
+            } catch (e) { /* noop */ }
+        };
+        global.requestAnimationFrame(resizeChart);
+        setTimeout(resizeChart, 60);
+        if (global.ResizeObserver && el.parentElement) {
+            el.__xfEchartRO = new global.ResizeObserver(resizeChart);
+            el.__xfEchartRO.observe(el.parentElement);
+        }
         // 登记实例用于主题热切换重建：inst 存于 meta 作为真相源，
         // __xfEcharts 镜像由 xfSyncEchartsInstances() 统一重建，避免两处实例不一致。
         window.__xfEchartsMeta.push({ el: el, option: option, forceTheme: forceTheme, inst: chart });
@@ -5015,6 +5103,7 @@
             window.__xfEchartsMeta = window.__xfEchartsMeta.filter(function (m) { return !m || m.el !== el; });
         }
         xfSyncEchartsInstances();
+        if (el.__xfEchartRO) { try { el.__xfEchartRO.disconnect(); } catch (e) { /* noop */ } el.__xfEchartRO = null; }
         try { if (inst && typeof inst.dispose === 'function') inst.dispose(); } catch (e) { /* noop */ }
     });
 
@@ -6494,19 +6583,20 @@
     XFAdmin.initCommandPalette = function (cfg) {
         cfg = cfg || {};
         var modal = document.getElementById(cfg.id);
-        if (!modal) return;
+        if (!modal || modal.__xfCmdBound) return;
+        modal.__xfCmdBound = true;
         var input = modal.querySelector('.xf-cmd-input');
         var list = modal.querySelector('.xf-cmd-list');
         var empty = modal.querySelector('.xf-cmd-empty');
         var items = Array.prototype.slice.call(list ? list.querySelectorAll('.xf-cmd-item') : []);
         var hotkey = (cfg.hotkey || 'meta+k').toLowerCase();
 
-        // 快捷键唤起
+        // 快捷键唤起（同实例幂等绑定，避免 AJAX 重扫重复弹窗）
         document.addEventListener('keydown', function (e) {
             var want = hotkey.split('+');
             var ctrl = want.indexOf('ctrl') > -1 || want.indexOf('meta') > -1;
             var key = want[want.length - 1];
-            if (ctrl && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === key) {
+            if (ctrl && (e.ctrlKey || e.metaKey) && (e.key || '').toLowerCase() === key) {
                 e.preventDefault();
                 var bs = global.bootstrap && global.bootstrap.Modal ? global.bootstrap.Modal.getOrCreateInstance(modal) : null;
                 if (bs) bs.show(); else modal.classList.add('show');
@@ -6533,7 +6623,9 @@
                 var url = it.getAttribute('data-url');
                 var action = it.getAttribute('data-action');
                 if (action && XFAdmin.onCommand) { XFAdmin.onCommand(action, { el: it }); }
-                if (url) { window.location.href = url; }
+                // 跳转前做同源白名单校验，防止动态注入的命令项跳到外部站点
+                var safeUrl = url ? safeRedirect(url) : '';
+                if (safeUrl) { window.location.href = safeUrl; }
                 var bs = global.bootstrap && global.bootstrap.Modal ? global.bootstrap.Modal.getOrCreateInstance(modal) : null;
                 if (bs) bs.hide();
             });
@@ -8337,6 +8429,149 @@
     };
 
     /**
+     * characterCounter：输入框实时字数统计，超限高亮并派发 xf:char-limit 事件
+     */
+    XFAdmin.register('charCounter', function (el, cfg) {
+        cfg = cfg || {};
+        var input = el.querySelector('[data-xf-char-input]');
+        var counter = el.querySelector('[data-xf-char-count]');
+        if (!input || !counter) return;
+        var max = Number(cfg.max) || 0;
+        var min = Number(cfg.min) || 0;
+        var wasUnder = false;
+        var blurred = false;
+
+        function sync(emit) {
+            var length = (input.value || '').length;
+            var over = max > 0 && length > max;
+            // 空值在未失焦前保持中性，避免页面刚打开就出现红色必填报错；
+            // 输入了内容但不足 min，或失焦后仍为空，才判定为低于下限。
+            var under = min > 0 && length < min && (length > 0 || blurred);
+            var invalid = over || under;
+            counter.textContent = max > 0
+                ? length + ' / ' + max + ' 字'
+                : length + ' 字';
+            counter.classList.toggle('text-danger', invalid);
+            counter.classList.toggle('fw-semibold', invalid);
+            counter.classList.toggle('text-muted', !invalid);
+            input.classList.toggle('is-invalid', invalid);
+            input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+            if (!emit) {
+                wasUnder = under;
+                return;
+            }
+            // 超上限每次输入都派发，便于即时提示；低于下限仅在状态切换时派发，避免连续刷屏
+            if (over) {
+                el.dispatchEvent(new CustomEvent('xf:char-limit', {
+                    bubbles: true,
+                    detail: { el: el, length: length, max: max, min: min }
+                }));
+            }
+            if (under && !wasUnder) {
+                el.dispatchEvent(new CustomEvent('xf:char-min', {
+                    bubbles: true,
+                    detail: { el: el, length: length, max: max, min: min }
+                }));
+            }
+            wasUnder = under;
+        }
+
+        input.addEventListener('input', function () { sync(true); });
+        input.addEventListener('blur', function () { blurred = true; sync(true); });
+        sync(false);
+    });
+
+    /**
+     * stickyBar：吸顶工具条状态监听（rAF 节流），吸附时追加 is-stuck 并派发 xf:sticky-change
+     */
+    XFAdmin.register('stickyBar', function (el) {
+        var sentinel = el.querySelector('.xf-sticky-sentinel');
+        if (!sentinel || !global.requestAnimationFrame) return;
+        var ticking = false;
+        var stuck = false;
+
+        function update() {
+            ticking = false;
+            var next = sentinel.getBoundingClientRect().top <= el.getBoundingClientRect().top;
+            if (next === stuck) return;
+            stuck = next;
+            el.classList.toggle('is-stuck', stuck);
+            el.dispatchEvent(new CustomEvent('xf:sticky-change', {
+                bubbles: true,
+                detail: { el: el, stuck: stuck }
+            }));
+        }
+
+        function onScroll() {
+            if (ticking) return;
+            ticking = true;
+            global.requestAnimationFrame(update);
+        }
+
+        global.addEventListener('scroll', onScroll, { passive: true });
+        update();
+        return {
+            destroy: function () { global.removeEventListener('scroll', onScroll); }
+        };
+    });
+
+    /**
+     * themeSwitch：明暗主题切换，localStorage 记忆并同步同页所有切换按钮
+     */
+    XFAdmin.register('themeSwitch', function (el, cfg) {
+        cfg = cfg || {};
+        var key = cfg.storage_key || 'xf-theme';
+        var current = '';
+
+        function apply(theme, persist, emit) {
+            current = theme === 'dark' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-bs-theme', current);
+            if (persist) {
+                try { global.localStorage.setItem(key, current); } catch (e) { /* noop */ }
+            }
+            var icon = el.querySelector('[data-xf-theme-icon]');
+            if (icon) {
+                icon.className = 'ti ' + (current === 'dark' ? 'ti-sun' : 'ti-moon') + (icon.className.indexOf('me-1') >= 0 ? ' me-1' : '');
+            }
+            el.setAttribute('aria-pressed', current === 'dark' ? 'true' : 'false');
+            // 仅用户主动切换时广播，避免后初始化实例的 default 反向覆盖先初始化实例
+            if (emit) {
+                document.dispatchEvent(new CustomEvent('xf:theme-change', {
+                    bubbles: true,
+                    detail: { theme: current }
+                }));
+            }
+        }
+
+        // 同页多实例同步：任一按钮切换后，其余按钮跟随图标状态
+        function onThemeChange(event) {
+            if (event.detail && event.detail.theme && event.detail.theme !== current) {
+                apply(event.detail.theme, false);
+            }
+        }
+        document.addEventListener('xf:theme-change', onThemeChange);
+
+        var saved = '';
+        try { saved = global.localStorage.getItem(key) || ''; } catch (e) { /* noop */ }
+        var prefersDark = global.matchMedia && global.matchMedia('(prefers-color-scheme: dark)').matches;
+        var initial = saved === 'dark' || saved === 'light'
+            ? saved
+            : (cfg.default === 'auto' ? (prefersDark ? 'dark' : 'light') : cfg.default);
+        apply(initial, false);
+
+        function onClick() {
+            apply(current === 'dark' ? 'light' : 'dark', true, true);
+        }
+        el.addEventListener('click', onClick);
+        return {
+            destroy: function () {
+                el.removeEventListener('click', onClick);
+                document.removeEventListener('xf:theme-change', onThemeChange);
+            }
+        };
+    });
+
+    /**
      * copyButton：一键复制（优先 navigator.clipboard，非安全上下文降级 textarea）
      */
     XFAdmin.register('copyButton', function (el, cfg) {
@@ -8349,7 +8584,7 @@
         function getText() {
             if (cfg.value) return cfg.value;
             if (cfg.target) {
-                var target = document.querySelector(cfg.target);
+                var target = safeQuery(cfg.target, document);
                 if (target) return target.value !== undefined ? target.value : target.textContent.trim();
             }
 
@@ -8370,7 +8605,7 @@
             return ok;
         }
 
-        el.addEventListener('click', function () {
+        function onClick() {
             var text = getText();
             if (text === '') return;
             var done = function () {
@@ -8389,7 +8624,11 @@
             } else if (fallbackCopy(text)) {
                 done();
             }
-        });
+        }
+        el.addEventListener('click', onClick);
+        return {
+            destroy: function () { clearTimeout(timer); el.removeEventListener('click', onClick); }
+        };
     });
 
     /**
@@ -8439,6 +8678,22 @@
             dragging = null;
             sync();
         });
+        // 键盘无障碍：Alt + ↑ / ↓ 移动当前项，避免只能依赖鼠标拖拽
+        list.addEventListener('keydown', function (event) {
+            if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+            var item = event.target.closest ? event.target.closest('.xf-sortable-item') : null;
+            if (!item || !list.contains(item)) return;
+            event.preventDefault();
+            if (event.key === 'ArrowUp' && item.previousElementSibling) {
+                list.insertBefore(item, item.previousElementSibling);
+            } else if (event.key === 'ArrowDown' && item.nextElementSibling) {
+                list.insertBefore(item.nextElementSibling, item);
+            } else {
+                return;
+            }
+            item.focus();
+            sync();
+        });
     });
 
     /**
@@ -8449,8 +8704,8 @@
         var left = el.querySelector('.xf-split-left');
         var gutter = el.querySelector('.xf-split-gutter');
         if (!left || !gutter) return;
-        var defaultRatio = Number(cfg.ratio) || 30;
-        var min = Number(cfg.min) || 20;
+        var defaultRatio = isFinite(Number(cfg.ratio)) ? Number(cfg.ratio) : 30;
+        var min = isFinite(Number(cfg.min)) ? Math.max(5, Number(cfg.min)) : 20;
         var ratio = defaultRatio;
         var key = cfg.storage_key || '';
         var dragging = false;
@@ -8459,6 +8714,7 @@
             var clamped = Math.max(min, Math.min(100 - min, percent));
             left.style.flex = '0 0 ' + clamped + '%';
             ratio = clamped;
+            gutter.setAttribute('aria-valuenow', String(Math.round(clamped)));
             if (key) {
                 try { global.localStorage.setItem(key, String(clamped)); } catch (e) { /* noop */ }
             }
@@ -8467,31 +8723,62 @@
         if (key) {
             try {
                 var saved = Number(global.localStorage.getItem(key));
-                if (saved && saved >= min && saved <= 100 - min) apply(saved);
+                if (isFinite(saved) && saved >= min && saved <= 100 - min) apply(saved);
             } catch (e) { /* noop */ }
         }
 
-        gutter.addEventListener('mousedown', function (event) {
+        function moveTo(clientX) {
+            var rect = el.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            apply(((clientX - rect.left) / rect.width) * 100);
+        }
+        function startDrag(event) {
             event.preventDefault();
             dragging = true;
             document.body.classList.add('xf-split-dragging');
-        });
-        document.addEventListener('mousemove', function (event) {
-            if (!dragging) return;
-            var rect = el.getBoundingClientRect();
-            if (rect.width <= 0) return;
-            apply(((event.clientX - rect.left) / rect.width) * 100);
-        });
-        document.addEventListener('mouseup', function () {
+        }
+        function onMouseMove(event) { if (dragging) moveTo(event.clientX); }
+        function onTouchMove(event) {
+            if (!dragging || !event.touches || !event.touches[0]) return;
+            moveTo(event.touches[0].clientX);
+        }
+        function endDrag() {
             if (!dragging) return;
             dragging = false;
             document.body.classList.remove('xf-split-dragging');
-        });
-        gutter.addEventListener('dblclick', function () { apply(defaultRatio); });
-        gutter.addEventListener('keydown', function (event) {
+        }
+        function onDblClick() { apply(defaultRatio); }
+        function onKeyDown(event) {
             if (event.key === 'ArrowLeft') { event.preventDefault(); apply(ratio - 5); }
             else if (event.key === 'ArrowRight') { event.preventDefault(); apply(ratio + 5); }
-        });
+            else if (event.key === 'Home') { event.preventDefault(); apply(min); }
+            else if (event.key === 'End') { event.preventDefault(); apply(100 - min); }
+        }
+
+        gutter.setAttribute('aria-valuemin', String(min));
+        gutter.setAttribute('aria-valuemax', String(100 - min));
+        gutter.setAttribute('aria-valuenow', String(Math.round(ratio)));
+        gutter.addEventListener('mousedown', startDrag);
+        gutter.addEventListener('touchstart', startDrag, { passive: false });
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('touchmove', onTouchMove, { passive: true });
+        document.addEventListener('mouseup', endDrag);
+        document.addEventListener('touchend', endDrag);
+        gutter.addEventListener('dblclick', onDblClick);
+        gutter.addEventListener('keydown', onKeyDown);
+        return {
+            destroy: function () {
+                endDrag();
+                gutter.removeEventListener('mousedown', startDrag);
+                gutter.removeEventListener('touchstart', startDrag);
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('touchmove', onTouchMove);
+                document.removeEventListener('mouseup', endDrag);
+                document.removeEventListener('touchend', endDrag);
+                gutter.removeEventListener('dblclick', onDblClick);
+                gutter.removeEventListener('keydown', onKeyDown);
+            }
+        };
     });
 
     /**
@@ -8627,6 +8914,695 @@
         // 首次进入时重算当前激活面板内的表格列宽
         var activeLink = links.filter(function (link) { return link.classList.contains('active'); })[0];
         if (activeLink) adjustPane(paneOf(activeLink));
+    });
+
+    /**
+     * confirmButton：二次确认按钮（限时内再点一次才执行，无弹窗）
+     * 确认后派发 xf:confirm；若配置了 url 则跳转，否则交由业务事件接管。
+     */
+    XFAdmin.register('confirmButton', function (el, cfg) {
+        cfg = cfg || {};
+        var label = el.querySelector('[data-xf-confirm-label]');
+        var icon = el.querySelector('i');
+        var originalText = label ? label.textContent : (cfg.text || '确认');
+        var originalIcon = icon ? icon.className : '';
+        var armed = false;
+        var timer = null;
+
+        function disarm() {
+            armed = false;
+            if (timer) { clearTimeout(timer); timer = null; }
+            if (label) label.textContent = originalText;
+            if (icon) icon.className = originalIcon;
+        }
+
+        el.addEventListener('click', function (event) {
+            if (!armed) {
+                armed = true;
+                if (label) label.textContent = cfg.confirm_text || '再点一次确认';
+                if (icon) icon.className = 'ti ti-alert-triangle me-1';
+                var timeout = Number(cfg.timeout);
+                if (!isFinite(timeout) || timeout <= 0) timeout = 3000;
+                timer = setTimeout(disarm, timeout);
+                return;
+            }
+            clearTimeout(timer);
+            armed = false;
+            var detail = { url: cfg.url || '' };
+            el.dispatchEvent(new CustomEvent('xf:confirm', { bubbles: true, detail: detail }));
+            if (detail.url) {
+                // 跳转地址必须经过同源白名单，避免配置注入导致外部钓鱼跳转
+                var target = safeRedirect(detail.url);
+                if (target) {
+                    event.preventDefault();
+                    global.location.href = target;
+                }
+            }
+        });
+    });
+
+    /**
+     * inlineEditable：行内可编辑文本（Enter 保存，Esc 取消，失焦保存）
+     * 保存后更新显示文本与隐藏字段，并派发 xf:inline-save。
+     */
+    XFAdmin.register('inlineEditable', function (el) {
+        var valueEl = el.querySelector('[data-xf-inline-value]');
+        var input = el.querySelector('[data-xf-inline-input]');
+        var hidden = el.querySelector('[data-xf-inline-hidden]');
+        var trigger = el.querySelector('[data-xf-inline-trigger]');
+        if (!valueEl || !input) return;
+
+        var oldValue = input.value;
+
+        function open() {
+            input.value = oldValue;
+            valueEl.classList.add('d-none');
+            input.classList.remove('d-none');
+            input.focus();
+            input.select();
+        }
+
+        function close() {
+            input.classList.add('d-none');
+            valueEl.classList.remove('d-none');
+        }
+
+        function save() {
+            var next = input.value.trim();
+            var changed = next !== oldValue;
+            oldValue = next;
+            valueEl.textContent = next !== '' ? next : (input.placeholder || '点击编辑…');
+            valueEl.classList.toggle('text-muted', next === '');
+            if (hidden) hidden.value = next;
+            close();
+            if (changed) {
+                el.dispatchEvent(new CustomEvent('xf:inline-save', {
+                    bubbles: true,
+                    detail: { name: hidden ? hidden.name : '', value: next }
+                }));
+            }
+        }
+
+        function cancel() {
+            input.value = oldValue;
+            close();
+        }
+
+        valueEl.addEventListener('click', open);
+        if (trigger) trigger.addEventListener('click', open);
+        input.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') { event.preventDefault(); save(); }
+            else if (event.key === 'Escape') { event.preventDefault(); cancel(); }
+        });
+        input.addEventListener('blur', function () {
+            if (!input.classList.contains('d-none')) save();
+        });
+    });
+
+    /**
+     * filterChipBar：已选筛选条件标签栏（逐项移除 / 一键清空）
+     * 移除派发 xf:filter-remove，清空派发 xf:filter-clear。
+     */
+    XFAdmin.register('filterChipBar', function (el) {
+        el.addEventListener('click', function (event) {
+            var close = event.target.closest('[data-xf-filter-clear]');
+            if (close && el.contains(close)) {
+                var chips = Array.prototype.slice.call(el.querySelectorAll('.xf-filter-chip'));
+                chips.forEach(function (chip) { chip.remove(); });
+                el.dispatchEvent(new CustomEvent('xf:filter-clear', { bubbles: true, detail: {} }));
+                return;
+            }
+            var remove = event.target.closest('.xf-filter-chip-close');
+            if (!remove || !el.contains(remove)) return;
+            var chip = remove.closest('.xf-filter-chip');
+            if (!chip) return;
+            var detail = {
+                key: chip.getAttribute('data-key') || '',
+                value: chip.getAttribute('data-value') || '',
+                label: chip.getAttribute('data-label') || ''
+            };
+            chip.remove();
+            el.dispatchEvent(new CustomEvent('xf:filter-remove', { bubbles: true, detail: detail }));
+        });
+    });
+
+    /**
+     * scrollToTop：返回顶部按钮（超过阈值显示，点击平滑滚动）
+     * 同时兼容 window 滚动与 SimpleBar 等内部滚动容器（INSPINIA 布局使用后者）。
+     */
+    XFAdmin.register('scrollToTop', function (el, cfg) {
+        cfg = cfg || {};
+        var offset = Number(cfg.offset);
+        if (!isFinite(offset) || offset < 0) offset = 240;
+
+        // 取内容区滚动容器：优先 .content-page 内，其次页面中最大的 simplebar 容器
+        // SimpleBar 可能晚于组件初始化，因此按需要惰性查找并只绑定一次
+        var container = null;
+
+        function findContainer() {
+            if (container && container.isConnected) return container;
+            var content = document.querySelector('.content-page');
+            var wrappers = Array.prototype.slice.call(document.querySelectorAll('.simplebar-content-wrapper'));
+            container = (content && content.querySelector('.simplebar-content-wrapper'))
+                || wrappers.sort(function (a, b) { return b.scrollHeight - a.scrollHeight; })[0]
+                || null;
+            if (container && !container.__xfScrollTopBound) {
+                container.__xfScrollTopBound = true;
+                container.addEventListener('scroll', sync, { passive: true });
+            }
+            return container;
+        }
+
+        function scrollTop() {
+            var c = findContainer();
+            return c ? c.scrollTop : (global.pageYOffset || document.documentElement.scrollTop || 0);
+        }
+
+        function sync() {
+            // 每次同步都重新确认当前滚动容器（SimpleBar 可能晚于组件初始化）
+            findContainer();
+            el.classList.toggle('is-visible', scrollTop() > offset);
+        }
+
+        global.addEventListener('scroll', sync, { passive: true });
+        sync();
+
+        function onClick() {
+            var target = findContainer() || global;
+            if (typeof target.scrollTo === 'function') {
+                target.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                target.scrollTop = 0;
+            }
+            el.dispatchEvent(new CustomEvent('xf:scroll-top', { bubbles: true, detail: {} }));
+        }
+        el.addEventListener('click', onClick);
+        return {
+            destroy: function () {
+                el.removeEventListener('click', onClick);
+                global.removeEventListener('scroll', sync);
+                if (container && container.__xfScrollTopBound) {
+                    container.removeEventListener('scroll', sync);
+                    container.__xfScrollTopBound = false;
+                }
+            }
+        };
+    });
+
+    /**
+     * scrollProgress：页面或指定容器的滚动进度条（原生 JS）
+     * 进度变化时派发 xf:progress-change（detail: {percent, raw, reverse}）。
+     */
+    XFAdmin.register('scrollProgress', function (el, cfg) {
+        cfg = cfg || {};
+        var bar = el.querySelector('[data-xf-progress-bar]');
+        if (!bar) return;
+        var reverse = !!cfg.reverse;
+        var ticking = false;
+        var lastPercent = -1;
+        var boundContainer = null;
+
+        function onScroll() {
+            if (ticking) return;
+            ticking = true;
+            if (global.requestAnimationFrame) global.requestAnimationFrame(update);
+            else update();
+        }
+
+        // 未指定 container 时，自动兼容 window 与 SimpleBar 等内部滚动容器
+        // （INSPINIA 后台布局的内容区在 .simplebar-content-wrapper 内滚动）
+        function findContainer() {
+            var c = cfg.container
+                ? safeQuery(cfg.container, document)
+                : (function () {
+                    var content = document.querySelector('.content-page');
+                    var wrappers = Array.prototype.slice.call(document.querySelectorAll('.simplebar-content-wrapper'));
+                    var found = (content && content.querySelector('.simplebar-content-wrapper'))
+                        || wrappers.sort(function (a, b) { return b.scrollHeight - a.scrollHeight; })[0]
+                        || null;
+                    return found && found.scrollHeight > found.clientHeight ? found : null;
+                })();
+            if (c !== boundContainer) {
+                if (boundContainer) boundContainer.removeEventListener('scroll', onScroll);
+                if (c) c.addEventListener('scroll', onScroll, { passive: true });
+                boundContainer = c;
+            }
+            return c;
+        }
+
+        function update() {
+            ticking = false;
+            var c = findContainer();
+            var top, max;
+            if (c) {
+                top = c.scrollTop || 0;
+                max = Math.max(0, (c.scrollHeight || 0) - (c.clientHeight || 0));
+            } else {
+                top = global.pageYOffset || document.documentElement.scrollTop || 0;
+                max = Math.max(0, (document.documentElement.scrollHeight || 0) - (global.innerHeight || 0));
+            }
+            var percent = max > 0 ? Math.max(0, Math.min(100, (top / max) * 100)) : 0;
+            var shown = reverse ? 100 - percent : percent;
+            var rounded = Math.round(shown);
+            bar.style.width = shown.toFixed(2) + '%';
+            el.setAttribute('aria-valuenow', String(rounded));
+            if (rounded !== lastPercent) {
+                lastPercent = rounded;
+                el.dispatchEvent(new CustomEvent('xf:progress-change', {
+                    bubbles: true,
+                    detail: { percent: rounded, raw: shown, reverse: reverse }
+                }));
+            }
+        }
+
+        global.addEventListener('scroll', onScroll, { passive: true });
+        update();
+        return {
+            destroy: function () {
+                global.removeEventListener('scroll', onScroll);
+                if (boundContainer) boundContainer.removeEventListener('scroll', onScroll);
+            }
+        };
+    });
+
+    /**
+     * qrCode：用包内 qrcode-generator 生成 SVG 二维码，支持下载与就绪事件
+     */
+    XFAdmin.register('qrCode', function (el, cfg) {
+        cfg = cfg || {};
+        var body = el.querySelector('[data-xf-qr-body]');
+        if (!body) return;
+        if (typeof qrcode !== 'function') {
+            body.innerHTML = '<span class="text-danger small">二维码库未加载</span>';
+            return;
+        }
+        var value = String(cfg.value == null ? '' : cfg.value);
+        if (value === '') {
+            body.innerHTML = '<span class="text-muted small">暂无二维码内容</span>';
+            return;
+        }
+        var ec = ['L', 'M', 'Q', 'H'].indexOf(cfg.ec) >= 0 ? cfg.ec : 'M';
+        var fg = /^#[0-9a-fA-F]{3,8}$/.test(String(cfg.fg || '')) ? cfg.fg : '#111827';
+        var bg = /^#[0-9a-fA-F]{3,8}$/.test(String(cfg.bg || '')) ? cfg.bg : '#ffffff';
+        var size = Math.max(80, Math.min(480, Number(cfg.size) || 160));
+
+        try {
+            var qr = qrcode(0, ec);
+            qr.addData(value, 'Byte');
+            qr.make();
+            var svg = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true })
+                .replace(/fill="white"/g, 'fill="' + bg + '"')
+                .replace(/fill="black"/g, 'fill="' + fg + '"');
+            var dataUrl = qr.createDataURL(4, 16);
+            body.innerHTML = '<div class="xf-qr-svg" style="width:' + size + 'px;height:' + size + 'px;">' + svg + '</div>';
+
+            var btn = el.querySelector('[data-xf-qr-download]');
+            function onDownload() {
+                var a = document.createElement('a');
+                a.href = dataUrl;
+                a.download = 'qrcode.gif';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+            if (btn) btn.addEventListener('click', onDownload);
+            el.dispatchEvent(new CustomEvent('xf:qr-ready', {
+                bubbles: true,
+                detail: { value: value, dataUrl: dataUrl }
+            }));
+            return {
+                destroy: function () { if (btn) btn.removeEventListener('click', onDownload); }
+            };
+        } catch (e) {
+            body.innerHTML = '<span class="text-danger small">二维码生成失败：内容过长或含非法字符</span>';
+        }
+    });
+
+    /**
+     * signaturePad：手写签名板（Pointer Events，支持鼠标 / 触屏 / 触控笔）
+     * 笔迹自动写入隐藏字段，撤销 / 清空时派发 xf:signature-change。
+     */
+    XFAdmin.register('signaturePad', function (el, cfg) {
+        cfg = cfg || {};
+        var canvas = el.querySelector('[data-xf-signature-canvas]');
+        var hidden = el.querySelector('[data-xf-signature-input]');
+        var undoBtn = el.querySelector('[data-xf-signature-undo]');
+        var clearBtn = el.querySelector('[data-xf-signature-clear]');
+        if (!canvas || !canvas.getContext) return;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        var logicalW = Math.max(160, Number(cfg.width) || canvas.width || 480);
+        var logicalH = Math.max(80, Number(cfg.height) || canvas.height || 180);
+        var dpr = global.devicePixelRatio || 1;
+        canvas.width = Math.round(logicalW * dpr);
+        canvas.height = Math.round(logicalH * dpr);
+        ctx.scale(dpr, dpr);
+
+        var color = /^#[0-9a-fA-F]{3,8}$/.test(String(cfg.color || '')) ? cfg.color : '#1e293b';
+        var lineWidth = Math.max(1, Number(cfg.lineWidth) || 2);
+        var strokes = [];
+        var current = null;
+        var drawing = false;
+        var initialImg = null;
+
+        function redraw() {
+            ctx.clearRect(0, 0, logicalW, logicalH);
+            if (initialImg) ctx.drawImage(initialImg, 0, 0, logicalW, logicalH);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            strokes.forEach(function (stroke) {
+                if (stroke.length < 2) return;
+                ctx.beginPath();
+                ctx.moveTo(stroke[0].x, stroke[0].y);
+                for (var i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x, stroke[i].y);
+                ctx.stroke();
+            });
+        }
+
+        function emit() {
+            var empty = strokes.length === 0 && !initialImg;
+            var dataUrl = empty ? '' : canvas.toDataURL('image/png');
+            if (hidden) hidden.value = dataUrl;
+            el.dispatchEvent(new CustomEvent('xf:signature-change', {
+                bubbles: true,
+                detail: { name: cfg.name || '', empty: empty, dataUrl: dataUrl }
+            }));
+        }
+
+        function pointOf(event) {
+            var rect = canvas.getBoundingClientRect();
+            return {
+                x: (event.clientX - rect.left) * (logicalW / (rect.width || logicalW)),
+                y: (event.clientY - rect.top) * (logicalH / (rect.height || logicalH))
+            };
+        }
+
+        function onDown(event) {
+            if (event.button !== undefined && event.button !== 0) return;
+            event.preventDefault();
+            // 落笔即视为重新签名，替换编辑回填的旧签名
+            initialImg = null;
+            drawing = true;
+            current = [pointOf(event)];
+            strokes.push(current);
+            if (canvas.setPointerCapture && event.pointerId !== undefined) {
+                try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* noop */ }
+            }
+        }
+
+        function onMove(event) {
+            if (!drawing || !current) return;
+            event.preventDefault();
+            current.push(pointOf(event));
+            redraw();
+        }
+
+        function onUp() {
+            if (!drawing) return;
+            drawing = false;
+            current = null;
+            emit();
+        }
+
+        function onClear() {
+            strokes = [];
+            current = null;
+            initialImg = null;
+            redraw();
+            emit();
+        }
+
+        function onUndo() {
+            if (initialImg) {
+                initialImg = null;
+            } else {
+                strokes.pop();
+            }
+            current = null;
+            redraw();
+            emit();
+        }
+
+        canvas.addEventListener('pointerdown', onDown);
+        canvas.addEventListener('pointermove', onMove);
+        canvas.addEventListener('pointerup', onUp);
+        canvas.addEventListener('pointercancel', onUp);
+        if (undoBtn) undoBtn.addEventListener('click', onUndo);
+        if (clearBtn) clearBtn.addEventListener('click', onClear);
+
+        // 编辑已有签名时按初始 dataURL 回填画布
+        if (cfg.value && /^data:image\//.test(String(cfg.value))) {
+            var img = new Image();
+            img.onload = function () {
+                initialImg = img;
+                redraw();
+            };
+            img.src = cfg.value;
+        } else {
+            redraw();
+        }
+
+        return {
+            destroy: function () {
+                canvas.removeEventListener('pointerdown', onDown);
+                canvas.removeEventListener('pointermove', onMove);
+                canvas.removeEventListener('pointerup', onUp);
+                canvas.removeEventListener('pointercancel', onUp);
+                if (undoBtn) undoBtn.removeEventListener('click', onUndo);
+                if (clearBtn) clearBtn.removeEventListener('click', onClear);
+            }
+        };
+    });
+
+    /*
+     * otpInput：验证码 / 一次性密码输入（自动跳格、退格回退、粘贴填充、隐藏域同步）
+     */
+    XFAdmin.register('otpInput', function (el, cfg) {
+        cfg = cfg || {};
+        var cells = Array.prototype.slice.call(el.querySelectorAll('[data-xf-otp-index]'));
+        var hidden = el.querySelector('[data-xf-otp-hidden]');
+        if (!cells.length) return;
+        var numeric = !!cfg.numeric;
+        var length = cells.length;
+        var handlers = [];
+
+        function clean(v) {
+            return numeric ? String(v == null ? '' : v).replace(/\D/g, '') : String(v == null ? '' : v).replace(/\s/g, '');
+        }
+        function focusCell(i) {
+            if (!cells[i]) return;
+            cells[i].focus();
+            if (cells[i].select) cells[i].select();
+        }
+        function sync(emit) {
+            var value = cells.map(function (c) { return c.value || ''; }).join('');
+            if (hidden) hidden.value = value;
+            if (!emit) return;
+            el.dispatchEvent(new CustomEvent('xf:otp-change', {
+                bubbles: true,
+                detail: { value: value, complete: value.length === length, el: el }
+            }));
+            if (value.length === length) {
+                el.dispatchEvent(new CustomEvent('xf:otp-complete', {
+                    bubbles: true,
+                    detail: { value: value, el: el }
+                }));
+            }
+        }
+        function fillFrom(start, raw) {
+            var v = clean(raw);
+            for (var k = 0; k < v.length && start + k < length; k++) {
+                cells[start + k].value = v.charAt(k);
+            }
+            focusCell(Math.min(length - 1, start + v.length));
+            sync(true);
+        }
+
+        cells.forEach(function (cell, idx) {
+            function onInput() {
+                var v = clean(cell.value);
+                if (v.length > 1) { fillFrom(idx, v); return; }
+                cell.value = v.slice(-1);
+                sync(true);
+                if (cell.value && idx < length - 1) focusCell(idx + 1);
+            }
+            function onKeydown(e) {
+                if (e.key === 'Backspace') {
+                    if (!cell.value && idx > 0) {
+                        e.preventDefault();
+                        cells[idx - 1].value = '';
+                        focusCell(idx - 1);
+                        sync(true);
+                    }
+                } else if (e.key === 'ArrowLeft' && idx > 0) {
+                    e.preventDefault();
+                    focusCell(idx - 1);
+                } else if (e.key === 'ArrowRight' && idx < length - 1) {
+                    e.preventDefault();
+                    focusCell(idx + 1);
+                } else if (numeric && e.key.length === 1 && !/\d/.test(e.key)
+                    && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    e.preventDefault();
+                }
+            }
+            function onPaste(e) {
+                var clip = e.clipboardData || global.clipboardData;
+                var text = clip ? clip.getData('text') : '';
+                var v = clean(text);
+                if (!v) return;
+                e.preventDefault();
+                fillFrom(idx, v);
+            }
+            cell.addEventListener('input', onInput);
+            cell.addEventListener('keydown', onKeydown);
+            cell.addEventListener('paste', onPaste);
+            handlers.push([cell, 'input', onInput], [cell, 'keydown', onKeydown], [cell, 'paste', onPaste]);
+        });
+        sync(false);
+        return {
+            destroy: function () {
+                handlers.forEach(function (h) { h[0].removeEventListener(h[1], h[2]); });
+            }
+        };
+    });
+
+    /*
+     * ratingInput：可交互星级评分（点击/半星/键盘方向键/隐藏域同步）
+     */
+    XFAdmin.register('ratingInput', function (el, cfg) {
+        cfg = cfg || {};
+        var stars = Array.prototype.slice.call(el.querySelectorAll('[data-xf-rating-value]'));
+        var hidden = el.querySelector('[data-xf-rating-hidden]');
+        var label = el.querySelector('.xf-rating-value');
+        if (!stars.length) return;
+        var max = stars.length;
+        var allowHalf = !!cfg.allowHalf;
+        var readonly = !!cfg.readonly || el.classList.contains('is-readonly');
+        var current = Number(cfg.value) || 0;
+
+        function render(v) {
+            current = Math.max(0, Math.min(max, v));
+            stars.forEach(function (btn) {
+                var n = Number(btn.getAttribute('data-xf-rating-value'));
+                var state = current >= n ? 'full'
+                    : (allowHalf && current >= n - 0.5 && current < n ? 'half' : 'empty');
+                btn.setAttribute('data-xf-rating-state', state);
+                btn.setAttribute('aria-checked', state === 'empty' ? 'false' : 'true');
+                var icon = btn.querySelector('i');
+                if (icon) {
+                    icon.className = 'ti ' + (state === 'full' ? 'ti-star-filled'
+                        : (state === 'half' ? 'ti-star-half-filled' : 'ti-star'));
+                }
+            });
+            var shown = Math.round(current * 10) / 10;
+            var text = String(shown);
+            if (label) label.textContent = text + ' / ' + max;
+            if (hidden) hidden.value = text;
+            return text;
+        }
+        function commit(v) {
+            var text = render(v);
+            el.dispatchEvent(new CustomEvent('xf:rating-change', {
+                bubbles: true,
+                detail: { value: Number(text), name: cfg.name || '', el: el }
+            }));
+        }
+        function focusFor(v) {
+            var idx = Math.max(0, Math.min(max - 1, Math.ceil(v) - 1));
+            if (stars[idx]) stars[idx].focus();
+        }
+        function onClick(e) {
+            if (readonly) return;
+            var btn = e.currentTarget;
+            var n = Number(btn.getAttribute('data-xf-rating-value'));
+            if (allowHalf) {
+                var rect = btn.getBoundingClientRect();
+                if (rect.width > 0 && (e.clientX - rect.left) < rect.width / 2) n -= 0.5;
+            }
+            commit(n);
+        }
+        function onKeydown(e) {
+            if (readonly) return;
+            var step = allowHalf ? 0.5 : 1;
+            var next = null;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = current + step;
+            else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = current - step;
+            else if (e.key === 'Home') next = 0;
+            else if (e.key === 'End') next = max;
+            else if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                commit(Number(e.currentTarget.getAttribute('data-xf-rating-value')));
+                return;
+            }
+            if (next !== null) {
+                e.preventDefault();
+                commit(next);
+                focusFor(next);
+            }
+        }
+        stars.forEach(function (btn) {
+            btn.addEventListener('click', onClick);
+            btn.addEventListener('keydown', onKeydown);
+        });
+        render(current);
+        return {
+            destroy: function () {
+                stars.forEach(function (btn) {
+                    btn.removeEventListener('click', onClick);
+                    btn.removeEventListener('keydown', onKeydown);
+                });
+            }
+        };
+    });
+
+    /*
+     * expandableText：长文本按行数折叠，溢出时才显示展开/收起按钮
+     */
+    XFAdmin.register('expandableText', function (el, cfg) {
+        cfg = cfg || {};
+        var body = el.querySelector('.xf-expandable-body');
+        var btn = el.querySelector('.xf-expandable-toggle');
+        var label = el.querySelector('.xf-expandable-label');
+        var icon = el.querySelector('.xf-expandable-icon');
+        if (!body || !btn) return;
+        var more = cfg.more || '展开';
+        var less = cfg.less || '收起';
+        var lines = Math.max(1, Number(cfg.lines) || 3);
+        var expanded = !!cfg.expanded;
+        var ro = null;
+
+        function check() {
+            if (expanded) { btn.classList.remove('d-none'); return; }
+            btn.classList.toggle('d-none', body.scrollHeight - body.clientHeight <= 2);
+        }
+        function onClick() {
+            expanded = !expanded;
+            el.classList.toggle('is-expanded', expanded);
+            body.style.webkitLineClamp = expanded ? '' : String(lines);
+            btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            if (label) label.textContent = expanded ? less : more;
+            if (icon) icon.className = 'ti ' + (expanded ? 'ti-chevron-up' : 'ti-chevron-down') + ' xf-expandable-icon';
+            check();
+            el.dispatchEvent(new CustomEvent('xf:expandable-toggle', {
+                bubbles: true,
+                detail: { expanded: expanded, el: el }
+            }));
+        }
+        btn.addEventListener('click', onClick);
+        if (global.ResizeObserver) {
+            ro = new global.ResizeObserver(check);
+            ro.observe(body);
+        }
+        check();
+        return {
+            destroy: function () {
+                btn.removeEventListener('click', onClick);
+                if (ro) ro.disconnect();
+            }
+        };
     });
 
     global.XFAdmin = XFAdmin;

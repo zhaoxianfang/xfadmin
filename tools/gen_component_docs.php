@@ -71,7 +71,7 @@ $GROUPS = [
             'menu',
             'row', 'col',
             'diyLayoutPage', 'diy',
-            'watermark', 'splitPane',
+            'watermark', 'splitPane', 'stickyToolbar', 'scrollToTop',
         ],
     ],
     '02-ui.md' => [
@@ -123,7 +123,8 @@ $GROUPS = [
             'splitButton', 'treeList', 'entityHeader',
             'segmentedControl', 'gauge', 'progressRing', 'meter', 'jsonViewer',
             'terminal', 'secretText', 'fileTypeIcon', 'marquee', 'compareSlider',
-            'copyButton', 'statusDot', 'sortableList',
+            'copyButton', 'statusDot', 'sortableList', 'aspectRatioBox', 'themeSwitcher', 'confirmButton',
+            'scrollProgress', 'qrCode', 'expandableText',
         ],
     ],
     '03-form.md' => [
@@ -184,6 +185,7 @@ $GROUPS = [
             'dateRangePicker', 'datePicker', 'editor', 'upload', 'colorPicker', 'tags',
             'maskedInput', 'wizard', 'passwordStrength', 'captcha', 'twoFactorInput',
             'quantityStepper', 'formElements', 'formLayout', 'formOtherPlugin', 'formValidation',
+            'characterCounter', 'inlineEditable', 'signaturePad', 'otpInput', 'ratingInput',
         ],
     ],
     '04-table.md' => [
@@ -255,10 +257,10 @@ $GROUPS = [
             '',
             '```php',
             '// 1) 数组项：can / authorize / visible 任一为 false 即不渲染该按钮（支持闭包惰性求值）',
-            "['text' => '删除', 'url' => '/admin/users/{id}', 'method' => 'DELETE', 'can' => fn () => $user->can('user.delete')]",
+            '[\'text\' => \'删除\', \'url\' => \'/admin/users/{id}\', \'method\' => \'DELETE\', \'can\' => fn () => $user->can(\'user.delete\')]',
             '',
             '// 2) Action 对象：链式 authorize（推荐，权限与确认、方法语义集中在一处）',
-            "XfAdmin::action('删除')->post('/admin/users/{id}', '确认删除？')->authorize(fn () => $user->can('user.delete'))",
+            'XfAdmin::action(\'删除\')->post(\'/admin/users/{id}\', \'确认删除？\')->authorize(fn () => $user->can(\'user.delete\'))',
             '',
             '// 3) Closure 直接参与混排：同一列可同时写数组项与 Action 对象',
             '```',
@@ -478,7 +480,7 @@ $GROUPS = [
             'widget', 'metricCard', 'statMiniSparkline', 'widgetsDashboard', 'analyticsDashboard',
             'dashboardGrid', 'settingsCenter', 'reportPage', 'moduleNav', 'moduleGrid',
             'apiKeys', 'appManage', 'importExport',
-            'statTile', 'heatmapGrid',
+            'statTile', 'heatmapGrid', 'filterChipBar',
         ],
     ],
     '11-misc.md' => [
@@ -2177,7 +2179,7 @@ $ov = [];
 $ov[] = '# 组件总览';
 $ov[] = '';
 $ov[] = '> 本文件由 `php tools/gen_component_docs.php` 自动生成。';
-$ov[] = '> 组件别名共 **'.count($list).'** 个（对应 **'.count(array_unique($list)).'** 个组件类，部分类别名重复指向同一类）。';
+$ov[] = '> 组件别名共 **'.count($list).'** 个注册别名（对应 **'.count(array_unique($list)).'** 个组件类，部分类别名重复指向同一类）。';
 $ov[] = '';
 $ov[] = '## 分类统计';
 $ov[] = '';

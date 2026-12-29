@@ -1118,7 +1118,7 @@ echo XfAdmin::sellerDetails([
 评价列表（星级+内容+晒图）。
 
 > **类**：`zxf\XfAdmin\Components\Data\ReviewList`
-> **文件**：`src/Components/Data/ReviewList.php`（144 行）
+> **文件**：`src/Components/Data/ReviewList.php`（148 行）
 > **依赖插件**：无
 
 **用法示例**
@@ -1294,8 +1294,8 @@ echo XfAdmin::ecommerceSettings([
 电商仪表盘（销售/订单/库存概览）。
 
 > **类**：`zxf\XfAdmin\Components\Data\EcommerceDashboard`
-> **文件**：`src/Components/Data/EcommerceDashboard.php`（245 行）
-> **依赖插件**：无
+> **文件**：`src/Components/Data/EcommerceDashboard.php`（254 行）
+> **依赖插件**：`echarts`
 
 **用法示例**
 
@@ -1348,7 +1348,7 @@ echo XfAdmin::ecommerceDashboard([
 | `stats` | array | `[]` | 统计指标数组（如 `[['value'=>..,'label'=>..]]`） |
 | `recentOrders` | array | `[]` | 最近订单列表 |
 | `topProducts` | array | `[]` | 热销商品列表 |
-| `chart` | bool | `true` | 图表配置（类型 / 数据 / 颜色） |
+| `chart` | bool | `true` | 图表配置（类型 / 数据 / 颜色）；源码用法：`return $this->get('chart') ? ['echarts'] : [];` |
 | `chartData` | mixed | `null` | 图表自定义数据数组；为 null 时生成占位演示数据 |
 | `currency` | string | `'¥'` | 货币符号 |
 

@@ -36,7 +36,8 @@ foreach (array_keys($list) as $alias) {
     if (! $isAliasNote && ! str_contains($sec, '**配置参数**')) {
         $missingParam[] = $alias;
     }
-    if (! str_contains($sec, '```php')) {
+    // 别名条目指向主组件，与主条目共享示例，不单独要求重复代码块
+    if (! $isAliasNote && ! str_contains($sec, '```php')) {
         $missingExample[] = $alias;
     }
 }

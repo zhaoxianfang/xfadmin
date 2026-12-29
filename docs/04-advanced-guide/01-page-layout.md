@@ -211,7 +211,7 @@ echo XfAdmin::landing([
     'search_action' => '/search',
     'user'       => ['name' => '张三', 'role' => '管理员', 'avatar' => 'users/user-2.jpg',
                      'items' => [['text' => '退出', 'url' => '/logout']]],
-    'hero'       => ['title' => '企业级后台解决方案', 'subtitle' => '247 个组件别名', 'image' => 'hero.png'],
+    'hero'       => ['title' => '企业级后台解决方案', 'subtitle' => '277 个组件别名', 'image' => 'hero.png'],
     'stats'      => [['value' => '247+', 'label' => '可用组件别名']],
     'features'   => [['icon' => 'ti ti-bolt', 'title' => '零构建', 'text' => '无需 Node']],
     'pricing'    => [['title' => '专业版', 'price' => '￥199', 'features' => ['全部组件'], 'highlight' => true]],

@@ -2002,7 +2002,8 @@ form[data-xf-filter-for] .select2-container--default .select2-selection--single 
 .xf-notify-item { border-left: 3px solid transparent; }
 .xf-notify-item.unread { background: var(--xf-brand-soft, #eef1fb); border-left-color: var(--xf-brand, #3e60d5); }
 .xf-notify-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--xf-brand, #3e60d5); align-self: center; }
-.avatar-sm { width: 38px; height: 38px; font-size: 1rem; }
+/* 仅通知中心内部使用 38px 头像，避免覆盖 INSPINIA 全局 .avatar-sm(2rem) 规范 */
+.xf-notify-center .avatar-sm { width: 38px; height: 38px; font-size: 1rem; }
 
 /* —— 拖拽上传 DropzoneUpload —— */
 .xf-dropzone { background: var(--bs-tertiary-bg, #f8f9fa); border-style: dashed !important; cursor: pointer; transition: border-color .15s, background .15s; }
@@ -2982,7 +2983,7 @@ a.xf-qr-open { align-self: center; }
 .xf-modal-maximized .modal-dialog { width: 100%; max-width: 100%; height: 100vh; margin: 0; }
 .xf-modal-maximized .modal-content { height: 100vh; border: 0; border-radius: 0; }
 .xf-modal-maximized .modal-body { overflow: auto; }
-.xf-edit-frame { width: 100%; height: 70vh; border: 0; }
+/* 编辑弹窗 iframe 高度统一由上方 .xf-edit-frame(72vh) 定义，避免重复覆盖 */
 .xf-modal-maximized .xf-edit-frame { height: calc(100vh - 3.5rem); }
 .xf-page-loading { display: flex; align-items: center; padding: 2rem; color: var(--bs-secondary-color, #6b7280); }
 
@@ -3007,7 +3008,7 @@ a.xf-qr-open { align-self: center; }
 /* 卡片 */
 .xf-product-card { transition: transform .15s, box-shadow .15s, border-color .15s; }
 .xf-product-card:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.08); border-color: var(--bs-primary); }
-.xf-product-img { height: 160px; object-fit: cover; }
+/* 商品封面高度统一由上方「卡片顶图」节的 .xf-product-img(200px) 定义，避免重复覆盖 */
 
 /* 看板（权威样式见上方“13. 看板（Kanban）”节，此处仅保留历史选择器兜底，勿重复定义） */
 .xf-kanban { overflow-x: auto; }
@@ -4370,11 +4371,11 @@ table.dataTable td .btn-icon,
 }
 .xf-tabs-footer:empty { display: none; }
 
-/* 7.12 状态点（极简状态指示，常用于列表/详情在线·禁用等） */
+/* 7.12 状态点（极简状态指示，常用于列表/详情在线·禁用等；尺寸与 DataTable 单元格状态点统一） */
 .xf-status-dot {
     display: inline-block;
-    width: .5rem;
-    height: .5rem;
+    width: .55rem;
+    height: .55rem;
     border-radius: 50%;
     background: var(--bs-secondary);
     vertical-align: middle;
@@ -5499,7 +5500,7 @@ html[data-layout=topnav] .topnav.topnav-inline .navbar-nav .nav-link {
 .xf-heatmap-corner {
     display: block;
 }
-.xf-heatmap-cell {
+.xf-heatmap-grid-cell {
     display: block;
     aspect-ratio: 1;
     min-height: 14px;
@@ -5508,12 +5509,12 @@ html[data-layout=topnav] .topnav.topnav-inline .navbar-nav .nav-link {
 }
 /* 色阶 1..4：先给一级底色兜底（不支持 color-mix 的老浏览器仍能看出层级差异），
  * 再用 color-mix 与主题底色混合，保证明暗主题下深浅都合理。 */
-.xf-heatmap-cell.is-level-1 { background: var(--bs-primary-bg-subtle); background: color-mix(in srgb, var(--bs-primary) 22%, var(--bs-body-bg)); }
-.xf-heatmap-cell.is-level-2 { background: var(--bs-primary-bg-subtle); background: color-mix(in srgb, var(--bs-primary) 42%, var(--bs-body-bg)); }
-.xf-heatmap-cell.is-level-3 { background: var(--bs-primary-bg-subtle); background: color-mix(in srgb, var(--bs-primary) 62%, var(--bs-body-bg)); }
-.xf-heatmap-cell.is-level-4 { background: var(--bs-primary-bg-subtle); background: color-mix(in srgb, var(--bs-primary) 82%, var(--bs-body-bg)); }
+.xf-heatmap-grid-cell.is-level-1 { background: var(--bs-primary-bg-subtle); background: color-mix(in srgb, var(--bs-primary) 22%, var(--bs-body-bg)); }
+.xf-heatmap-grid-cell.is-level-2 { background: var(--bs-primary-bg-subtle); background: color-mix(in srgb, var(--bs-primary) 42%, var(--bs-body-bg)); }
+.xf-heatmap-grid-cell.is-level-3 { background: var(--bs-primary-bg-subtle); background: color-mix(in srgb, var(--bs-primary) 62%, var(--bs-body-bg)); }
+.xf-heatmap-grid-cell.is-level-4 { background: var(--bs-primary-bg-subtle); background: color-mix(in srgb, var(--bs-primary) 82%, var(--bs-body-bg)); }
 /* 末行补位格：不占视觉重量 */
-.xf-heatmap-cell.is-placeholder {
+.xf-heatmap-grid-cell.is-placeholder {
     background: transparent;
 }
 .xf-heatmap-legend {
@@ -5524,7 +5525,7 @@ html[data-layout=topnav] .topnav.topnav-inline .navbar-nav .nav-link {
     font-size: .7rem;
     color: var(--bs-secondary-color);
 }
-.xf-heatmap-legend .xf-heatmap-cell {
+.xf-heatmap-legend .xf-heatmap-grid-cell {
     width: 11px;
     height: 11px;
     min-height: 0;
@@ -5633,3 +5634,237 @@ body.xf-split-dragging {
     user-select: none;
 }
 
+
+/* ---------- 固定比例容器（AspectRatioBox） ---------- */
+.xf-ratio-box {
+    position: relative;
+}
+.xf-ratio-box-media {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* ---------- 实时字数统计（CharacterCounter） ---------- */
+.xf-char-counter-wrap .xf-char-counter {
+    font-size: .75rem;
+}
+
+/* ---------- 吸顶工具条（StickyToolbar） ---------- */
+.xf-sticky-bar {
+    position: sticky;
+    z-index: 20;
+    padding: .5rem .75rem;
+    background-color: var(--bs-body-bg);
+    border-radius: .375rem;
+    transition: box-shadow .15s ease;
+}
+.xf-sticky-bar.is-stuck {
+    box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .12);
+}
+
+/* ---------- 主题切换按钮（ThemeSwitcher） ---------- */
+.xf-theme-switch[aria-pressed="true"] {
+    color: var(--bs-warning-text-emphasis, #997404);
+    border-color: var(--bs-warning, #ffc107);
+}
+
+/* ---------- 声明式 ECharts canvas（铺满父容器，避免按默认 300×150 初始化导致空白/变形） ---------- */
+canvas[data-xf="echart"] {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* ---------- 二次确认按钮（ConfirmButton） ---------- */
+.xf-confirm-btn {
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+.xf-confirm-btn:active {
+    transform: scale(.97);
+}
+
+/* ---------- 行内可编辑文本（InlineEditable） ---------- */
+.xf-inline-edit-value {
+    cursor: pointer;
+    border-bottom: 1px dashed var(--bs-border-color);
+    padding-bottom: 1px;
+}
+.xf-inline-edit-value:hover {
+    border-bottom-color: var(--bs-primary);
+}
+.xf-inline-edit-input {
+    width: 12rem;
+    max-width: 100%;
+}
+
+/* ---------- 筛选条件标签栏（FilterChipBar） ---------- */
+.xf-filter-chip {
+    font-weight: 500;
+    line-height: 1.4;
+}
+.xf-filter-chip-close {
+    opacity: .75;
+    line-height: 1;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+}
+.xf-filter-chip-close:hover {
+    opacity: 1;
+}
+
+/* ---------- 返回顶部按钮（ScrollToTop） ---------- */
+.xf-scroll-top {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 1030;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 .35rem 1rem rgba(0, 0, 0, .18);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: opacity .2s ease, transform .2s ease, visibility .2s ease;
+}
+.xf-scroll-top.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+/* ---------- 滚动进度条（ScrollProgress） ---------- */
+.xf-scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1090;
+    pointer-events: none;
+    background: transparent;
+}
+.xf-scroll-progress-bar {
+    height: 100%;
+    width: 0;
+    transition: width .08s linear;
+}
+
+/* ---------- 二维码卡片（QrCode） ---------- */
+.xf-qr-card {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    max-width: 100%;
+}
+.xf-qr-canvas,
+.xf-qr-svg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    padding: .5rem;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+}
+.xf-qr-svg > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.xf-qr-label {
+    margin-top: .5rem;
+    font-size: .8125rem;
+    color: var(--bs-secondary-color);
+}
+
+/* ---------- 手写签名板（SignaturePad） ---------- */
+.xf-signature-canvas {
+    display: block;
+    max-width: 100%;
+    height: auto !important;
+    background: var(--bs-body-bg);
+    border: 1px dashed var(--bs-border-color);
+    border-radius: .5rem;
+    cursor: crosshair;
+    touch-action: none;
+}
+.xf-signature-tools {
+    max-width: 100%;
+}
+
+/* ---------- 排序列表键盘焦点（SortableList） ---------- */
+.xf-sortable-item:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: -2px;
+}
+
+/* ---------- 验证码输入（OtpInput） ---------- */
+.xf-otp-cell {
+    width: 3rem;
+    height: 3.25rem;
+    padding: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    text-align: center;
+    flex: 0 0 auto;
+}
+.xf-otp-gap {
+    font-size: 1rem;
+    line-height: 1;
+    user-select: none;
+}
+
+/* ---------- 星级评分输入（RatingInput） ---------- */
+.xf-rating-star {
+    background: none;
+    border: 0;
+    padding: .15rem .2rem;
+    line-height: 1;
+    color: var(--bs-secondary-color);
+    cursor: pointer;
+    transition: transform .12s ease, color .12s ease;
+}
+.xf-rating-star[data-xf-rating-state="full"],
+.xf-rating-star[data-xf-rating-state="half"] {
+    color: var(--bs-warning);
+}
+.xf-rating-star:hover:not(:disabled) { transform: scale(1.12); }
+.xf-rating-star:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 1px; border-radius: .25rem; }
+.xf-rating-input.is-readonly .xf-rating-star { cursor: default; }
+
+/* ---------- 可展开文本（ExpandableText） ---------- */
+.xf-expandable-body {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.xf-expandable.is-expanded .xf-expandable-body {
+    display: block;
+    overflow: visible;
+}
+.xf-expandable-toggle { text-decoration: none; }
+
+/* ---------- 后台看板快捷入口卡片（admin 模块共用） ---------- */
+.xf-quick-action {
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.xf-quick-action:hover,
+.xf-quick-action:focus-visible {
+    border-color: var(--bs-primary);
+    background-color: var(--bs-primary-bg-subtle);
+    transform: translateY(-2px);
+    box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .06);
+    color: var(--bs-emphasis-color);
+}
+.xf-quick-action:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+}

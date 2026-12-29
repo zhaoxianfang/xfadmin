@@ -60,6 +60,7 @@ class SortableList extends Component
             $metaHtml = $meta !== '' ? '<small class="text-muted d-block">'.$this->escape($meta).'</small>' : '';
 
             $rows .= '<li class="xf-sortable-item list-group-item d-flex align-items-center" draggable="true"'
+                .' tabindex="0" role="listitem" aria-label="'.$this->escape($label !== '' ? $label : '排序项').'（Alt+上下键调整顺序）"'
                 .' data-xf-sort-id="'.$this->escape($id).'">'
                 .$handle.$iconHtml.'<span class="xf-sortable-label">'.$this->escape($label).'</span>'.$metaHtml.'</li>';
         }

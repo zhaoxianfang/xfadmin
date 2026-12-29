@@ -369,7 +369,7 @@ echo XfAdmin::faqAccordion([
 论坛帖子（主题+回复线程）。
 
 > **类**：`zxf\XfAdmin\Components\Data\ForumThread`
-> **文件**：`src/Components/Data/ForumThread.php`（102 行）
+> **文件**：`src/Components/Data/ForumThread.php`（103 行）
 > **依赖插件**：无
 
 **用法示例**

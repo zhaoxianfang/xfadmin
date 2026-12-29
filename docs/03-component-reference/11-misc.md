@@ -531,18 +531,17 @@ echo XfAdmin::tinycon([
 空闲计时器（用户无操作超时处理）。
 
 > **类**：`zxf\XfAdmin\Components\Misc\IdleTimer`
-> **文件**：`src/Components/Misc/IdleTimer.php`（73 行）
+> **文件**：`src/Components/Misc/IdleTimer.php`（145 行）
 > **依赖插件**：无
 
 **用法示例**
 
 ```php
 XfAdmin::idleTimer([
-    'timeout'  => 60,           // 秒
-    'onIdle'   => 'alert("您已离开一会儿")',  // 客户端回调（谨慎使用，建议用 onIdleUrl）
-    'onIdleUrl'=> '/lock',       // 触发时跳转
-    'warn'     => 10,            // 提前多少秒提醒（0=不提醒）
-    'warnText' => '即将因闲置而锁定',
+    'timeout'   => 60,           // 秒
+    'onIdleUrl' => '/lock',      // 触发时跳转（仅允许同源地址）
+    'warn'      => 10,           // 提前多少秒提醒（0 = 不提醒）
+    'warnText'  => '即将因闲置而锁定',
 ]);
 ```
 
@@ -554,7 +553,7 @@ echo XfAdmin::idleTimer([
     'warn' => 0,
     'warnText' => '您已闲置，即将自动锁定',
     'onIdleUrl' => '',
-    'onIdle' => '',
+    'onIdle' => '',    // 兼容保留：仅接受全局函数名，绝不执行任意字符串代码
 ]);
 ```
 
@@ -566,9 +565,9 @@ echo XfAdmin::idleTimer([
 |---|---|---|---|
 | `timeout` | int | `60` |  |
 | `warn` | int | `0` |  |
-| `warnText` | string | `'您已闲置，即将自动锁定'` | 源码用法：`'warnText' => $this->get('warnText'),` |
+| `warnText` | string | `'您已闲置，即将自动锁定'` |  |
 | `onIdleUrl` | string | `''` | URL：经协议白名单校验（拦截 `javascript:` 等） |
-| `onIdle` | string | `''` | 源码用法：`'onIdle' => $this->get('onIdle'),` |
+| `onIdle` | string | `''` | 兼容保留：仅接受全局函数名，绝不执行任意字符串代码 |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 
@@ -637,7 +636,7 @@ echo XfAdmin::animate([
 PDF 预览（pdf.js 内嵌查看）。
 
 > **类**：`zxf\XfAdmin\Components\Misc\PdfViewer`
-> **文件**：`src/Components/Misc/PdfViewer.php`（98 行）
+> **文件**：`src/Components/Misc/PdfViewer.php`（102 行）
 > **依赖插件**：`pdfjs`
 
 **用法示例**
@@ -683,7 +682,7 @@ echo XfAdmin::pdfViewer([
 文本差异对比（merge-diff 高亮）。
 
 > **类**：`zxf\XfAdmin\Components\Misc\TextDiff`
-> **文件**：`src/Components/Misc/TextDiff.php`（56 行）
+> **文件**：`src/Components/Misc/TextDiff.php`（61 行）
 > **依赖插件**：`diff`
 
 **用法示例**

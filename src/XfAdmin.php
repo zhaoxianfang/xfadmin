@@ -288,11 +288,33 @@ use zxf\XfAdmin\Support\Builder\GridBuilder;
  * @method static Components\UI\StatusDot statusDot(array $options = []) // 状态圆点（可选脉冲与文字标签）
  * @method static Components\UI\SortableList sortableList(array $options = []) // 原生拖拽排序列表（隐藏字段 + xf:sorted 事件）
  * @method static Components\Layout\SplitPane splitPane(array $options = []) // 可拖动分栏布局（左右两栏，双击复位）
+ * @method static Components\UI\AspectRatioBox aspectRatioBox(array $options = []) // 固定比例容器（等比裁切防拉伸）
+ * @method static Components\Form\CharacterCounter characterCounter(array $options = []) // 实时字数统计输入框（原生事件）
+ * @method static Components\Layout\StickyToolbar stickyToolbar(array $options = []) // 吸顶工具条（滚动吸附 + 事件）
+ * @method static Components\UI\ThemeSwitcher themeSwitcher(array $options = []) // 明暗主题切换按钮（localStorage 记忆）
+ * @method static Components\UI\ConfirmButton confirmButton(array $options = []) // 二次确认按钮（限时再点执行，无弹窗）
+ * @method static Components\Form\InlineEditable inlineEditable(array $options = []) // 行内可编辑文本（Enter 保存 / Esc 取消）
+ * @method static Components\Data\FilterChipBar filterChipBar(array $options = []) // 已选筛选条件标签栏（可逐项移除）
+ * @method static Components\Layout\ScrollToTop scrollToTop(array $options = []) // 返回顶部按钮（滚动阈值显示）
+ * @method static Components\UI\ScrollProgress scrollProgress(array $options = []) // 滚动进度条（页面或容器阅读进度）
+ * @method static Components\UI\QrCode qrCode(array $options = []) // 二维码卡片（SVG 生成与下载）
+ * @method static Components\Form\SignaturePad signaturePad(array $options = []) // 手写签名板（Pointer Events，撤销/清空）
+ * @method static Components\Form\OtpInput otpInput(array $options = []) // 验证码/一次性密码输入（自动跳格/粘贴）
+ * @method static Components\Form\RatingInput ratingInput(array $options = []) // 可交互星级评分输入（支持半星/键盘）
+ * @method static Components\UI\ExpandableText expandableText(array $options = []) // 长文本按行数折叠（溢出时展开/收起）
+ * @method static Components\Layout\TopNav topnav(array $options = []) // 水平导航栏（topNav 的小写别名）
+ * @method static Components\UI\Stack stack(array $options = []) // 组合容器（Schema 嵌套）
+ * @method static Components\UI\Stack group(array $options = []) // 组合容器（stack 的别名）
+ * @method static Components\Data\ImportExport importExport(array $options = []) // 数据导入导出面板
+ * @method static Components\Form\TwoFactorInput twoFactorInput(array $options = []) // 双因素验证码输入
+ * @method static Components\Form\QuantityStepper quantityStepper(array $options = []) // 数量步进器
+ * @method static Components\Table\DataTableToolbar dataTableToolbar(array $options = []) // 表格工具栏
+ * @method static Components\UI\InvoicePrintButton invoicePrintButton(array $options = []) // 发票打印按钮
  */
 final class XfAdmin
 {
     /** 扩展包版本号（与 config/xfadmin.php 的 version 保持同步，用于运行时自检） */
-    public const VERSION = '1.0.6';
+    public const VERSION = '1.0.9';
 
     /** auth 语义别名 → 默认 type 映射（便捷方法自动注入） */
     private const AUTH_TYPE_ALIASES = [
@@ -596,6 +618,20 @@ final class XfAdmin
         'statusDot' => Components\UI\StatusDot::class,
         'sortableList' => Components\UI\SortableList::class,
         'splitPane' => Components\Layout\SplitPane::class,
+        'aspectRatioBox' => Components\UI\AspectRatioBox::class,
+        'characterCounter' => Components\Form\CharacterCounter::class,
+        'stickyToolbar' => Components\Layout\StickyToolbar::class,
+        'themeSwitcher' => Components\UI\ThemeSwitcher::class,
+        'confirmButton' => Components\UI\ConfirmButton::class,
+        'inlineEditable' => Components\Form\InlineEditable::class,
+        'filterChipBar' => Components\Data\FilterChipBar::class,
+        'scrollToTop' => Components\Layout\ScrollToTop::class,
+        'scrollProgress' => Components\UI\ScrollProgress::class,
+        'qrCode' => Components\UI\QrCode::class,
+        'signaturePad' => Components\Form\SignaturePad::class,
+        'otpInput' => Components\Form\OtpInput::class,
+        'ratingInput' => Components\Form\RatingInput::class,
+        'expandableText' => Components\UI\ExpandableText::class,
     ];
 
     /** 全局配置（theme/brand/footer 等，Page 等组件的默认值来源） */

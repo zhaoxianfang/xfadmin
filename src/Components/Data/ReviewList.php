@@ -76,7 +76,8 @@ class ReviewList extends Component
             $total = (int) ($summary['total'] ?? 0);
             $html .= '<div class="row g-0 align-items-center border-bottom border-light">';
             $html .= '<div class="col-xl-6 border-end border-dashed"><div class="d-flex align-items-center gap-4 p-4">';
-            $html .= '<img src="'.$this->escape($this->img('ratings.svg')).'" alt="" height="80" style="height:80px;">';
+            // 固定宽高并禁止 flex 收缩，避免 flex 容器中图片被压扁（原图 504×424 → 95×80）
+            $html .= '<img src="'.$this->escape($this->img('ratings.svg')).'" alt="" width="95" height="80" class="flex-shrink-0" style="width:95px;height:80px;object-fit:contain;">';
             $html .= '<div><h3 class="text-primary d-flex align-items-center gap-2 mb-2 fw-bold">'.number_format($avg, 2).' <i class="ti ti-star-filled"></i></h3>';
             $html .= '<p class="mb-2">Based on '.number_format($total).' verified reviews</p>';
             if (! empty($summary['note'])) {
@@ -99,12 +100,15 @@ class ReviewList extends Component
                     .'<div class="flex-shrink-0 text-end" style="width:30px;"><span class="badge text-bg-light">'.$count.'</span></div>'
                     .'</div>';
             }
-            $html .= '</div></div>';
+            // 只闭合 col-xl-6 p-3；外层 row g-0 在循环结束后闭合（多闭合会提前关掉卡片）
+            $html .= '</div>';
         }
+        $html .= '</div>';
         // 工具栏
         $html .= '<div class="card-header border-light justify-content-between"><h5 class="card-title mb-0">'.$this->escape($this->get('title')).'</h5>';
         $html .= '<div class="d-flex gap-2"><div class="search-box"><input type="text" class="form-control form-control-sm" placeholder="搜索评价…"></div>'
             .'<select class="form-select form-select-sm my-1 my-md-0" style="width:auto;"><option>全部状态</option><option>已审核</option><option>待审核</option></select></div>';
+        // L107 已闭合 d-flex gap-2，此处只需闭合 card-header（多闭合会提前关掉整个卡片）
         $html .= '</div>';
 
         // 表格

@@ -899,7 +899,7 @@ echo XfAdmin::issueTracker([
 看板（拖拽列/卡片，项目与工单管理）。
 
 > **类**：`zxf\XfAdmin\Components\Data\Kanban`
-> **文件**：`src/Components/Data/Kanban.php`（167 行）
+> **文件**：`src/Components/Data/Kanban.php`（169 行）
 > **依赖插件**：`sortablejs`、`simplebar`
 
 **用法示例**

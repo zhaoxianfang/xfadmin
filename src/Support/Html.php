@@ -82,7 +82,7 @@ final class Html
             if (is_array($value)) {
                 $value = $name === 'class'
                     ? self::cls($value)
-                    : json_encode($value, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+                    : (json_encode($value, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?: '[]');
             }
             $html .= ' '.$name.'="'.self::escape($value).'"';
         }
@@ -117,19 +117,19 @@ final class Html
         return implode(' ', array_values(array_unique(array_filter($classes, fn ($class) => $class !== ''))));
     }
 
-    /** 供 data-* 属性安全携带 JSON 配置 */
+    /** 供 data-* 属性安全携带 JSON 配置（序列化失败兜底为空对象，避免 false 破坏属性） */
     public static function json(mixed $data): string
     {
-        return self::escape(json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT));
+        return self::escape(json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT) ?: '{}');
     }
 
-    /** 内联 <script> 场景下的安全 JSON（防止 </script> 注入） */
+    /** 内联 <script> 场景下的安全 JSON（防止 </script> 注入；序列化失败兜底为空对象） */
     public static function scriptJson(mixed $data): string
     {
-        return (string) json_encode(
+        return (string) (json_encode(
             $data,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
-        );
+        ) ?: '{}');
     }
 
     /**
@@ -179,8 +179,13 @@ final class Html
             if (! preg_match('/^[a-zA-Z][a-zA-Z0-9-]*$/', $property)) {
                 continue;
             }
+            // 标量容错：数组/对象误传时跳过该条声明，避免 "Array to string conversion" 告警
+            if (is_array($value) || (is_object($value) && ! method_exists($value, '__toString'))) {
+                continue;
+            }
             $val = trim((string) $value);
-            if ($val === '' || preg_match('/[;{}]|url\s*\(|expression\s*\(|<\s*\/?script|javascript:/i', $val)) {
+            // 与 Component::safeCssValue 保持同一净化规则，杜绝 CSS 注入载体
+            if ($val === '' || preg_match('/[;{}\\\\<>\x00-\x1f\x7f]|url\s*\(|expression\s*\(|@import|javascript:/i', $val)) {
                 continue;
             }
             $parts[] = $property.':'.$val;

@@ -66,7 +66,8 @@ class ForumThread extends Component
         if ($tags) {
             $html .= '<span class="ms-2">'.$tags.'</span>';
         }
-        $html .= '</div></div>';
+        // 闭合 meta 行、card-body 与最外层 card（少闭合会吞掉后续兄弟容器）
+        $html .= '</div></div></div>';
 
         // 主帖
         $html .= '<div class="card mt-3"><div class="card-body"><div class="d-flex gap-3">';

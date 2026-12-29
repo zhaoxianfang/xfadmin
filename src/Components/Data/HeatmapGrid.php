@@ -119,7 +119,7 @@ class HeatmapGrid extends Component
                 $level = $this->level($value, $maxValue, $levels);
 
                 $title = trim($label.($value > 0 ? '：'.$this->formatNumber($value).$unit : '：无'));
-                $html .= '<span class="xf-heatmap-cell is-level-'.$level.'"'
+                $html .= '<span class="xf-heatmap-grid-cell is-level-'.$level.'"'
                     .' title="'.$this->escape($title).'"'
                     .' role="img" aria-label="'.$this->escape($title).'"></span>';
             }
@@ -127,7 +127,7 @@ class HeatmapGrid extends Component
             // 末行不足 columns 时补空格，避免最后一行被拉伸变形
             $missing = $columns - count($rowCells);
             for ($pad = 0; $pad < $missing; $pad++) {
-                $html .= '<span class="xf-heatmap-cell is-placeholder" aria-hidden="true"></span>';
+                $html .= '<span class="xf-heatmap-grid-cell is-placeholder" aria-hidden="true"></span>';
             }
 
             $html .= '</div>';
@@ -140,7 +140,7 @@ class HeatmapGrid extends Component
         if ($this->get('legend')) {
             $html .= '<div class="xf-heatmap-legend"><span class="xf-heatmap-legend-text">少</span>';
             for ($level = 0; $level <= $levels; $level++) {
-                $html .= '<span class="xf-heatmap-cell is-level-'.$level.'" aria-hidden="true"></span>';
+                $html .= '<span class="xf-heatmap-grid-cell is-level-'.$level.'" aria-hidden="true"></span>';
             }
             $html .= '<span class="xf-heatmap-legend-text">多</span></div>';
         }

@@ -37,6 +37,14 @@ class WidgetsDashboard extends Component
      *
      * @return string result
      */
+    /**
+     * 资源依赖：月度趋势使用声明式 ECharts canvas，单独使用本组件时须加载 echarts。
+     */
+    protected function assets(): array
+    {
+        return ['echarts'];
+    }
+
     protected function html(): string
     {
         $widgets = (array) $this->get('widgets', []);

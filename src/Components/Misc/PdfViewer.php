@@ -89,7 +89,11 @@ class PdfViewer extends Component
         $js = 'XFAdmin.onReady(function(){'
             .'var root=document.getElementById('.Html::scriptJson($id).');if(!root)return;'
             .'var vp=root.querySelector("[data-role=viewport]");var url='.Html::scriptJson($url).';if(!url){fail("未提供 PDF 文件地址");return;}'
-            .'function fail(msg){vp.innerHTML=\'<div class="text-center text-muted py-5"><i class="ti ti-file-off fs-1 d-block mb-2"></i>\'+msg+\'</div>\';}'
+            // 用 textContent 写入异常消息，避免 PDF 加载错误文本被当作 HTML 注入
+            .'function fail(msg){vp.textContent="";var box=document.createElement("div");box.className="text-center text-muted py-5";'
+            .'var ic=document.createElement("i");ic.className="ti ti-file-off fs-1 d-block mb-2";'
+            .'var tx=document.createElement("div");tx.textContent=msg||"文件不可用";'
+            .'box.appendChild(ic);box.appendChild(tx);vp.appendChild(box);}'
             .'if(!window.pdfjsLib){fail("PDF 渲染引擎未加载");return;}'
             .'pdfjsLib.GlobalWorkerOptions.workerSrc='.Html::scriptJson($worker).';'
             .'var pdf=null,pageNum=1,zoom=1,rendering=false,pending=null;'

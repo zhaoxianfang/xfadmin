@@ -401,6 +401,14 @@ XFAdmin.viewRow(row, {
 | `xf.chat.send` | 聊天表单（冒泡） | 发送消息 | `{text}` |
 | `xf.chip.close` | badge（冒泡） | 关闭 chip | — |
 | `xf.swal.closed` | sweetalert 宿主 | Swal 关闭 | result |
+| `xf.idle` / `xf.idle.warn`（别名 `xf:idle` / `xf:idle.warn`） | idleTimer 宿主 | 空闲超时 / 提前提醒 | `{el, timeout, warnText?, url?}` |
+| `xf:char-limit` / `xf:char-min` | charCounter 宿主 | 输入超出上限 / 低于下限 | `{el, length, max, min}` |
+| `xf:progress-change` | scrollProgress 宿主 | 阅读进度变化 | `{percent, raw, reverse}` |
+| `xf:qr-ready` | qrCode 宿主 | 二维码渲染完成 | `{text, size, svg?}` |
+| `xf:signature-change` | signaturePad 宿主 | 签名写入 / 撤销 / 清空 | `{name, empty, dataUrl}` |
+| `xf:otp-change` / `xf:otp-complete` | otpInput 宿主 | 验证码变更 / 填满 | `{value, complete?, el}` |
+| `xf:rating-change` | ratingInput 宿主 | 评分变更 | `{value, name, el}` |
+| `xf:expandable-toggle` | expandableText 宿主 | 展开 / 收起切换 | `{expanded, el}` |
 
 ```js
 document.addEventListener('xf:action', e => console.log(e.detail.action, e.detail.row));

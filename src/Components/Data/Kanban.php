@@ -160,7 +160,9 @@ class Kanban extends Component
             if ($members) {
                 $html .= '<div class="avatar-group avatar-group-xs">';
                 foreach ($members as $m) {
-                    $html .= '<div class="avatar"><img src="'.$this->escape(XfAdmin::img((string) $m)).'" class="rounded-circle avatar-xs" alt=""></div>';
+                    // 尺寸类须挂 .avatar 包裹元素（而非 img）：否则 .avatar > img{width:100%}
+                    // 优先级高于 img.avatar-xs，会按原图尺寸撑爆卡片
+                    $html .= '<span class="avatar avatar-xs"><img src="'.$this->escape(XfAdmin::img((string) $m)).'" class="img-fluid rounded-circle" alt=""></span>';
                 }
                 $html .= '</div>';
             } else {

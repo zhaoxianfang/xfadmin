@@ -1,8 +1,8 @@
 # XfAdmin 文档中心
 
 > **XfAdmin** —— 基于 INSPINIA v4.1.0 拆分的 PHP 组件化后台 UI 扩展包
-> **247 个组件别名 / 234 个组件类** · 纯原生 JS（不依赖 Node 构建）· 离线可用 ·
-> 支持 **Laravel 11/12** 与 **ThinkPHP 8+** · 要求 **PHP ≥ 8.2** · 当前版本 `1.0.2`
+> **277 个组件别名 / 264 个组件类** · 纯原生 JS（不依赖 Node 构建）· 离线可用 ·
+> 支持 **Laravel 11/12** 与 **ThinkPHP 8+** · 要求 **PHP ≥ 8.2** · 当前版本 `1.0.9`
 
 `XfAdmin` 把后台模板的布局、导航、栅格、UI 基础、表单、图表地图、表格、业务组件与杂项
 全部拆分为可独立调用的 PHP 类。每个组件 `XfAdmin::card([...])` 即渲染一段语义化、可嵌套、
@@ -55,7 +55,7 @@ echo XfAdmin::page([
 | [06-门面与助手](02-core-architecture/06-helpers.md) | `XfAdmin` 静态 API 全表、全局助手函数、Facade、Blade 指令 |
 | [07-扩展机制](02-core-architecture/07-extending.md) | 自定义组件、覆盖内置组件、自定义单元格渲染器、自定义 JS widget |
 
-### 三、组件参考（247 个别名，100% 覆盖）
+### 三、组件参考（277 个别名，100% 覆盖）
 
 | 文档 | 组件数 | 内容 |
 |---|---|---|
@@ -109,7 +109,7 @@ echo XfAdmin::page([
 
 | 文档 | 内容 |
 |---|---|
-| [01-组件索引](06-appendix/01-component-index.md) | 247 个别名 → 类 → 分类 → 文档锚点速查 |
+| [01-组件索引](06-appendix/01-component-index.md) | 277 个别名 → 类 → 分类 → 文档锚点速查 |
 | [02-参数字典](06-appendix/02-option-index.md) | 跨组件高频参数统一说明 |
 | [03-插件资源索引](06-appendix/03-plugin-index.md) | 内置 40+ 第三方插件清单与引用名 |
 | [04-常见问题](06-appendix/04-faq.md) | FAQ |

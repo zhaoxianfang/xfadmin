@@ -651,8 +651,9 @@ abstract class Component implements Stringable
         if ($candidate === '') {
             return '';
         }
-        // 显式拒绝可逃逸 style 属性的危险载体
-        if (preg_match('/[;{}]|url\s*\(|expression\s*\(|<\s*\/?script|javascript:/i', $candidate)) {
+        // 显式拒绝可逃逸 style 属性或引发 CSS 注入的危险载体：
+        // 分号/花括号、url()/expression()/@import、反斜杠转义、标签与协议、控制字符
+        if (preg_match('/[;{}\\\\<>\x00-\x1f\x7f]|url\s*\(|expression\s*\(|@import|javascript:/i', $candidate)) {
             return '';
         }
 
@@ -782,7 +783,19 @@ abstract class Component implements Stringable
         return $prefix.'-'.(++self::$uidCounter);
     }
 
-    /** 取或生成根元素 id */
+    /** @var array<string,string> 单次渲染内已生成的自动 id（按前缀复用，render() 前清空） */
+    private array $resolvedAutoIds = [];
+
+    /**
+     * 取或生成组件内部使用的唯一 id
+     *
+     * 关键约定：**绝不把自动生成的 id 写入 $this->attributes['id']**。
+     * 否则根元素 $this->attrs() 会输出该 id，而组件内部（如 QuantityStepper 的 input）
+     * 又会用同一个 id，直接造成同页 DOM id 重复；同一实例二次渲染也会复用旧 id。
+     *
+     * 显式 id（attributes['id'] 或配置 id）保持原值；自动 id 在同一次渲染内按前缀复用，
+     * 不同渲染批次各自生成新 uid，保证「同一实例多次渲染互不干扰」。
+     */
     protected function resolveId(string $prefix): string
     {
         if (! empty($this->attributes['id'])) {
@@ -791,8 +804,11 @@ abstract class Component implements Stringable
         if (($id = $this->scalarText($this->get('id'))) !== '') {
             return $id;
         }
+        if (! isset($this->resolvedAutoIds[$prefix])) {
+            $this->resolvedAutoIds[$prefix] = $this->uid($prefix);
+        }
 
-        return $this->attributes['id'] = $this->uid($prefix);
+        return $this->resolvedAutoIds[$prefix];
     }
 
     /**
@@ -911,6 +927,10 @@ abstract class Component implements Stringable
      */
     public function render(): string
     {
+        // 每次渲染重置自动 id 缓存：同一次渲染内 resolveId() 多处调用得到同一 id，
+        // 同一实例被多次渲染（如循环输出多个表单控件）则每次得到互不冲突的新 id
+        $this->resolvedAutoIds = [];
+
         // 注册资源依赖（注册幂等、自动去重：同一插件被多个组件依赖或同一组件
         // 多次渲染都只会输出一次资源引用）
         // 过滤非字符串插件名（防御误传数组元素为 int/对象），避免 plugin(string ...$names) 抛 TypeError

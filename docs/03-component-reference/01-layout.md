@@ -41,6 +41,8 @@
 - `diy` — 等价于 `diyLayoutPage`（同一组件类的别名）
 - [`watermark`](#watermark) — 水印容器（SVG 磁贴平铺，内容层不拦截交互）
 - [`splitPane`](#splitpane) — 可拖动分栏布局（左右两栏，双击复位）
+- [`stickyToolbar`](#stickytoolbar) — 吸顶工具条（滚动吸附 + 事件）
+- [`scrollToTop`](#scrolltotop) — 返回顶部按钮（滚动阈值显示）
 
 ## 本章导读
 
@@ -2051,6 +2053,96 @@ echo XfAdmin::splitPane([
 | `min` | int | `20` | 最小值 |
 | `height` | string | `'600px'` | 高度（CSS 长度，受安全白名单约束）；CSS 长度：仅接受 `数字+单位`（px/%/rem/em/vh/vw/pt/ch/fr） |
 | `storage_key` | mixed | `null` |  |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
+
+---
+
+### `stickyToolbar`
+
+吸顶工具条（滚动吸附 + 事件）。
+
+> **类**：`zxf\XfAdmin\Components\Layout\StickyToolbar`
+> **文件**：`src/Components/Layout/StickyToolbar.php`（24 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::stickyToolbar([
+    'top' => '0px',      // 吸顶偏移量（须为合法 CSS 长度）
+    'content' => '<button class="btn btn-primary">新建</button>',
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::stickyToolbar([
+    'top' => '0px',
+    'content' => '',
+]);
+```
+
+</details>
+
+> **渲染骨架**：主要 class `xf-sticky-sentinel`
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `top` | string | `'0px'` | CSS 长度：仅接受 `数字+单位`（px/%/rem/em/vh/vw/pt/ch/fr） |
+| `content` | string | `''` | 内容区（可为 HTML 字符串、组件实例或数组）；**内容槽位**：`raw()` 原样输出（可传 HTML / 组件 / 闭包 / 数组） |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
+
+---
+
+### `scrollToTop`
+
+返回顶部按钮（滚动阈值显示）。
+
+> **类**：`zxf\XfAdmin\Components\Layout\ScrollToTop`
+> **文件**：`src/Components/Layout/ScrollToTop.php`（34 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::scrollToTop([
+    'offset' => 240,       // 超过多少像素显示（默认 240）
+    'icon' => 'ti ti-arrow-up',
+    'text' => '',          // 可选文字，留空只显示图标
+    'variant' => 'primary',
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::scrollToTop([
+    'offset' => 240,
+    'icon' => 'ti ti-arrow-up',
+    'text' => '',
+    'variant' => 'primary',
+    'title' => '返回顶部',
+]);
+```
+
+</details>
+
+> **渲染骨架**：主要 class `ms-1`
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `offset` | int | `240` | 栅格偏移 |
+| `icon` | string | `'ti ti-arrow-up'` | Tabler 图标 class，如 `ti ti-user` |
+| `text` | string | `''` | 正文/按钮文案（纯文本语义，输出时转义） |
+| `variant` | string | `'primary'` | 枚举白名单 `             'primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark',             'soft-primary', 'soft-secondary', 'soft-success', 'soft-danger', 'soft-warning', 'soft-info',         `；可选值：`primary` / `secondary` / `success` / `danger` / `warning` / `info` / `light` / `dark` / `link` |
+| `title` | string | `'返回顶部'` | 标题文本（部分组件为弹窗/tooltip 标题） |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 

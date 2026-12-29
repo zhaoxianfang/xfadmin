@@ -19,9 +19,10 @@
 - [`moduleGrid`](#modulegrid) — 模块网格（功能模块卡片墙）
 - [`apiKeys`](#apikeys) — API 密钥管理（密钥列表+创建/撤销）
 - [`appManage`](#appmanage) — 应用管理列表（apps-manage）
-- [`importExport`](#importexport) — 批量导入/导出工具条（DataTable / 管理页通用） 对标后台高频「导出 CSV/Excel/JSON + 导入文件」操作区，自我包含（Bootstrap 下拉 + 模态框）， 不依赖额外前端插件
+- [`importExport`](#importexport) — 数据导入导出面板
 - [`statTile`](#stattile) — 迷你统计块（图标+数值+标签）
 - [`heatmapGrid`](#heatmapgrid) — 活跃度热力图（周×星期网格+色阶图例）
+- [`filterChipBar`](#filterchipbar) — 已选筛选条件标签栏（可逐项移除）
 
 ## 本章导读
 
@@ -249,8 +250,8 @@ echo XfAdmin::statMiniSparkline([
 小部件仪表盘（多 widget 汇总）。
 
 > **类**：`zxf\XfAdmin\Components\Data\WidgetsDashboard`
-> **文件**：`src/Components/Data/WidgetsDashboard.php`（249 行）
-> **依赖插件**：无
+> **文件**：`src/Components/Data/WidgetsDashboard.php`（257 行）
+> **依赖插件**：`echarts`
 
 **用法示例**
 
@@ -735,7 +736,7 @@ echo XfAdmin::appManage([
 
 ### `importExport`
 
-批量导入/导出工具条（DataTable / 管理页通用） 对标后台高频「导出 CSV/Excel/JSON + 导入文件」操作区，自我包含（Bootstrap 下拉 + 模态框）， 不依赖额外前端插件。导出项为真链接（指向后端导出端点），导入为带文件域的模态表单 （action 指向后端导入端点，CSRF 由宿主通过 csrf 选项注入）。 'exports' => [ ['label' => 'CSV',  'format' => 'csv',  'url' => '/admin/users/export?fmt=csv'], ['label' => 'Excel','format' => 'xlsx', 'url' => '/admin/users/export?fmt=xlsx'], ['label' => 'JSON', 'format' => 'json', 'url' => '/admin/users/export?fmt=json'], ], // 简写：export_url + formats 自动生成上述 exports // 'export_url' => '/admin/users/export?fmt=', 'formats' => ['csv','xlsx','json'], 'import' => [ 'url'    => '/admin/users/import', 'accept' => '.csv,.xlsx', 'title'  => '导入用户', ], 'csrf' => csrf_field(),   // 宿主注入隐藏域（如 Laravel csrf_field()） ])。
+数据导入导出面板。
 
 > **类**：`zxf\XfAdmin\Components\Data\ImportExport`
 > **文件**：`src/Components/Data/ImportExport.php`（126 行）
@@ -912,7 +913,7 @@ echo XfAdmin::heatmapGrid([
 
 </details>
 
-> **渲染骨架**：主要 class `text-muted` `xf-heatmap-head` `xf-heatmap-corner` `xf-heatmap-head-cell` `xf-heatmap-body` `xf-heatmap-row` `xf-heatmap-row-label` `xf-heatmap-cell`
+> **渲染骨架**：主要 class `text-muted` `xf-heatmap-head` `xf-heatmap-corner` `xf-heatmap-head-cell` `xf-heatmap-body` `xf-heatmap-row` `xf-heatmap-row-label` `xf-heatmap-grid-cell`
 
 **配置参数**
 
@@ -927,6 +928,57 @@ echo XfAdmin::heatmapGrid([
 | `legend` | bool | `true` | 可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染 |
 | `unit` | string | `''` |  |
 | `empty` | string | `'暂无数据'` | 空数据提示文案 |
+
+> 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
+
+---
+
+### `filterChipBar`
+
+已选筛选条件标签栏（可逐项移除）。
+
+> **类**：`zxf\XfAdmin\Components\Data\FilterChipBar`
+> **文件**：`src/Components/Data/FilterChipBar.php`（59 行）
+> **依赖插件**：无
+
+**用法示例**
+
+```php
+XfAdmin::filterChipBar([
+    'items' => [
+        ['label' => '状态：启用', 'key' => 'status', 'value' => '1'],
+        ['label' => '部门：研发部', 'key' => 'dept', 'value' => 'dev'],
+    ],
+    'show_clear' => true,
+    'clear_text' => '清空筛选',
+]);
+```
+
+<details><summary><b>全参数示例</b>（点击展开：列出该组件全部可配置参数，值均为默认值）</summary>
+
+```php
+echo XfAdmin::filterChipBar([
+    'items' => [],
+    'show_clear' => true,
+    'clear_text' => '清空筛选',
+    'empty_text' => '暂无筛选条件',
+    'variant' => 'soft-primary',
+]);
+```
+
+</details>
+
+> **渲染骨架**：主要 class `text-muted` `small`
+
+**配置参数**
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `items` | array | `[]` | 条目数组（结构见各组件说明） |
+| `show_clear` | bool | `true` | 可选：非空 / 真值时渲染对应区块；为空 / false 时不渲染；为 `null` 时不渲染该区块 |
+| `clear_text` | string | `'清空筛选'` |  |
+| `empty_text` | string | `'暂无筛选条件'` |  |
+| `variant` | string | `'soft-primary'` | 枚举白名单 `             'primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark',             'soft-primary', 'soft-secondary', 'soft-success', 'soft-danger', 'soft-warning', 'soft-info',         `；可选值：`primary` / `secondary` / `success` / `danger` / `warning` / `info` / `light` / `dark` / `link` |
 
 > 说明：`defaults()` 中以数组 `+` 合并的公共字段（如表单类的 `name`/`label`/`value`）见各组件所属基类说明；「内容槽位」原样输出 HTML，「文本槽位」自动转义。
 

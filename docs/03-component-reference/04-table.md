@@ -10,7 +10,7 @@
 - [`table`](#table) — 静态表格（基础 HTML 表格封装）
 - [`dataTable`](#datatable) — 数据表格（DataTables：服务端/客户端、导出、固定列等）
 - [`tablesCustom`](#tablescustom) — 自定义表格（可编辑/带控件的复杂表）
-- [`dataTableToolbar`](#datatabletoolbar) — 列表工具条 搜索 + 列筛选 + 每页条数 + 批量操作按钮 + 视图切换， 复刻文件管理器 / 订单等页面的列表工具栏
+- [`dataTableToolbar`](#datatabletoolbar) — 表格工具栏
 
 ## 本章导读
 
@@ -77,10 +77,10 @@ echo XfAdmin::dataTable([
 
 ```php
 // 1) 数组项：can / authorize / visible 任一为 false 即不渲染该按钮（支持闭包惰性求值）
-['text' => '删除', 'url' => '/admin/users/{id}', 'method' => 'DELETE', 'can' => fn () => ('user.delete')]
+['text' => '删除', 'url' => '/admin/users/{id}', 'method' => 'DELETE', 'can' => fn () => $user->can('user.delete')]
 
 // 2) Action 对象：链式 authorize（推荐，权限与确认、方法语义集中在一处）
-XfAdmin::action('删除')->post('/admin/users/{id}', '确认删除？')->authorize(fn () => ('user.delete'))
+XfAdmin::action('删除')->post('/admin/users/{id}', '确认删除？')->authorize(fn () => $user->can('user.delete'))
 
 // 3) Closure 直接参与混排：同一列可同时写数组项与 Action 对象
 ```
@@ -457,7 +457,7 @@ echo XfAdmin::tablesCustom([
 
 ### `dataTableToolbar`
 
-列表工具条 搜索 + 列筛选 + 每页条数 + 批量操作按钮 + 视图切换， 复刻文件管理器 / 订单等页面的列表工具栏。 'table'    => 'dt-orders',        // 关联的表格 id；留空则自动查找同容器中最近的表格 'search'   => true, 'searchPlaceholder' => '搜索...', 'filters'  => [ ['label'=>'全部', 'value'=>''], ['label'=>'待处理','value'=>'pending'] ], 'filterField' => 'status',        // 筛选绑定的列（列索引或 DataTables 列名） 'pageSize' => [10, 20, 50], 'actions'  => [ ['label'=>'导出','variant'=>'outline-secondary','icon'=>'ti ti-download'] ], 'views'    => [ ['label'=>'网格','icon'=>'ti ti-layout-grid','active'=>true], ['label'=>'列表','icon'=>'ti ti-list'] ], ]) 交互由 xfadmin.js 的 dt-search / dt-filter / dt-pagesize / dt-views 四个 widget 托管： 搜索与筛选为输入防抖后重绘、每页条数调用 page.len()、视图切换同步 active 并派发 xf.dtview.change 事件（detail: {view, button, api}）供业务切换渲染形态。。
+表格工具栏。
 
 > **类**：`zxf\XfAdmin\Components\Table\DataTableToolbar`
 > **文件**：`src/Components/Table/DataTableToolbar.php`（92 行）

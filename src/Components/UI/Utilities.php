@@ -114,27 +114,27 @@ class Utilities extends Component
                 <p class="text-truncate" style="max-width:160px">Truncated long text example that overflows the container width.</p>
             '),
             'border' => $this->card('Border', '
-                <div class="d-flex gap-2">
-                    <span class="border p-2">border</span>
-                    <span class="border border-primary p-2">border-primary</span>
-                    <span class="border border-2 border-danger p-2">border-2 danger</span>
-                    <span class="border-top border-success p-2">border-top</span>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="border p-2 text-nowrap">border</span>
+                    <span class="border border-primary p-2 text-nowrap">border-primary</span>
+                    <span class="border border-2 border-danger p-2 text-nowrap">border-2 danger</span>
+                    <span class="border-top border-success p-2 text-nowrap">border-top</span>
                 </div>
             '),
             'shadow' => $this->card('Shadow', '
-                <div class="d-flex gap-3">
-                    <span class="shadow-none p-3 bg-white border">shadow-none</span>
-                    <span class="shadow-sm p-3 bg-white border">shadow-sm</span>
-                    <span class="shadow p-3 bg-white border">shadow</span>
-                    <span class="shadow-lg p-3 bg-white border">shadow-lg</span>
+                <div class="d-flex flex-wrap gap-3">
+                    <span class="shadow-none p-3 bg-white border text-nowrap">shadow-none</span>
+                    <span class="shadow-sm p-3 bg-white border text-nowrap">shadow-sm</span>
+                    <span class="shadow p-3 bg-white border text-nowrap">shadow</span>
+                    <span class="shadow-lg p-3 bg-white border text-nowrap">shadow-lg</span>
                 </div>
             '),
             'rounded' => $this->card('Rounded', '
-                <div class="d-flex gap-2">
-                    <span class="rounded bg-light border p-3">rounded</span>
-                    <span class="rounded-pill bg-light border p-3">pill</span>
-                    <span class="rounded-circle bg-light border p-3">circle</span>
-                    <span class="rounded-3 bg-light border p-3">rounded-3</span>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="rounded bg-light border p-3 text-nowrap">rounded</span>
+                    <span class="rounded-pill bg-light border p-3 text-nowrap">pill</span>
+                    <span class="rounded-circle bg-light border p-3 text-nowrap">circle</span>
+                    <span class="rounded-3 bg-light border p-3 text-nowrap">rounded-3</span>
                 </div>
             '),
             'sizing' => $this->card('Sizing', '

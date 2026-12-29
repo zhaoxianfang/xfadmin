@@ -11,13 +11,14 @@ use zxf\XfAdmin\Support\Html;
  * 文字提示（Bootstrap Tooltip）
  *
  * XfAdmin::tooltip([
- *     'text'      => '按钮文字',           // 触发元素内容（HTML）
- *     'title'     => '这是提示内容',
- *     'placement' => 'top',               // top|bottom|left|right
- *     'tag'       => 'button',            // 触发元素标签
- *     'class'     => 'btn btn-primary',
- *     'html'      => false,               // title 是否允许 HTML
- *     'trigger'   => null,               // hover focus click
+ *     'text'        => '按钮文字',          // 触发元素内容（默认按 HTML 输出；传入用户输入时开启 escape_text）
+ *     'title'       => '这是提示内容',
+ *     'placement'   => 'top',             // top|bottom|left|right
+ *     'tag'         => 'button',          // 触发元素标签
+ *     'class'       => 'btn btn-primary',
+ *     'html'        => false,             // title 是否允许 HTML
+ *     'escape_text' => false,             // true 时对 text 做 HTML 转义（推荐用于动态数据）
+ *     'trigger'     => null,              // hover focus click
  * ])
  *
  * 前端由 xfadmin.js 统一初始化 [data-bs-toggle="tooltip"]，无需重复实例化。
@@ -38,6 +39,7 @@ class Tooltip extends Component
             'tag' => 'button',
             'class' => 'btn btn-secondary',
             'html' => false,
+            'escape_text' => false,
             'trigger' => null,
             'custom_class' => null,
         ];
@@ -75,6 +77,8 @@ class Tooltip extends Component
             $attrs['role'] = 'button';
         }
 
-        return '<'.$tag.$this->attrs($attrs).'>'.$this->raw($this->get('text')).'</'.$tag.'>';
+        $text = $this->get('escape_text') ? $this->escape($this->get('text')) : $this->raw($this->get('text'));
+
+        return '<'.$tag.$this->attrs($attrs).'>'.$text.'</'.$tag.'>';
     }
 }

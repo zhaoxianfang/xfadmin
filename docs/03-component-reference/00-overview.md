@@ -1,22 +1,22 @@
 # 组件总览
 
 > 本文件由 `php tools/gen_component_docs.php` 自动生成。
-> 组件别名共 **263** 个（对应 **250** 个组件类，部分类别名重复指向同一类）。
+> 组件别名共 **277** 个注册别名（对应 **264** 个组件类，部分类别名重复指向同一类）。
 
 ## 分类统计
 
 | 分类文档 | 组件数 |
 |---|---|
-| [布局 · 导航 · 栅格](01-layout.md) | 34 |
-| [UI 基础组件](02-ui.md) | 83 |
-| [表单组件](03-form.md) | 23 |
+| [布局 · 导航 · 栅格](01-layout.md) | 36 |
+| [UI 基础组件](02-ui.md) | 89 |
+| [表单组件](03-form.md) | 28 |
 | [表格组件](04-table.md) | 4 |
 | [图表与地图](05-chart.md) | 7 |
 | [业务组件（一）电商 · 商品 · 订单 · 发票](06-data-ecommerce.md) | 31 |
 | [业务组件（二）内容 · 社区 · 文件](07-data-content.md) | 17 |
 | [业务组件（三）用户 · 组织 · 项目协作](08-data-people.md) | 23 |
 | [业务组件（四）沟通 · 邮件](09-data-comm.md) | 8 |
-| [业务组件（五）仪表盘 · 模块 · 通用](10-data-dashboard.md) | 15 |
+| [业务组件（五）仪表盘 · 模块 · 通用](10-data-dashboard.md) | 16 |
 | [杂项与交互增强](11-misc.md) | 18 |
 
 ## 命名约定
@@ -59,6 +59,8 @@
 | [`diyLayoutPage`](01-layout.md#diylayoutpage) | DIY 可视化布局器 | `Layout\DiyLayoutPage` | `diy` |
 | [`watermark`](01-layout.md#watermark) | 水印容器 | `Layout\Watermark` | — |
 | [`splitPane`](01-layout.md#splitpane) | 可拖动分栏布局 | `Layout\SplitPane` | — |
+| [`stickyToolbar`](01-layout.md#stickytoolbar) | 吸顶工具条 | `Layout\StickyToolbar` | — |
+| [`scrollToTop`](01-layout.md#scrolltotop) | 返回顶部按钮 | `Layout\ScrollToTop` | — |
 
 ---
 
@@ -122,7 +124,7 @@
 | [`callout`](02-ui.md#callout) | 强调提示块 | `UI\Callout` | — |
 | [`countdown`](02-ui.md#countdown) | 倒计时 | `UI\Countdown` | — |
 | [`countUp`](02-ui.md#countup) | 数字滚动递增动画 | `UI\CountUp` | — |
-| [`invoicePrintButton`](02-ui.md#invoiceprintbutton) | 发票打印 / 下载按钮 触发 window.print() | `UI\InvoicePrintButton` | — |
+| [`invoicePrintButton`](02-ui.md#invoiceprintbutton) | 发票打印按钮 | `UI\InvoicePrintButton` | — |
 | [`statusTag`](02-ui.md#statustag) | 状态标签 | `UI\StatusTag` | — |
 | [`statRow`](02-ui.md#statrow) | 指标卡横排 | `UI\StatRow` | — |
 | [`confirmDialog`](02-ui.md#confirmdialog) | 确认对话框 | `UI\ConfirmDialog` | — |
@@ -150,6 +152,12 @@
 | [`copyButton`](02-ui.md#copybutton) | 一键复制按钮 | `UI\CopyButton` | — |
 | [`statusDot`](02-ui.md#statusdot) | 状态圆点 | `UI\StatusDot` | — |
 | [`sortableList`](02-ui.md#sortablelist) | 原生拖拽排序列表 | `UI\SortableList` | — |
+| [`aspectRatioBox`](02-ui.md#aspectratiobox) | 固定比例容器 | `UI\AspectRatioBox` | — |
+| [`themeSwitcher`](02-ui.md#themeswitcher) | 明暗主题切换按钮 | `UI\ThemeSwitcher` | — |
+| [`confirmButton`](02-ui.md#confirmbutton) | 二次确认按钮 | `UI\ConfirmButton` | — |
+| [`scrollProgress`](02-ui.md#scrollprogress) | 滚动进度条 | `UI\ScrollProgress` | — |
+| [`qrCode`](02-ui.md#qrcode) | 二维码卡片 | `UI\QrCode` | `qrcode` |
+| [`expandableText`](02-ui.md#expandabletext) | 长文本按行数折叠 | `UI\ExpandableText` | — |
 
 ---
 
@@ -175,12 +183,17 @@
 | [`wizard`](03-form.md#wizard) | 向导 | `Form\Wizard` | — |
 | [`passwordStrength`](03-form.md#passwordstrength) | 密码强度计 | `Form\PasswordStrength` | — |
 | [`captcha`](03-form.md#captcha) | 验证码 | `Form\Captcha` | — |
-| [`twoFactorInput`](03-form.md#twofactorinput) | 两步验证 / OTP 验证码输入框 6 格独立输入，自动跳格、退格回退、粘贴自动填充， 复刻 inspinia auth-two-factor.html 的验证码交互 | `Form\TwoFactorInput` | — |
-| [`quantityStepper`](03-form.md#quantitystepper) | 数量步进器 − 数字 + 按钮组，含 min / max / step，复刻电商购物车数量控件 | `Form\QuantityStepper` | — |
+| [`twoFactorInput`](03-form.md#twofactorinput) | 双因素验证码输入 | `Form\TwoFactorInput` | — |
+| [`quantityStepper`](03-form.md#quantitystepper) | 数量步进器 | `Form\QuantityStepper` | — |
 | [`formElements`](03-form.md#formelements) | 表单元素集合 | `Form\FormElements` | — |
 | [`formLayout`](03-form.md#formlayout) | 表单布局 | `Form\FormLayout` | — |
 | [`formOtherPlugin`](03-form.md#formotherplugin) | 其它表单插件 | `Form\FormOtherPlugin` | `inputmask` |
 | [`formValidation`](03-form.md#formvalidation) | 表单校验 | `Form\FormValidation` | — |
+| [`characterCounter`](03-form.md#charactercounter) | 实时字数统计输入框 | `Form\CharacterCounter` | — |
+| [`inlineEditable`](03-form.md#inlineeditable) | 行内可编辑文本 | `Form\InlineEditable` | — |
+| [`signaturePad`](03-form.md#signaturepad) | 手写签名板 | `Form\SignaturePad` | — |
+| [`otpInput`](03-form.md#otpinput) | 验证码/一次性密码输入 | `Form\OtpInput` | — |
+| [`ratingInput`](03-form.md#ratinginput) | 可交互星级评分输入 | `Form\RatingInput` | — |
 
 ---
 
@@ -193,7 +206,7 @@
 | [`table`](04-table.md#table) | 静态表格 | `Table\Table` | — |
 | [`dataTable`](04-table.md#datatable) | 数据表格 | `Table\DataTable` | `datatables` `datatables-pdf` `select2` `qrcode` |
 | [`tablesCustom`](04-table.md#tablescustom) | 自定义表格 | `Table\TablesCustom` | — |
-| [`dataTableToolbar`](04-table.md#datatabletoolbar) | 列表工具条 搜索 + 列筛选 + 每页条数 + 批量操作按钮 + 视图切换， 复刻文件管理器 / 订单等页面的列表工具栏 | `Table\DataTableToolbar` | — |
+| [`dataTableToolbar`](04-table.md#datatabletoolbar) | 表格工具栏 | `Table\DataTableToolbar` | — |
 
 ---
 
@@ -240,7 +253,7 @@ ApexCharts 通用图表 / 树图 / 桑基图、ECharts、矢量地图、Leaflet 
 | [`reviewList`](06-data-ecommerce.md#reviewlist) | 评价列表 | `Data\ReviewList` | — |
 | [`attributes`](06-data-ecommerce.md#attributes) | 商品属性管理 | `Data\Attributes` | — |
 | [`ecommerceSettings`](06-data-ecommerce.md#ecommercesettings) | 电商设置 | `Data\EcommerceSettings` | — |
-| [`ecommerceDashboard`](06-data-ecommerce.md#ecommercedashboard) | 电商仪表盘 | `Data\EcommerceDashboard` | — |
+| [`ecommerceDashboard`](06-data-ecommerce.md#ecommercedashboard) | 电商仪表盘 | `Data\EcommerceDashboard` | `echarts` |
 | [`marketplace`](06-data-ecommerce.md#marketplace) | 应用市场 | `Data\Marketplace` | — |
 | [`warehouse`](06-data-ecommerce.md#warehouse) | 仓库管理 | `Data\Warehouse` | — |
 | [`invoiceCreate`](06-data-ecommerce.md#invoicecreate) | 发票创建表单 | `Data\InvoiceCreate` | — |
@@ -337,7 +350,7 @@ ApexCharts 通用图表 / 树图 / 桑基图、ECharts、矢量地图、Leaflet 
 | [`widget`](10-data-dashboard.md#widget) | 通用小部件卡 | `Data\Widget` | — |
 | [`metricCard`](10-data-dashboard.md#metriccard) | 迷你指标卡 | `Data\MetricCard` | `echarts` |
 | [`statMiniSparkline`](10-data-dashboard.md#statminisparkline) | 迷你指标+火花线 | `Data\StatMiniSparkline` | — |
-| [`widgetsDashboard`](10-data-dashboard.md#widgetsdashboard) | 小部件仪表盘 | `Data\WidgetsDashboard` | — |
+| [`widgetsDashboard`](10-data-dashboard.md#widgetsdashboard) | 小部件仪表盘 | `Data\WidgetsDashboard` | `echarts` |
 | [`analyticsDashboard`](10-data-dashboard.md#analyticsdashboard) | 数据分析仪表盘 | `Data\AnalyticsDashboard` | — |
 | [`dashboardGrid`](10-data-dashboard.md#dashboardgrid) | 仪表盘网格 | `Data\DashboardGrid` | — |
 | [`settingsCenter`](10-data-dashboard.md#settingscenter) | 设置中心 | `Data\SettingsCenter` | — |
@@ -346,9 +359,10 @@ ApexCharts 通用图表 / 树图 / 桑基图、ECharts、矢量地图、Leaflet 
 | [`moduleGrid`](10-data-dashboard.md#modulegrid) | 模块网格 | `Data\ModuleGrid` | — |
 | [`apiKeys`](10-data-dashboard.md#apikeys) | API 密钥管理 | `Data\ApiKeys` | — |
 | [`appManage`](10-data-dashboard.md#appmanage) | 应用管理列表 | `Data\AppManage` | — |
-| [`importExport`](10-data-dashboard.md#importexport) | 批量导入/导出工具条 | `Data\ImportExport` | — |
+| [`importExport`](10-data-dashboard.md#importexport) | 数据导入导出面板 | `Data\ImportExport` | — |
 | [`statTile`](10-data-dashboard.md#stattile) | 迷你统计块 | `Data\StatTile` | — |
 | [`heatmapGrid`](10-data-dashboard.md#heatmapgrid) | 活跃度热力图 | `Data\HeatmapGrid` | — |
+| [`filterChipBar`](10-data-dashboard.md#filterchipbar) | 已选筛选条件标签栏 | `Data\FilterChipBar` | — |
 
 ---
 

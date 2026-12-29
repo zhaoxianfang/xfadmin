@@ -162,6 +162,7 @@ class Tabs extends Component
             'keyboard' => (bool) $this->get('keyboard'),
         ];
         $rootAttrs = [
+            'id' => $instanceId,
             'data-xf' => 'tabs',
             'data-xf-config' => json_encode($widgetConfig, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP),
         ];
